@@ -14,11 +14,13 @@
   color-scheme:dark;
 }
 *{box-sizing:border-box}
-/* Prevent accidental double-tap zoom on Android Chrome and iOS Safari.
-   "manipulation" keeps normal scrolling and pinch-to-zoom available. */
-html{touch-action:manipulation;-webkit-text-size-adjust:100%}
-button,input,select,.pad{-webkit-tap-highlight-color:transparent}
 html,body{background:var(--bg)}
+/* iOS Safari: suppress double-tap page zoom on game controls while preserving pinch zoom. */
+@supports (-webkit-touch-callout:none){
+  html,body,button,a,[role="button"],input,select,.tile,.chip,.hudRow,.keybar{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+  .deck,.pad,.mid button{touch-action:none}
+}
+
 body{
   color:var(--fg);font:14px/1.55 var(--f-body);
   padding-block:16px 40px;
@@ -444,6 +446,16 @@ td.code{font-family:var(--f-mono);white-space:nowrap}
   </div>
 </div>
 <script>
+// iOS Safari only: block Safari's gesture zoom on this game interface.
+(function(){
+  const ua=navigator.userAgent||'';
+  const isIOS=/iPad|iPhone|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  if(!isIOS)return;
+  document.addEventListener('gesturestart',e=>e.preventDefault(),{passive:false});
+  document.addEventListener('gesturechange',e=>e.preventDefault(),{passive:false});
+  document.addEventListener('gestureend',e=>e.preventDefault(),{passive:false});
+})();
+
 'use strict';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const clamp=(x,a,b)=>x<a?a:x>b?b:x, lerp=(a,b,t)=>a+(b-a)*t, clone=m=>m.map(r=>r.slice());
