@@ -1,0 +1,1360 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>ECU Lab สปอร์ตไบค์</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600&family=IBM+Plex+Sans+Thai:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one instrument cluster beside the rider controls, then a tabbed ECU workbench below. */
+:root{
+  --bg:#0a0d10; --panel:#11161b; --panel2:#171e25; --line:#232c35; --line2:#2f3a45;
+  --fg:#e7ecf1; --mute:#8b97a3; --dim:#4a5560;
+  --accent:#52c4ff; --accent-dim:#15506f; --ok:#45d27c; --warn:#ffb21f; --crit:#ff4f4f;
+  --f-disp:'Kanit','IBM Plex Sans Thai',system-ui,sans-serif;
+  --f-body:'IBM Plex Sans Thai','Noto Sans Thai',system-ui,sans-serif;
+  --f-mono:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{background:var(--bg)}
+body{
+  color:var(--fg);font:14px/1.55 var(--f-body);
+  padding-block:16px 40px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+}
+.wrap{max-width:1160px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+h1{font:600 24px/1.2 var(--f-disp);margin:0;letter-spacing:.01em;text-wrap:balance}
+h2{font:500 13px/1.3 var(--f-disp);margin:0 0 10px;color:var(--mute);letter-spacing:.08em;text-transform:uppercase}
+p{margin:0}
+.sub{color:var(--mute);font-size:13px;margin-top:4px;max-width:60ch}
+.top{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between}
+.keybar{display:flex;flex-wrap:wrap;gap:8px}
+button{font:inherit;color:var(--fg);background:var(--panel2);border:1px solid var(--line2);border-radius:8px;padding:8px 14px;cursor:pointer;min-height:40px;touch-action:manipulation}
+button:hover{border-color:var(--accent-dim)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.on,button[aria-pressed="true"]{background:var(--accent-dim);border-color:var(--accent);color:#fff}
+button.start{background:#12361f;border-color:#256b40}
+button.start:active,button.start.held{background:#1d6a3a}
+button.kill{border-color:#6b2a2a}
+.grid{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:14px;align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;min-width:0}
+
+/* cluster */
+.cluster{display:flex;flex-direction:column;gap:12px}
+.cluster.off .dash{opacity:.28;filter:saturate(.3)}
+.dash{transition:opacity .4s,filter .4s;display:flex;flex-direction:column;gap:12px}
+.shift{display:grid;grid-template-columns:repeat(10,1fr);gap:4px}
+.shift i{height:8px;border-radius:2px;background:var(--line)}
+.shift i.on{background:var(--accent)} .shift i.on.a{background:var(--warn)} .shift i.on.r{background:var(--crit)}
+.shift.flash i{background:var(--crit)}
+.tachwrap{width:100%;max-width:540px;margin:0 auto}
+.tachwrap svg{display:block;width:100%;height:auto}
+/* race TFT */
+.d-bg{fill:#05070a;stroke:var(--line2);stroke-width:1.5}
+.d-strip{fill:#0d1218}
+.d-sep{stroke:var(--line2);stroke-width:1}
+.d-gbox{fill:#0d1218;stroke:var(--accent);stroke-width:1.6}
+.d-spd{font:600 72px/1 var(--f-disp);fill:var(--fg)}
+.d-gear{font:600 86px/1 var(--f-disp);fill:var(--fg)}
+.d-rpm{font:500 22px var(--f-mono);fill:var(--fg)}
+.d-lbl{font:500 11px var(--f-disp);fill:var(--mute);letter-spacing:.08em}
+.d-cl{font:500 9px var(--f-disp);fill:var(--mute);letter-spacing:.12em}
+.d-cv{font:600 13px var(--f-disp);fill:var(--fg)}
+.d-cv.warn{fill:var(--warn)} .d-cv.crit{fill:var(--crit)}
+.d-num{font:500 10px var(--f-mono);fill:var(--mute)} .d-num.red{fill:var(--crit)}
+.sg{fill:#1a2129} .sg.red{fill:#3a1719}
+.sg.on{fill:var(--accent)} .sg.on.w{fill:var(--warn)} .sg.on.red{fill:var(--crit)}
+#rpmSegs.flash .sg.on{fill:#fff}
+#gBox.shiftNow{stroke:var(--crit);stroke-width:3}
+.t-num{font-family:var(--f-mono);fill:var(--mute);font-size:12px}
+.t-spd{font:600 58px var(--f-disp);fill:var(--fg)}
+.t-gear{font:600 40px var(--f-disp);fill:var(--accent)}
+.t-lbl{font:400 11px var(--f-body);fill:var(--mute)}
+.t-rpm{font:500 15px var(--f-mono);fill:var(--fg)}
+.bars{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px}
+.bar{display:flex;flex-direction:column;gap:4px;min-width:0}
+.bar label{display:flex;justify-content:space-between;color:var(--mute);font-size:12px}
+.bar b{font:500 12px var(--f-mono);color:var(--fg)}
+.track{height:7px;border-radius:4px;background:var(--line);overflow:hidden}
+.track i{display:block;height:100%;width:0;background:var(--accent);transition:width .15s}
+.track i.warn{background:var(--warn)} .track i.crit{background:var(--crit)}
+.lamps{display:flex;flex-wrap:wrap;gap:6px}
+.lamp{font:500 11px var(--f-disp);letter-spacing:.04em;padding:3px 8px;border-radius:5px;border:1px solid var(--line2);color:var(--dim);background:transparent}
+.lamp.on.warn{color:#1b1200;background:var(--warn);border-color:var(--warn)}
+.lamp.on.crit{color:#fff;background:var(--crit);border-color:var(--crit)}
+.lamp.on.info{color:#001824;background:var(--accent);border-color:var(--accent)}
+.msg{min-height:44px;border-radius:8px;background:var(--panel2);border:1px solid var(--line);padding:8px 12px;font-size:13px;display:flex;align-items:center}
+.msg.warn{border-color:var(--warn);color:var(--warn)} .msg.crit{border-color:var(--crit);color:#ffb3b3}
+.bikeRow{display:flex;gap:12px;align-items:center}
+.bikeRow svg{width:150px;height:auto;flex:none}
+.bikeRow p{color:var(--mute);font-size:12px}
+.bk-line{stroke:var(--fg);fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.bk-wheel{stroke:var(--mute);fill:none;stroke-width:4}
+.bk-ground{stroke:var(--line2);stroke-width:2}
+
+/* controls */
+.controls{display:flex;flex-direction:column;gap:14px}
+.ctl{display:grid;grid-template-columns:92px minmax(0,1fr) 44px;gap:10px;align-items:center}
+.ctl label{font-weight:500}
+.ctl output{font:500 13px var(--f-mono);text-align:right;color:var(--accent)}
+input[type=range]{width:100%;height:34px;margin:0;accent-color:var(--accent);background:transparent;touch-action:pan-y}
+.gears{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.gears button{min-width:64px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{flex:1 1 70px}
+.rows{display:flex;flex-direction:column;gap:10px}\n.gear-row{display:grid;grid-template-columns:54px minmax(0,1fr) 82px;gap:8px;align-items:center}\n.gear-row input,.two input{width:100%;min-width:0;background:var(--panel2);color:var(--fg);border:1px solid var(--line2);border-radius:7px;padding:8px;font:500 13px var(--f-mono)}\n.gear-row label{color:var(--mute)}
+.opt{display:grid;grid-template-columns:110px minmax(0,1fr) 40px;gap:10px;align-items:center}
+.opt output{font:500 13px var(--f-mono);text-align:right}
+.toggles{display:flex;flex-wrap:wrap;gap:8px}
+select{font:inherit;color:var(--fg);background:var(--panel2);border:1px solid var(--line2);border-radius:8px;padding:8px 10px;min-height:40px}
+.hint{color:var(--mute);font-size:12px}
+kbd{font:500 11px var(--f-mono);border:1px solid var(--line2);border-radius:4px;padding:1px 5px;background:var(--panel2)}
+
+/* tabs */
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.tabs button{border-radius:8px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.tile{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 10px;display:flex;flex-direction:column;gap:3px;min-width:0}
+.tile span{font-size:11px;color:var(--mute);line-height:1.3}
+.tile strong{font:500 20px var(--f-mono);font-variant-numeric:tabular-nums}
+.tile strong small{font:400 11px var(--f-body);color:var(--mute);margin-left:4px}
+.tile.warn strong{color:var(--warn)} .tile.crit strong{color:var(--crit)}
+.maptools{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;align-items:center}
+.scroll{overflow-x:auto}
+.mgrid{display:grid;grid-template-columns:54px repeat(8,minmax(46px,1fr));gap:3px;min-width:460px}
+.mgrid .h{font:500 11px var(--f-mono);color:var(--mute);display:flex;align-items:center;justify-content:center;min-height:30px}
+.cell{min-height:36px;padding:0;border-radius:5px;border:1px solid transparent;font:500 12px var(--f-mono);color:#fff;font-variant-numeric:tabular-nums}
+.cell.sel{border-color:#fff;box-shadow:0 0 0 1px #fff inset}
+.cell.live{outline:2px dashed var(--accent);outline-offset:1px}
+.edit{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.edit .ro{font:500 13px var(--f-mono);min-width:200px}
+canvas{display:block;width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:8px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin:8px 0 14px;font-size:12px;color:var(--mute)}
+.legend i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:14px}
+@media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}}
+.faults{display:flex;flex-direction:column;gap:6px}
+.faults label{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);cursor:pointer}
+.faults input{width:18px;height:18px;margin-top:2px;accent-color:var(--warn);flex:none}
+.faults b{font-weight:500;display:block}
+.faults small{color:var(--mute);font-size:12px;display:block}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{font:500 11px var(--f-disp);color:var(--mute);text-align:left;letter-spacing:.06em;padding:6px 8px;border-bottom:1px solid var(--line2)}
+td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+td.code{font-family:var(--f-mono);white-space:nowrap}
+.st{font-size:11px;padding:2px 7px;border-radius:10px;border:1px solid var(--line2);white-space:nowrap}
+.st.act{background:var(--crit);border-color:var(--crit);color:#fff}
+.empty{color:var(--mute);padding:16px 8px}
+.note{color:var(--mute);font-size:12px;margin-top:8px;max-width:75ch}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* exhaust sketch on the bike */
+.bk-akra{fill:#a9bccd} .bk-tip{fill:#1b1f24;stroke:var(--fg);stroke-width:1} .bk-stock{fill:var(--mute)}
+
+/* ---------- mobile driving deck: fixed at the bottom on phones / touch screens ---------- */
+.deck,.mobOnly{display:none}
+.hudBar{height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.hudBar i{display:block;height:100%;width:0;background:var(--accent)}
+.hudBar i.a{background:var(--warn)} .hudBar i.r{background:var(--crit)}
+.hudRow{display:flex;align-items:center;gap:6px}
+.hudRow button{min-height:40px;padding:6px 10px;white-space:nowrap}
+.hudRead{margin-left:auto;display:flex;align-items:baseline;gap:5px}
+.hudRead b{font:600 28px/1 var(--f-disp);color:var(--accent);min-width:22px;text-align:center}
+.hudRead span{font:600 22px/1 var(--f-mono);font-variant-numeric:tabular-nums;min-width:3ch;text-align:right}
+.hudRead small{color:var(--mute);font-size:11px}
+.chip{font:600 11px var(--f-disp)!important;letter-spacing:.04em}
+.pads{display:grid;grid-template-columns:1fr .85fr 1fr 1.3fr;gap:8px;height:150px}
+.pad{position:relative;border:1px solid var(--line2);border-radius:12px;background:var(--panel2);overflow:hidden;
+  display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:8px 4px;touch-action:none}
+.pad .fill{position:absolute;inset:0;transform-origin:bottom;transform:scaleY(0);background:var(--accent-dim);pointer-events:none}
+.pad.brake .fill{background:#6b2424} .pad.thr .fill{background:#1c6b3b}
+.pad span,.pad b,.pad em{position:relative;pointer-events:none;text-align:center}
+.pad span{font:500 14px/1.2 var(--f-disp)}
+.pad em{font-style:normal;font-size:10px;color:var(--mute);line-height:1.2}
+.pad b{font:500 13px var(--f-mono)}
+.pad.on{border-color:var(--fg)}
+.mid{display:flex;flex-direction:column;gap:6px;min-width:0}
+.mid button{flex:1;padding:0;font-size:20px;min-height:0;touch-action:none}
+.mid button.sm{flex:.7;font-size:15px}
+@media (max-width:900px),(pointer:coarse){
+  .deck{display:flex;flex-direction:column;gap:8px;position:fixed;left:0;right:0;bottom:0;z-index:20;
+    padding:8px max(10px,env(safe-area-inset-right,0px)) calc(8px + env(safe-area-inset-bottom,0px)) max(10px,env(safe-area-inset-left,0px));
+    background:rgba(10,13,16,.95);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-top:1px solid var(--line2);
+    touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+  .deskOnly{display:none!important}
+  .mobOnly{display:block}
+  body{padding-top:10px}
+  .wrap{gap:10px}
+  .top{flex-wrap:nowrap;align-items:flex-start;gap:10px}
+  .top>div:first-child{min-width:0}
+  .keybar{flex:none}
+  h1{font-size:20px}
+  .sub{font-size:12px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .tachwrap{max-width:min(540px,62vh)}
+  .bikeRow svg{width:120px}
+}
+@media (max-height:500px){.pads{height:108px}.hudRow button{min-height:34px}}
+/* phone held sideways: pads go to the left/right thumbs, readout sits in the middle */
+@media (orientation:landscape) and (max-height:500px) and ((max-width:900px) or (pointer:coarse)){
+  .deck{display:grid;grid-template-columns:1fr .7fr minmax(0,2.3fr) 1fr 1.3fr;grid-template-rows:auto auto minmax(0,1fr);gap:8px}
+  .pads{display:contents}
+  #pad_clutch{grid-column:1;grid-row:1/4;min-height:118px}
+  .mid{grid-column:2;grid-row:1/4}
+  #pad_brake{grid-column:4;grid-row:1/4}
+  #pad_tps{grid-column:5;grid-row:1/4}
+  .hudBar{grid-column:3;grid-row:1;align-self:center}
+  .hudRow{grid-column:3;grid-row:2;flex-wrap:wrap;justify-content:center}
+  .hudRead{margin-left:0}
+  .sub{display:none!important}
+  .tachwrap{max-width:min(420px,64vh)}
+}
+</style>
+<div class="wrap">
+<header class="top">
+  <div>
+    <h1>ECU Lab สปอร์ตไบค์</h1>
+    <p class="sub">ซิมูเลเตอร์ ECU ของ Yamaha YZF-R6 (599 ซีซี 4 สูบแถวเรียง ราว 118 PS ที่ 14,500 รอบ) ลองขับ ฟังเสียงเครื่อง จูนแผนที่ และจำลองความเสียหายได้ ตัวเลขอ้างอิงสเปกรุ่นปี 2017–2020 และเป็นค่าประมาณเพื่อการจำลอง</p>
+  </div>
+  <div class="keybar">
+    <button id="sndBtn" aria-pressed="true">เสียง: เปิด</button>
+    <button id="keyBtn" class="deskOnly" aria-pressed="false">กุญแจ: ปิด</button>
+    <button id="startBtn" class="start deskOnly">สตาร์ท (กดค้าง)</button>
+    <button id="killBtn" class="kill deskOnly">ดับเครื่อง</button>
+  </div>
+</header>
+
+<main class="grid">
+  <section class="panel cluster off" id="cluster" aria-label="เรือนไมล์">
+    <div class="dash">
+      <div class="shift" id="shift"></div>
+      <div class="tachwrap">
+        <!-- race-style TFT: rising bar-graph tach across the top, speed left, gear right, info strip bottom -->
+        <svg viewBox="0 0 400 250" role="img" aria-label="หน้าจอ TFT รอบเครื่อง ความเร็ว และเกียร์" id="tach">
+          <rect x="1" y="1" width="398" height="248" rx="14" class="d-bg"/>
+          <g id="rpmSegs"></g>
+          <text x="20" y="182" class="d-spd" id="spd">0</text>
+          <text x="22" y="200" class="d-lbl">km/h</text>
+          <text x="214" y="148" text-anchor="middle" class="d-rpm" id="rpmTxt">0</text>
+          <text x="214" y="163" text-anchor="middle" class="d-lbl">rpm</text>
+          <text x="214" y="182" text-anchor="middle" class="d-cl">TIME</text>
+          <text x="214" y="199" text-anchor="middle" class="d-cv" id="dTime">0:00.0</text>
+          <rect x="286" y="112" width="94" height="90" rx="10" class="d-gbox" id="gBox"/>
+          <text x="333" y="128" text-anchor="middle" class="d-cl">GEAR</text>
+          <text x="333" y="195" text-anchor="middle" class="d-gear" id="gearTxt">N</text>
+          <rect x="12" y="212" width="376" height="30" rx="6" class="d-strip"/>
+          <line x1="106" y1="217" x2="106" y2="237" class="d-sep"/><line x1="200" y1="217" x2="200" y2="237" class="d-sep"/><line x1="294" y1="217" x2="294" y2="237" class="d-sep"/>
+          <text x="59" y="224" text-anchor="middle" class="d-cl">MODE</text><text x="59" y="238" text-anchor="middle" class="d-cv" id="dMode">-</text>
+          <text x="153" y="224" text-anchor="middle" class="d-cl">TC</text><text x="153" y="238" text-anchor="middle" class="d-cv" id="dTc">-</text>
+          <text x="247" y="224" text-anchor="middle" class="d-cl">ECT</text><text x="247" y="238" text-anchor="middle" class="d-cv" id="dEct">-</text>
+          <text x="341" y="224" text-anchor="middle" class="d-cl">WHEELIE</text><text x="341" y="238" text-anchor="middle" class="d-cv" id="dWhl">0°</text>
+        </svg>
+      </div>
+      <div class="bars">
+        <div class="bar"><label>อุณหภูมิน้ำหล่อเย็น (ECU อ่านได้)<b id="ectTxt">--</b></label><div class="track"><i id="ectBar"></i></div></div>
+        <div class="bar"><label>น้ำมันในถัง<b id="fuelTxt">--</b></label><div class="track"><i id="fuelBar"></i></div></div>
+      </div>
+      <div class="lamps" id="lamps"></div>
+      <div class="bikeRow">
+        <svg viewBox="0 0 130 70" aria-label="ท่าทางรถ มุมยกล้อหน้า">
+          <line class="bk-ground" x1="0" y1="62" x2="130" y2="62"/>
+          <g id="bikeG">
+            <circle class="bk-wheel" cx="26" cy="47" r="14"/>
+            <circle class="bk-wheel" cx="104" cy="47" r="14"/>
+            <path class="bk-line" d="M26 47 L48 28 L74 28 L104 47 M74 28 L90 20 L100 24 M48 28 L38 22 L56 22"/>
+            <circle cx="62" cy="14" r="6" fill="var(--mute)"/>
+            <path id="bkStock" class="bk-stock" d="M58 41 L46 37 L45 41 L57 45 Z"/>
+            <g id="bkAkra"><path class="bk-akra" d="M60 42 L38 33 L35 39 L58 47 Z"/><path class="bk-tip" d="M38 33 L33 30 L30 37 L35 39 Z"/></g>
+          </g>
+        </svg>
+        <p id="pitchTxt">ล้อหน้าติดพื้น</p>
+      </div>
+      <div class="msg" id="msg" role="status">เปิดสวิตช์กุญแจเพื่อเริ่มต้น</div>
+    </div>
+  </section>
+
+  <section class="panel controls" aria-label="ตัวควบคุมผู้ขับขี่">
+    <div>
+      <h2>การควบคุม</h2>
+      <div class="rows">
+        <div class="ctl"><label for="tps">คันเร่ง</label><input id="tps" type="range" min="0" max="100" value="0"><output id="tpsO">0%</output></div>
+        <div class="ctl"><label for="clutch">คลัตช์</label><input id="clutch" type="range" min="0" max="100" value="0"><output id="clutchO">0%</output></div>
+        <div class="ctl"><label for="brake">เบรก</label><input id="brake" type="range" min="0" max="100" value="0"><output id="brakeO">0%</output></div>
+      </div>
+      <p class="hint" style="margin-top:8px">คลัตช์ 100% คือกำจนสุด เลื่อนกลับช้าๆ เพื่อให้คลัตช์ค่อยๆ ต่อ แถบจะเด้งกลับเองเมื่อปล่อยนิ้ว
+        <label style="display:inline-flex;gap:6px;align-items:center;margin-left:6px"><input id="lockTps" type="checkbox"> ค้างค่าคันเร่ง</label></p>
+      <p class="hint mobOnly" style="margin-top:4px">บนมือถือใช้แผงด้านล่างจอ: ลากนิ้วขึ้นบนแถบคันเร่งหรือเบรก ยิ่งสูงยิ่งแรง แตะแถบคลัตช์เพื่อกำ แล้วลากลงเพื่อค่อยๆ ปล่อย ใช้หลายนิ้วพร้อมกันได้</p>
+      <p class="hint deskOnly" style="margin-top:4px">คีย์บอร์ด: <kbd>W</kbd> คันเร่ง <kbd>Space</kbd> คลัตช์ <kbd>S</kbd> เบรก <kbd>E</kbd> เกียร์ขึ้น <kbd>Q</kbd> เกียร์ลง <kbd>N</kbd> เกียร์ว่าง <kbd>R</kbd> สตาร์ท</p>
+    </div>
+    <div>
+      <h2>เกียร์</h2>
+      <div class="gears">
+        <button id="gDn">เกียร์ลง ▼</button><button id="gN">N</button><button id="gUp">เกียร์ขึ้น ▲</button>
+        <span class="hint" id="gHint"></span>
+      </div>
+    </div>
+    <div>
+      <h2>โหมดการขับขี่</h2>
+      <div class="seg" id="modeSeg"></div>
+    </div>
+    <div>
+      <h2>ท่อไอเสีย</h2>
+      <div class="seg" id="exhSeg">
+        <button data-exh="stock" aria-pressed="false">ท่อเดิม</button>
+        <button data-exh="akra" aria-pressed="true">Akrapovič ปลายดาบ</button>
+      </div>
+      <p class="hint" id="exhHint" style="margin-top:6px"></p>
+    </div>
+    <div class="rows">
+      <h2 style="margin:0">ระบบช่วยขับขี่</h2>
+      <div class="opt"><label for="tc">TC (กันล้อหลังลื่น)</label><input id="tc" type="range" min="0" max="5" step="1" value="2"><output id="tcO">2</output></div>
+      <div class="opt"><label for="wc">กันล้อหน้ายก</label><input id="wc" type="range" min="0" max="3" step="1" value="2"><output id="wcO">2</output></div>
+      <div class="toggles">
+        <button id="qsBtn" aria-pressed="true">Quickshifter</button>
+        <button id="lcBtn" aria-pressed="false">Launch Control</button>
+        <button id="absBtn" aria-pressed="true">ABS</button>
+      </div>
+    </div>
+    <div class="rows">
+      <h2 style="margin:0">สภาพแวดล้อม</h2>
+      <div class="opt"><label for="surf">พื้นผิวถนน</label>
+        <select id="surf"><option value="0">ถนนแห้ง</option><option value="1">ถนนเปียก</option><option value="2">ลื่น (ทราย/คราบน้ำมัน)</option></select><span></span></div>
+      <div class="opt"><label for="amb">อุณหภูมิอากาศ</label><input id="amb" type="range" min="15" max="42" value="33"><output id="ambO">33°</output></div>
+      <div class="opt"><label for="vol">ระดับเสียง</label><input id="vol" type="range" min="0" max="100" value="60"><output id="volO">60</output></div>
+      <div class="opt"><label for="tscale">ความเร็วเวลา</label>
+        <select id="tscale"><option value="1">ปกติ 1×</option><option value="0.3">ช้า 0.3×</option><option value="0.1">ช้ามาก 0.1×</option></select><span></span></div>
+    </div>
+  </section>
+</main>
+
+<section class="panel" aria-label="เครื่องมือ ECU">
+  <div class="tabs" role="tablist" id="tabs">
+    <button role="tab" data-tab="sens" aria-pressed="true">เซ็นเซอร์สด</button>
+    <button role="tab" data-tab="map" aria-pressed="false">แผนที่จูน ECU</button>
+    <button role="tab" data-tab="dtc" aria-pressed="false">รหัสข้อผิดพลาด</button>
+    <button role="tab" data-tab="log" aria-pressed="false">กราฟและไดโน</button>
+    <button role="tab" data-tab="gear" aria-pressed="false">อัตราทดเกียร์</button>
+  </div>
+
+  <div id="tab-sens"><div class="tiles" id="tiles"></div></div>
+
+  <div id="tab-map" hidden>
+    <div class="maptools">
+      <div class="seg" id="mapSeg" style="flex:none">
+        <button data-m="ign" aria-pressed="true">มุมจุดระเบิด (° BTDC)</button>
+        <button data-m="afr" aria-pressed="false">AFR เป้าหมาย</button>
+      </div>
+      <button data-preset="factory">ค่าโรงงาน</button>
+      <button data-preset="tuned">จูนพอดี</button>
+      <button data-preset="over">จัดหนักเกินไป</button>
+    </div>
+    <div class="scroll"><div class="mgrid" id="mgrid"></div></div>
+    <div class="edit">
+      <button id="cMinus" aria-label="ลดค่า">−</button>
+      <button id="cPlus" aria-label="เพิ่มค่า">+</button>
+      <span class="ro" id="cInfo"></span>
+    </div>
+    <p class="note">แถวคือโหลดเครื่อง (ตำแหน่งลิ้นเร่งที่ ECU ใช้) คอลัมน์คือรอบเครื่อง กรอบเส้นประคือช่องที่ ECU กำลังอ่านอยู่ตอนนี้ เลือกช่องแล้วกด + หรือ − ได้ ถ้าเร่งไทม์มิ่งเกินค่าที่เหมาะสม ECU จะตรวจพบการน็อคแล้วถอยไทม์มิ่งและกำลังตก ผลต่อกำลังดูได้ในแท็บกราฟและไดโน</p>
+  </div>
+
+
+  <div id="tab-gear" hidden>
+    <div class="two">
+      <div>
+        <h2>ปรับอัตราทดเกียร์</h2>
+        <div class="rows" id="gearInputs"></div>
+        <div class="two" style="margin-top:12px">
+          <label>สเตอร์หน้า <input id="sprocketFront" type="number" min="10" max="25" step="1" value="16"></label>
+          <label>สเตอร์หลัง <input id="sprocketRear" type="number" min="30" max="60" step="1" value="45"></label>
+        </div>
+        <p class="hint">ปรับอัตราทดรายเกียร์และสเตอร์ ผลจะส่งผลกับการเชื่อมต่อเครื่องยนต์และล้อหลังในการจำลอง</p>
+        <div class="toggles" style="margin-top:10px">
+          <select id="gearPreset" aria-label="ชุดอัตราทดสำเร็จรูป">
+            <option value="custom">กำหนดเอง</option><option value="accel">เน้นอัตราเร่ง</option>
+            <option value="balanced">สมดุล</option><option value="top">เน้นความเร็วปลาย</option>
+          </select>
+          <button id="applyGearPreset">ใช้ชุดตั้งค่า</button>
+          <button id="gearReset">คืนค่าโรงงาน</button>
+        </div>
+      </div>
+      <div>
+        <h2>ความเร็วตามรอบเครื่อง</h2>
+        <div class="tiles" id="gearSpeedTiles"></div>
+        <h2 style="margin-top:14px">เปรียบเทียบค่าก่อน/หลัง</h2>
+        <div class="tiles" id="gearCompare"></div>
+        <div class="toggles" style="margin-top:10px">
+          <button id="gearSave">บันทึกการจูน</button>
+          <button id="gearLoad">โหลดการบันทึก</button>
+          <button id="gearClearSave">ลบเซฟการจูน</button>
+        </div>
+        <p class="hint" id="saveStatus" aria-live="polite">ยังไม่มีการบันทึก</p>
+      </div>
+    </div>
+  </div>
+
+  <div id="tab-dtc" hidden>
+    <div class="two">
+      <div>
+        <h2>จำลองความเสียหาย</h2>
+        <div class="faults" id="faults"></div>
+        <div class="toggles" style="margin-top:10px">
+          <button id="fuelLow">ถังน้ำมันเกือบเปล่า</button>
+          <button id="fuelFull">เติมน้ำมันเต็มถัง</button>
+        </div>
+      </div>
+      <div>
+        <h2>รหัสที่ ECU บันทึกไว้</h2>
+        <table><thead><tr><th>รหัส</th><th>รายละเอียด</th><th>สถานะ</th><th>ครั้ง</th></tr></thead><tbody id="dtcBody"></tbody></table>
+        <div class="toggles" style="margin-top:10px"><button id="dtcClear">ล้างรหัสข้อผิดพลาด</button></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="tab-log" hidden>
+    <h2>บันทึกข้อมูล 30 วินาทีล่าสุด</h2>
+    <canvas id="logC" height="200" aria-label="กราฟรอบเครื่อง ความเร็ว และคันเร่งตามเวลา"></canvas>
+    <div class="legend"><span><i style="background:var(--accent)"></i>รอบเครื่อง (0–18,000)</span><span><i style="background:var(--warn)"></i>ความเร็ว (0–300 กม./ชม.)</span><span><i style="background:var(--ok)"></i>คันเร่ง</span><span><i style="background:var(--crit)"></i>ECU ตัดกำลัง</span></div>
+    <h2>ไดโนจำลอง (เปิดคันเร่งเต็ม)</h2>
+    <canvas id="dynoC" height="260" aria-label="กราฟแรงบิดและกำลังตามรอบเครื่อง"></canvas>
+    <div class="legend"><span><i style="background:var(--accent)"></i>แรงบิด Nm</span><span><i style="background:var(--warn)"></i>กำลัง PS</span><span><i style="background:var(--dim)"></i>เส้นประคือค่าโรงงาน</span><span id="dynoTxt"></span></div>
+  </div>
+</section>
+</div>
+
+<div class="deck" id="deck" aria-label="แผงขับขี่สำหรับมือถือ">
+  <div class="hudBar"><i id="hBar"></i></div>
+  <div class="hudRow">
+    <button id="dKey" aria-pressed="false">กุญแจ</button>
+    <button id="dStart" class="start">สตาร์ท</button>
+    <div class="hudRead"><b id="hGear">N</b><span id="hSpd">0</span><small>กม./ชม.</small></div>
+    <button id="hExh" class="chip" aria-pressed="true">AKRA</button>
+  </div>
+  <div class="pads">
+    <div class="pad" id="pad_clutch"><i class="fill"></i><span>คลัตช์</span><em>แตะ=กำ<br>ลากลง=ปล่อย</em><b>0%</b></div>
+    <div class="mid">
+      <button id="dUp" aria-label="เกียร์ขึ้น">▲</button>
+      <button id="dN" class="sm">N</button>
+      <button id="dDn" aria-label="เกียร์ลง">▼</button>
+    </div>
+    <div class="pad brake" id="pad_brake"><i class="fill"></i><span>เบรก</span><em>ลากขึ้น<br>=แรงขึ้น</em><b>0%</b></div>
+    <div class="pad thr" id="pad_tps"><i class="fill"></i><span>คันเร่ง ▲</span><em>ลากขึ้น<br>=บิดมากขึ้น</em><b>0%</b></div>
+  </div>
+</div>
+<script>
+'use strict';
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const clamp=(x,a,b)=>x<a?a:x>b?b:x, lerp=(a,b,t)=>a+(b-a)*t, clone=m=>m.map(r=>r.slice());
+const RPMW=w=>w*9.5493, WRPM=r=>r/9.5493;
+function interp(tab,x){
+  if(x<=tab[0][0])return tab[0][1];
+  for(let i=1;i<tab.length;i++){if(x<=tab[i][0]){const a=tab[i-1],b=tab[i];return a[1]+(b[1]-a[1])*(x-a[0])/(b[0]-a[0]);}}
+  return tab[tab.length-1][1];
+}
+
+/* ---------- vehicle + engine constants ---------- */
+const R=0.315, MASS=265, GR=[0,15.06,11.66,9.72,8.42,7.50,6.70], ETA=.94, JE=.04, KC=40;
+const STOCK_FRONT=16, STOCK_REAR=45;
+let gearRatios=GR.slice(1), sprocketFront=STOCK_FRONT, sprocketRear=STOCK_REAR;
+let gearBaseline={ratios:gearRatios.slice(),front:sprocketFront,rear:sprocketRear};
+const CDA=.34, CRR=.015, G0=9.81, CGB=.60, CGH=.66, WB=1.37, LIMIT=16000, TANK=17;
+const TQ=[[0,15],[1000,29],[2000,39],[3000,45],[4000,49],[5000,52],[6000,54],[7000,56],[8000,58.5],[9000,61],[10000,62.5],[10500,63],[11000,62.9],[12000,62],[13000,60.5],[14000,59.5],[14500,58.4],[15000,55.5],[16000,47],[17000,36]];
+const MODES=[
+  {n:'ฝน',pw:.6,ex:1.5,tc:5,wc:3},
+  {n:'ถนน',pw:.8,ex:1.2,tc:4,wc:2},
+  {n:'สปอร์ต',pw:1,ex:1,tc:2,wc:2},
+  {n:'สนาม',pw:1,ex:.85,tc:1,wc:1}];
+const SURF=[{mu:1.1},{mu:.55},{mu:.3}];
+
+/* ---------- ECU maps: rows = load %, columns = rpm ---------- */
+const RB=[1000,2500,4500,7000,9500,12000,14500,16000], LB=[5,15,30,50,75,100];
+const FAFR=[
+ [14.0,14.7,14.7,14.7,14.7,14.7,14.7,14.7],
+ [14.2,14.7,14.7,14.7,14.7,14.7,14.7,14.7],
+ [13.8,14.4,14.5,14.4,14.2,14.0,13.8,13.6],
+ [13.2,13.6,13.8,13.6,13.4,13.2,13.0,13.0],
+ [12.8,13.0,13.1,13.0,12.9,12.8,12.7,12.7],
+ [12.6,12.7,12.8,12.8,12.7,12.6,12.5,12.4]];
+const FIGN=[
+ [12,18,22,26,28,30,32,32],
+ [14,20,24,28,31,33,34,34],
+ [14,20,24,28,30,32,33,33],
+ [12,18,22,26,28,30,31,31],
+ [10,16,20,24,26,28,29,29],
+ [8,14,18,22,25,27,28,28]];
+const OPT=FIGN.map((r,i)=>r.map(v=>v+(i>=4?2:i>=3?1.5:1)));   /* hidden best-torque timing */
+let maps={afr:clone(FAFR),ign:clone(FIGN)};
+function bin(b,x){
+  const n=b.length; if(x<=b[0])return[0,0,0]; if(x>=b[n-1])return[n-1,n-1,0];
+  let i=0; while(x>b[i+1])i++; return[i,i+1,(x-b[i])/(b[i+1]-b[i])];
+}
+function mapGet(m,rpm,load){
+  const[c0,c1,tc]=bin(RB,rpm),[r0,r1,tr]=bin(LB,load);
+  return lerp(lerp(m[r0][c0],m[r0][c1],tc),lerp(m[r1][c0],m[r1][c1],tc),tr);
+}
+
+/* Torque from the map set. Shared by the live engine and the dyno. */
+function calcTorque(rpm,load,m,c){
+  const tw=interp(TQ,rpm), ld=load*100, F=c.F;
+  let afr=mapGet(m.afr,rpm,ld), adv=mapGet(m.ign,rpm,ld);
+  const opt=mapGet(OPT,rpm,ld), ref=14.2-1.4*load;
+  if(F.o2)afr+=.9;
+  if(F.fuelp&&rpm>8000)afr+=(rpm-8000)/6000*1.8;
+  const d=afr-ref, mA=Math.max(.55,1-(d>0?.03:.02)*d*d);
+  const heat=Math.max(0,c.ect-105)*.25+Math.max(0,c.iat-48)*.12;
+  const e=adv-opt;
+  const sev=load>.4?Math.max(0,e-3+heat+(load>.65&&afr>13.9?(afr-13.9)*1.1:0)):0;
+  const advAct=adv-sev*.8, e2=advAct-opt;
+  const mI=Math.max(.5,1-.004*e2*e2-sev*.01);
+  let f=1;
+  if(F.miss)f*=.76;
+  if(F.fuelp&&rpm>9000)f*=1-(rpm-9000)/6000*.3;
+  if(c.vb<10.8)f*=.93;
+  /* Akrapovic slip-on: less back-pressure, small gain that grows toward the top end (approx. +3 PS) */
+  if(c.exh==='akra')f*=1.008+.022*clamp((rpm-9000)/5000,0,1);
+  return{T:tw*mA*mI*f*c.mode.pw*(c.derate||1),afr,adv:advAct,sev,tw};
+}
+
+/* ---------- state ---------- */
+const F={tps:0,ect:0,o2:0,miss:0,fuelp:0,chg:0,fan:0};
+const FDEF=[
+ ['tps','ตัวรับรู้ลิ้นเร่ง (TPS) เสีย','ECU เข้าโหมดสำรอง จำกัดคันเร่งไว้ราว 35%'],
+ ['ect','ตัวรับรู้อุณหภูมิน้ำ (ECT) เสีย','ECU ใช้ค่าสำรอง 95° เปิดพัดลมตลอด และบอกอุณหภูมิจริงไม่ได้'],
+ ['o2','ตัวรับรู้ออกซิเจน (O₂) เสีย','เปลี่ยนเป็นระบบเปิดลูป ส่วนผสมเพี้ยนไปทางบาง'],
+ ['miss','จุดระเบิดพลาดสูบที่ 3','กำลังตกประมาณ 24% และรอบเครื่องสั่น'],
+ ['fuelp','ความดันน้ำมันต่ำ','รอบสูงน้ำมันไม่พอ ส่วนผสมบางและกำลังตก'],
+ ['chg','ระบบชาร์จเสีย','แบตเตอรี่ค่อยๆ หมดขณะเครื่องวิ่ง เครื่องจะดับเมื่อแรงดันต่ำมาก'],
+ ['fan','พัดลมหม้อน้ำเสีย','ลองจอดติดเครื่องในวันร้อน เครื่องจะร้อนเกินและ ECU ลดกำลัง']];
+const DTCDEF={
+ tps:['P0122','ตัวรับรู้ลิ้นเร่ง (TPS) แรงดันต่ำ'],ect:['P0117','ตัวรับรู้อุณหภูมิน้ำ (ECT) สัญญาณผิดปกติ'],
+ o2:['P0135','ฮีตเตอร์ตัวรับรู้ O₂ ขัดข้อง'],miss:['P0303','จุดระเบิดพลาดสูบที่ 3'],
+ fuelp:['P0087','ความดันรางน้ำมันต่ำเกินไป'],chg:['P0562','แรงดันระบบไฟต่ำ'],fan:['P0480','วงจรควบคุมพัดลมระบายความร้อนขัดข้อง'],
+ heat:['P0217','เครื่องยนต์ร้อนเกินกำหนด'],knock:['P0325','ตรวจพบการน็อค ECU ถอยไทม์มิ่ง'],lowv:['P0563','แรงดันแบตเตอรี่ต่ำจนเครื่องดับ']};
+const dtcLog={};
+function setDtc(k,active){
+  const r=dtcLog[k];
+  if(active&&(!r||!r.active)){dtcLog[k]={active:true,count:(r?r.count:0)+1};dtcDirty=true;}
+  else if(!active&&r&&r.active){r.active=false;dtcDirty=true;}
+}
+let dtcDirty=true;
+
+const S={key:false,run:false,starting:false,crankT:0,selfT:0,w:0,v:0,gear:0,s:0,th:0,thv:0,acc:0,accS:0,
+  ect:33,iat:33,vb:12.6,fuel:14,odo:0,iscI:0,lim:false,cutT:1,cutW:1,qsT:0,pendT:0,pendGear:0,blipT:0,fan:false,
+  sh:0,map:101,afr:14.7,adv:0,sev:0,pw:0,duty:0,ff:0,Te:0,absAct:0,lockAct:0,knockHold:0,ecuEct:33,tpsRead:0,
+  mode:2,surf:0,amb:33,tscale:1,time:0,derate:1,stall:false,interlock:false,lcOn:false,limRpm:LIMIT};
+const U={tps:0,clutch:0,brake:0};
+const opts={qs:true,lc:false,abs:true,tc:2,wc:2};
+let EXH='akra';   /* exhaust: 'stock' or 'akra' (Akrapovic slip-on, slash-cut carbon tip) */
+
+/* ---------- physics step ---------- */
+function step(dt){
+  const mode=MODES[S.mode], mu=SURF[S.surf].mu, amb=S.amb;
+  const rpm=RPMW(S.w), kmh=S.v*3.6;
+  S.time+=dt;
+  /* ECU temperature view (sensor fault => fail-safe 95) */
+  S.ecuEct=F.ect?95:S.ect;
+  const fanWant=F.ect?true:(S.fan?S.ecuEct>92:S.ecuEct>98);
+  S.fan=S.key&&!F.fan?fanWant:false;
+
+  /* quickshifter timers */
+  if(S.qsT>0)S.qsT-=dt;
+  if(S.pendT>0){S.pendT-=dt;if(S.pendT<=0)S.gear=S.pendGear;}
+  if(S.blipT>0)S.blipT-=dt;
+
+  /* throttle path: sensor fault -> limp, blipper, ride-mode shaping */
+  let raw=U.tps; if(F.tps)raw=Math.min(raw,.35);
+  if(S.blipT>0)raw=Math.max(raw,.3);
+  const sh=Math.pow(raw,mode.ex); S.sh=sh;
+
+  /* launch control */
+  S.lcOn=opts.lc&&S.run&&S.gear===1&&kmh<10&&U.tps>.85;
+  S.limRpm=S.lcOn?9000:LIMIT;
+  if(rpm>S.limRpm)S.lim=true; else if(rpm<S.limRpm-300)S.lim=false;
+
+  /* traction + wheelie control */
+  let cT=1,cW=1;
+  if(opts.tc>0){const thr=[0,.2,.14,.09,.06,.035][opts.tc]; if(S.s>thr)cT=clamp(1-(S.s-thr)*9,.12,1);}
+  if(opts.wc>0){const thr=[0,10,5,1.5][opts.wc]; if(S.th>thr)cW=clamp(1-(S.th-thr)*.07,.12,1);}
+  const k=Math.min(1,dt*40); S.cutT+=(cT-S.cutT)*k; S.cutW+=(cW-S.cutW)*k;
+
+  /* overheat derate and shutdown */
+  S.derate=S.ect>112?clamp(1-(S.ect-112)*.08,.3,1):1;
+  if(S.run&&S.ect>122){S.run=false;S.stall=true;}
+
+  /* engine torque */
+  const Tb=-(3+.0017*rpm);
+  const calc=calcTorque(rpm,sh,maps,{F,ect:S.ect,iat:S.iat,vb:S.vb,mode,derate:S.derate,exh:EXH});
+  S.afr=calc.afr;S.adv=calc.adv;S.sev=calc.sev;
+  let Te;
+  if(!S.run){Te=S.starting&&S.key&&!S.interlock?(28-S.w)*3:Tb;}
+  else if(S.lim||S.qsT>0){Te=Tb*.9;}
+  else{
+    const eff=sh*S.cutT*S.cutW;
+    Te=Tb+(calc.T-Tb)*eff;
+    if(U.tps<.03){
+      const idle=1350+550*(1-clamp((S.ecuEct-35)/55,0,1)), err=idle-rpm;
+      S.iscI=clamp(S.iscI+.05*err*dt,0,25);
+      Te+=clamp(.03*err+S.iscI,-6,30);
+    }
+    if(F.miss)Te+=(Math.random()-.5)*16;
+  }
+  S.Te=Te;
+
+  /* resistive forces and brakes */
+  const grav=MASS*G0;
+  let Fres=S.v>.01?.5*1.2*CDA*S.v*S.v+CRR*grav:0;
+  const dem=U.brake*1.15*grav, lim=mu*grav;
+  let Fb=dem; S.absAct=0;S.lockAct=0;
+  if(dem>lim*.97){ if(opts.abs){Fb=lim*.97;S.absAct=1;} else {Fb=lim*.72;S.lockAct=1;} }
+
+  /* rear tyre load (weight transfer) */
+  const aLift=G0*CGB/CGH;
+  const Nf=Math.max(0,MASS*(G0*CGB-S.accS*CGH)/WB);
+  const Nr=Math.max(.35*grav,grav-Nf);
+
+  /* clutch + gearbox */
+  const G=S.gear>0?gearRatios[S.gear-1]*(sprocketRear/sprocketFront)/(STOCK_REAR/STOCK_FRONT):0, Meff=MASS*1.06;
+  let Tc=0, sT=0;
+  if(G>0){
+    const Jw=Meff*R*R/(G*G), wW=G*(S.v/R);
+    const e=clamp(1-U.clutch,0,1), cap=150*Math.pow(clamp((e-.12)/.7,0,1),1.5);
+    const Tl=(Fres+Fb)*R/G, d=S.w-wW;
+    const dN=(d+dt*(Te/JE+Tl/Jw))/(1+dt*KC*(1/JE+1/Jw));
+    Tc=clamp(KC*dN,-cap,cap);
+    const Tt=mu*Nr*R/(G*ETA);
+    if(Tc>Tt){sT=Math.min(.7,(Tc/Tt-1)*.9);Tc=Tt*.96;}
+  }
+  S.s+=(sT-S.s)*Math.min(1,dt/.06);
+  if(G===0)S.s*=Math.max(0,1-dt*10);
+  const Fd=G>0?(Tc>0?Tc*ETA:Tc/ETA)*G/R:0;
+  let net=Fd-Fres-Fb;
+  if(S.v<=.01&&net<0)net=0;
+  const a=net/Meff;
+  S.v=Math.max(0,S.v+a*dt);
+  S.w=Math.max(0,S.w+dt*(Te-Tc)/JE);
+  S.acc=a; S.accS+=(a-S.accS)*Math.min(1,dt*15);
+
+  /* pitch (front lift) */
+  const thT=clamp((S.accS/aLift-.97)*140,0,70);
+  S.thv+=(25*(thT-S.th)-7*S.thv)*dt; S.th+=S.thv*dt;
+  if(S.th<0){S.th=0;S.thv=Math.max(0,S.thv);}
+
+  /* start / stall logic */
+  S.interlock=S.gear>0&&U.clutch<.5;
+  if(S.key&&!S.run&&S.starting&&!S.interlock&&S.vb>8.5){
+    S.crankT+=dt;
+    if(S.crankT>.7&&S.fuel>.05&&S.ect<122){S.run=true;S.stall=false;S.w=WRPM(900);S.iscI=9;S.crankT=0;}
+  }else S.crankT=0;
+  if(S.run){
+    if(RPMW(S.w)<420){S.run=false;S.stall=true;}
+    if(S.fuel<=0)S.run=false;
+  }
+  if(!S.key)S.run=false;
+
+  /* thermal model: coolant temperature (hot-weather idle can trip the fan or overheat) */
+  const Psh=Math.max(0,S.Te*S.w/1000), q=S.run?2.5+.14*Psh:0;
+  const therm=clamp((S.ect-76)/14,.12,1);
+  const kc=(.028+.0032*kmh+(S.fan?.055:0))*therm;
+  S.ect+=dt*(q-kc*(S.ect-amb))/3.5;
+  S.iat=amb+(S.ect-amb)*.18*(1-clamp(kmh/70,0,1));
+
+  /* battery and charging */
+  if(!S.key)S.vb=Math.min(12.6,S.vb+dt*.002);
+  else if(S.run){ if(F.chg)S.vb-=dt*.014; else S.vb=Math.min(12.7,S.vb+dt*.05); }
+  else S.vb-=dt*(S.starting?.05:.0006);
+  if(S.run&&S.vb<9){S.run=false;S.stall=true;setDtc('lowv',true);}
+  S.odo+=S.v*dt/1000;
+}
+
+/* derived values for the sensor panel, once per frame */
+function derive(){
+  const rpm=RPMW(S.w), run=S.run;
+  S.map=run?clamp(lerp(30,100,Math.pow(S.sh,.85)),25,100):101;
+  const tw=interp(TQ,rpm), ve=.55+.35*tw/62;
+  const rho=1.2*293/(273+S.iat);
+  const cold=S.ecuEct<60?(60-S.ecuEct)/60*1.6:0;
+  const afrA=Math.max(9.5,S.afr-cold);
+  const air=.1498*ve*(S.map/101.3)*rho, fc=air/afrA;
+  const cut=S.lim||S.qsT>0||!run;
+  const dead=.9+(14-clamp(S.vb,8,15))*.12;
+  S.pw=cut||rpm<200?0:fc/3.45*1000+dead;
+  S.duty=rpm>0?Math.min(100,S.pw/(120000/Math.max(rpm,1))*100):0;
+  S.ff=cut?0:fc*4*rpm/120/.74*3.6;
+  S.afrShow=cut?0:afrA;
+  S.PS=Math.max(0,S.Te*S.w/1000)*1.3596;
+  S.tpsRead=F.tps?clamp(S.sh*.35+(Math.random()-.5)*.1,0,1):U.tps;
+}
+
+/* ================= ENGINE SOUND (Web Audio, in-line 4 / R6 character) =================
+   Firing frequency of a 4-stroke four = rpm/30 Hz. Fixed-Hz resonances (airbox, header, can)
+   colour the harmonics, so the timbre changes as the engine sweeps through them. */
+function createEngineAudio(ctx,dest){
+  const sr=ctx.sampleRate, nyq=sr*.45;
+  const mix=ctx.createGain();
+  const comp=ctx.createDynamicsCompressor();
+  comp.threshold.value=-14;comp.knee.value=10;comp.ratio.value=3.5;comp.attack.value=.003;comp.release.value=.14;
+  const master=ctx.createGain();master.gain.value=0;
+  /* brick-wall limiter so the louder Akrapovic never clips on phone speakers */
+  const lim=ctx.createDynamicsCompressor();
+  lim.threshold.value=-3;lim.knee.value=0;lim.ratio.value=20;lim.attack.value=.001;lim.release.value=.08;
+  mix.connect(comp);comp.connect(master);master.connect(lim);lim.connect(dest);
+  let X=0;   /* 0 = stock can, 1 = Akrapovic */
+
+  const nb=ctx.createBuffer(1,sr*2,sr),nd=nb.getChannelData(0);
+  for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
+  const noise=()=>{const s=ctx.createBufferSource();s.buffer=nb;s.loop=true;s.start(0,Math.random()*1.5);return s;};
+  const bq=(type,f,q,g)=>{const b=ctx.createBiquadFilter();b.type=type;b.frequency.value=f;b.Q.value=q;if(g!==undefined)b.gain.value=g;return b;};
+
+  /* exhaust pulse: impulse-like cosine terms plus a sawtooth tilt, band-limited by the browser */
+  const NH=160,re=new Float32Array(NH+1),im=new Float32Array(NH+1);
+  for(let k=1;k<=NH;k++){re[k]=Math.pow(k,-.9)*.8;im[k]=Math.pow(k,-1.1)*.5*(1+.4*Math.cos(k*1.7));}
+  const pulse=ctx.createPeriodicWave(re,im);
+  const o1=ctx.createOscillator(),o2=ctx.createOscillator(),o3=ctx.createOscillator();
+  o1.setPeriodicWave(pulse);o2.setPeriodicWave(pulse);o3.type='triangle';
+  const g1=ctx.createGain(),g2=ctx.createGain(),g3=ctx.createGain();
+  g1.gain.value=1;g2.gain.value=.5;g3.gain.value=0;
+  const sum=ctx.createGain();
+  o1.connect(g1);o2.connect(g2);o3.connect(g3);g1.connect(sum);g2.connect(sum);g3.connect(sum);
+  /* fixed resonances: body, header, airbox, intake bite */
+  const f1=bq('peaking',140,2.2,7),f2=bq('peaking',380,2.5,6),f3=bq('peaking',950,2.5,7),f4=bq('peaking',2300,2,6);
+  const lpf=bq('lowpass',900,.8);
+  const jit=ctx.createGain(),env=ctx.createGain();jit.gain.value=1;env.gain.value=0;
+  sum.connect(f1);f1.connect(f2);f2.connect(f3);f3.connect(f4);f4.connect(lpf);lpf.connect(jit);jit.connect(env);env.connect(mix);
+  /* cycle-to-cycle lumpiness, strongest at idle */
+  const nj=noise(),njf=bq('lowpass',16,.7),njg=ctx.createGain();njg.gain.value=.1;
+  nj.connect(njf);njf.connect(njg);njg.connect(jit.gain);
+  /* Akrapovic rasp: soft-clipped copy of the exhaust pulse, high-passed = the titanium "crack" */
+  const shPre=ctx.createGain();shPre.gain.value=2.4;
+  const shaper=ctx.createWaveShaper();
+  {const n=2048,cv=new Float32Array(n);for(let i=0;i<n;i++){const x=i/(n-1)*2-1;cv[i]=Math.tanh(3.2*x)/Math.tanh(3.2);}shaper.curve=cv;shaper.oversample='2x';}
+  const rHP=bq('highpass',850,.7),rPk=bq('peaking',2700,1.3,5),rG=ctx.createGain();rG.gain.value=0;
+  env.connect(shPre);shPre.connect(shaper);shaper.connect(rHP);rHP.connect(rPk);rPk.connect(rG);rG.connect(mix);
+
+  /* intake roar, exhaust rumble, wind, tyre */
+  const nIn=noise(),bpIn=bq('bandpass',600,1.1),gIn=ctx.createGain();gIn.gain.value=0;nIn.connect(bpIn);bpIn.connect(gIn);gIn.connect(mix);
+  const nEx=noise(),lpEx=bq('lowpass',210,.9),gEx=ctx.createGain();gEx.gain.value=0;nEx.connect(lpEx);lpEx.connect(gEx);gEx.connect(mix);
+  const nWi=noise(),bpWi=bq('bandpass',720,.45),gWi=ctx.createGain();gWi.gain.value=0;nWi.connect(bpWi);bpWi.connect(gWi);gWi.connect(mix);
+  const nTy=noise(),bpTy=bq('bandpass',2200,3),gTy=ctx.createGain();gTy.gain.value=0;nTy.connect(bpTy);bpTy.connect(gTy);gTy.connect(mix);
+
+  /* starter motor: sawtooth whir, amplitude pulsed by compression strokes */
+  const so=ctx.createOscillator();so.type='sawtooth';so.frequency.value=96;
+  const slp=bq('lowpass',900,.7),sam=ctx.createGain(),sEnv=ctx.createGain();sam.gain.value=.55;sEnv.gain.value=0;
+  const sl=ctx.createOscillator();sl.type='sine';sl.frequency.value=9;const slg=ctx.createGain();slg.gain.value=.45;
+  so.connect(slp);slp.connect(sam);sam.connect(sEnv);sEnv.connect(mix);sl.connect(slg);slg.connect(sam.gain);
+  [o1,o2,o3,so,sl].forEach(o=>o.start(0));
+
+  const A={};
+  A.setVol=(v,t)=>master.gain.setTargetAtTime(v,t,.06);
+  /* swap the can: deeper body boom, brighter header/can resonances, lumpier idle */
+  A.setExhaust=(k,t)=>{
+    X=k==='akra'?1:0;
+    f1.frequency.setTargetAtTime(X?112:140,t,.08);f1.gain.setTargetAtTime(X?10:7,t,.08);
+    f2.frequency.setTargetAtTime(X?330:380,t,.08);
+    f4.frequency.setTargetAtTime(X?2900:2300,t,.08);f4.gain.setTargetAtTime(X?8:6,t,.08);
+    lpEx.frequency.setTargetAtTime(X?270:210,t,.08);
+    njg.gain.setTargetAtTime(X?.17:.1,t,.1);
+  };
+  A.update=(st,t)=>{
+    const rpm=Math.max(st.rpm,1),f0=rpm/30,rN=Math.min(1.1,rpm/16000),ld=st.load,tc=.035;
+    o1.frequency.setTargetAtTime(f0,t,tc);o2.frequency.setTargetAtTime(f0*1.004,t,tc);o3.frequency.setTargetAtTime(f0/2,t,tc);
+    g3.gain.setTargetAtTime(.32*(1+.6*X)*(1-Math.min(1,rN*1.6)),t,.1);
+    lpf.frequency.setTargetAtTime(Math.min((700+6500*Math.pow(rN,1.1)*(.35+.65*ld)+900*ld)*(1+.4*X),nyq),t,.05);
+    let lvl=st.run?(.2+.62*ld+.14*rN)*(1+.3*X):0;
+    if(st.decel)lvl*=X?.6:.45;
+    if(st.cut)lvl*=.08;
+    env.gain.setTargetAtTime(lvl,t,st.cut?.006:.04);
+    const live=st.run?1:0, cutK=st.cut?.15:1;
+    rG.gain.setTargetAtTime(X*live*cutK*(st.decel?.22:.1+.32*ld+.12*rN),t,.04);
+    bpIn.frequency.setTargetAtTime(500+2200*rN,t,.05);
+    gIn.gain.setTargetAtTime(live*cutK*(.015+.5*ld*rN*rN+.05*ld),t,.05);
+    gEx.gain.setTargetAtTime(live*(.04+.22*ld)*(1-.5*Math.min(1,rN))*(1+1.1*X),t,.06);
+    gWi.gain.setTargetAtTime(.22*Math.pow(Math.min(1.3,st.kmh/260),2.2),t,.1);
+    const ty=Math.max(st.slip*1.2,st.lock?.6:0,st.abs?.15:0);
+    gTy.gain.setTargetAtTime(st.kmh>3?Math.min(1,ty)*.35:0,t,.04);
+    sEnv.gain.setTargetAtTime(st.starting?.28:0,t,.04);
+  };
+  A.pop=(t,vel)=>{
+    /* Akrapovic pops are sharper (higher crack, faster decay) with a deeper thump */
+    const s=ctx.createBufferSource();s.buffer=nb;s.start(t,Math.random()*1.5,.12);
+    const bp=bq('bandpass',X?1300+Math.random()*2600:700+Math.random()*1400,X?1.6:1.2),g=ctx.createGain();
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.9*vel*(1+.4*X),t+.0015);g.gain.exponentialRampToValueAtTime(.001,t+(X?.065:.09));
+    s.connect(bp);bp.connect(g);g.connect(mix);
+    const o=ctx.createOscillator();o.frequency.setValueAtTime(X?125:140,t);o.frequency.exponentialRampToValueAtTime(X?42:55,t+.08);
+    const og=ctx.createGain();og.gain.setValueAtTime(.5*vel*(1+.5*X),t);og.gain.exponentialRampToValueAtTime(.001,t+.1);
+    o.connect(og);og.connect(mix);o.start(t);o.stop(t+.12);
+  };
+  A.click=t=>{
+    const s=ctx.createBufferSource();s.buffer=nb;s.start(t,Math.random()*1.5,.03);
+    const bp=bq('bandpass',1800,2),g=ctx.createGain();
+    g.gain.setValueAtTime(.35,t);g.gain.exponentialRampToValueAtTime(.001,t+.02);
+    s.connect(bp);bp.connect(g);g.connect(mix);
+  };
+  return A;
+}
+
+/* ---------- realtime hookup ---------- */
+let AU=null,audioOn=true,volume=.6;
+const prevA={tps:0,lim:false,qs:false,run:false,starting:false,key:false,blip:false};
+function volGain(){return audioOn?.9*Math.pow(volume,1.6):0;}
+function ensureAudio(){
+  try{
+    if(AU){if(AU.ctx.state==='suspended')AU.ctx.resume().catch(()=>{});return;}
+    const C=window.AudioContext||window.webkitAudioContext;if(!C)return;
+    const ctx=new C({latencyHint:'interactive'});
+    AU={ctx,api:createEngineAudio(ctx,ctx.destination)};
+    AU.api.setVol(volGain(),ctx.currentTime);
+    AU.api.setExhaust(EXH,ctx.currentTime);
+    if(ctx.state==='suspended')ctx.resume().catch(()=>{});
+  }catch(e){AU=null;}
+}
+/* iOS Safari only unlocks audio on touchend/click, so listen to those too */
+['pointerdown','touchend','click','keydown'].forEach(ev=>addEventListener(ev,ensureAudio,{capture:true}));
+function audioUpdate(){
+  if(!AU)return;
+  try{
+    const{ctx,api}=AU,t=ctx.currentTime,rpm=RPMW(S.w),rN=rpm/16000;
+    const starting=S.key&&!S.run&&S.starting&&!S.interlock&&S.vb>8.5;
+    const cut=S.run&&(S.lim||S.qsT>0);
+    const decel=S.run&&U.tps<.03&&rpm>4200&&S.gear>0&&U.clutch<.5;
+    api.update({run:S.run,rpm:S.run?rpm:0,load:S.sh,cut,decel,kmh:S.v*3.6,slip:S.s,lock:S.lockAct,abs:S.absAct,starting},t);
+    /* one-shot events */
+    if(S.key&&!prevA.key)api.click(t);
+    if(!S.key&&prevA.key)api.click(t);
+    if(starting&&!prevA.starting)api.click(t);
+    if(S.run&&!prevA.run)api.pop(t,.25);
+    const X=EXH==='akra';
+    if(S.run&&prevA.tps>.2&&U.tps<.05&&rpm>6000){
+      const n=(2+Math.floor(rN*5))*(X?2:1),spread=X?1.1:.55;
+      for(let i=0;i<n;i++)api.pop(t+.04+Math.random()*spread,.35+.5*Math.random()*Math.min(1,rN*1.2));
+    }
+    /* Akrapovic overrun crackle while coasting on a closed throttle */
+    if(X&&decel&&Math.random()<.14*Math.min(1,rN*1.3))api.pop(t+Math.random()*.03,.12+.3*Math.random());
+    if(X&&S.run&&S.blipT>0&&!prevA.blip)api.pop(t+.05,.45);
+    if(S.run&&S.lim&&!prevA.lim)api.pop(t,.7);
+    if(S.run&&prevA.qs&&S.qsT<=0)api.pop(t+.01,X?.75:.5);
+    prevA.blip=S.blipT>0;prevA.tps=U.tps;prevA.lim=S.lim;prevA.qs=S.qsT>0;prevA.run=S.run;prevA.starting=starting;prevA.key=S.key;
+  }catch(e){}
+}
+function syncSnd(){
+  const b=$('#sndBtn');b.setAttribute('aria-pressed',audioOn);b.textContent='เสียง: '+(audioOn?'เปิด':'ปิด');
+  $('#volO').textContent=Math.round(volume*100);
+  if(AU)AU.api.setVol(volGain(),AU.ctx.currentTime);
+}
+$('#sndBtn').addEventListener('click',()=>{audioOn=!audioOn;ensureAudio();syncSnd();});
+$('#vol').addEventListener('input',e=>{volume=+e.target.value/100;ensureAudio();syncSnd();});
+syncSnd();
+
+/* ================= UI ================= */
+const css=getComputedStyle(document.documentElement), col=n=>css.getPropertyValue(n).trim();
+const NS='http://www.w3.org/2000/svg';
+function mk(tag,at,par){const e=document.createElementNS(NS,tag);for(const k in at)e.setAttribute(k,at[k]);if(par)par.appendChild(e);return e;}
+const TMAX=18000;
+const ang=r=>(135+270*r/TMAX)*Math.PI/180;
+const PT=(r,rad)=>[150+Math.cos(ang(r))*rad,150+Math.sin(ang(r))*rad];
+function arcD(r0,r1,rad){const a=PT(r0,rad),b=PT(r1,rad);return`M${a[0].toFixed(2)} ${a[1].toFixed(2)} A${rad} ${rad} 0 ${(r1-r0)/TMAX*270>180?1:0} 1 ${b[0].toFixed(2)} ${b[1].toFixed(2)}`;}
+
+/* race TFT tachometer: 72 bars of 250 rpm, each taller than the last, rising to the redline */
+const segG=$('#rpmSegs'),SEGN=TMAX/250,SX0=20,SX1=380,SBASE=80,segs=[];
+const segX=r=>SX0+(SX1-SX0)*r/TMAX;
+for(let i=0;i<SEGN;i++){
+  const r=i*250,h=8+48*Math.pow((i+1)/SEGN,1.5),x=segX(r),w=(SX1-SX0)/SEGN-1.3;
+  const cls='sg'+(r>=16000?' red':r>=14000?' w':'');
+  segs.push(mk('rect',{x:x.toFixed(2),y:(SBASE-h).toFixed(2),width:w.toFixed(2),height:h.toFixed(2),rx:.8,class:cls},segG));
+}
+for(let r=0;r<=TMAX;r+=1000){
+  const x=segX(r)+(r===TMAX?-2:0);
+  mk('line',{x1:x,y1:SBASE+3,x2:x,y2:SBASE+(r%2000?6:9),style:`stroke:${r>=16000?'var(--crit)':'var(--mute)'};stroke-width:1`},segG);
+  if(r%2000===0){const t=mk('text',{x,y:SBASE+21,'text-anchor':r===0?'start':r===TMAX?'end':'middle',class:'d-num'+(r>=16000?' red':'')},segG);t.textContent=r/1000;}
+}
+let litN=-1,driveT=0;
+function tachDraw(shown,flash){
+  const n=clamp(Math.ceil(shown/250-.001),0,SEGN);
+  if(n!==litN){const a=Math.min(n,Math.max(litN,0)),b=Math.max(n,Math.max(litN,0));
+    for(let i=a;i<b;i++)segs[i].classList.toggle('on',i<n);litN=n;}
+  segG.classList.toggle('flash',flash);
+  $('#gBox').classList.toggle('shiftNow',S.run&&shown>=SHL[8]);
+}
+
+/* shift lights + lamps */
+const SHL=[12500,13000,13500,14000,14500,15000,15300,15600,15800,15950], shiftEl=$('#shift');
+SHL.forEach((_,i)=>{const e=document.createElement('i');e.dataset.c=i>=8?'r':i>=5?'a':'';shiftEl.appendChild(e);});
+const LAMPS=[['mil','ตรวจเครื่อง','warn'],['heat','ร้อนเกิน','crit'],['batt','แบตเตอรี่','crit'],['fuel','น้ำมันต่ำ','warn'],['tc','TC','warn'],['wc','WHEELIE','warn'],
+ ['abs','ABS','warn'],['knock','น็อค','warn'],['lim','ตัดรอบ','crit'],['qs','QS','info'],['lc','LAUNCH','info'],['fan','พัดลม','info']];
+const lampEl={};
+LAMPS.forEach(([id,t,c])=>{const e=document.createElement('span');e.className='lamp '+c;e.textContent=t;$('#lamps').appendChild(e);lampEl[id]=e;});
+
+/* sensor tiles */
+const TILES=[
+ ['tps','ตำแหน่งลิ้นเร่ง (TPS)','%',0,100,v=>(v*100).toFixed(0),1],['map','ความดันท่อไอดี (MAP)','kPa',20,105,v=>v.toFixed(0)],
+ ['iat','อุณหภูมิอากาศเข้า (IAT)','°C',20,70,v=>v.toFixed(0)],['ect','น้ำหล่อเย็นที่ ECU อ่าน (ECT)','°C',30,130,v=>v.toFixed(0)],
+ ['ectr','น้ำหล่อเย็นค่าจริง','°C',30,130,v=>v.toFixed(0)],['afr','อากาศ:น้ำมัน (AFR)',':1',10,17,v=>v?v.toFixed(1):'--'],
+ ['lam','แลมบ์ดา (λ)','',.7,1.2,v=>v?v.toFixed(2):'--'],['vb','แรงดันไฟระบบ','V',8,15,v=>v.toFixed(1)],
+ ['pw','เวลาฉีด (PW)','ms',0,12,v=>v.toFixed(2)],['duty','Duty หัวฉีด','%',0,100,v=>v.toFixed(0)],
+ ['adv','มุมจุดระเบิด','° BTDC',0,45,v=>v.toFixed(1)],['ff','อัตราสิ้นเปลือง','L/h',0,30,v=>v.toFixed(1)],
+ ['eco','ประหยัดน้ำมัน','L/100กม.',0,20,v=>v?v.toFixed(1):'--'],['pwr','กำลังเครื่อง','PS',0,140,v=>v.toFixed(0)],
+ ['tq','แรงบิดเครื่อง','Nm',-30,70,v=>v.toFixed(0)],['slip','ล้อหลังลื่นไถล','%',0,70,v=>v.toFixed(0)],
+ ['pitch','มุมยกล้อหน้า','°',0,70,v=>v.toFixed(0)],['g','แรง G ตามยาว','G',-1.2,1.2,v=>v.toFixed(2)],
+ ['fuel','น้ำมันคงเหลือ','L',0,17,v=>v.toFixed(1)],['odo','ระยะทางสะสม','กม.',0,50,v=>v.toFixed(2)]];
+const HI={ect:[105,115],ectr:[105,115],iat:[55,65],slip:[15,30],pitch:[35,55]}, LO={vb:[11.5,10],fuel:[3,1]};
+const tileEl={};
+TILES.forEach(t=>{
+  const d=document.createElement('div');d.className='tile';
+  d.innerHTML=`<span>${t[1]}</span><strong><b>0</b><small>${t[2]}</small></strong><div class="track"><i></i></div>`;
+  $('#tiles').appendChild(d);tileEl[t[0]]={d,v:d.querySelector('b'),bar:d.querySelector('i'),txt:'',cls:''};
+});
+
+/* ---------- controls ---------- */
+const ctls=[{id:'tps',o:'tpsO',up:3,dn:6,k:'w'},{id:'clutch',o:'clutchO',up:7,dn:1.5,k:' '},{id:'brake',o:'brakeO',up:4,dn:8,k:'s'}]
+  .map(c=>Object.assign(c,{el:$('#'+c.id),out:$('#'+c.o),v:0,held:false}));
+const keys={};
+ctls.forEach(c=>c.el.addEventListener('pointerdown',()=>{c.held=true;}));
+/* only the finger that pressed start releases it, so lifting a finger off a gear button doesn't kill the crank */
+let startPid=null;
+['pointerup','pointercancel'].forEach(ev=>window.addEventListener(ev,e=>{ctls.forEach(c=>c.held=false);if(startPid!==null&&e.pointerId===startPid)setStart(false);}));
+function inputs(dt){
+  for(const c of ctls){
+    if(c.pad&&c.pad.held)c.v=c.pad.v;
+    else if(c.held)c.v=c.el.value/100;
+    else{
+      if(keys[c.k])c.v=Math.min(1,c.v+c.up*dt);
+      else if(!(c.id==='tps'&&$('#lockTps').checked))c.v=Math.max(0,c.v-c.dn*dt);
+      else c.v=c.el.value/100;
+    }
+    if(!c.held){const nv=Math.round(c.v*100); if(+c.el.value!==nv)c.el.value=nv;}
+    U[c.id]=c.v;
+  }
+}
+function setStart(on,pid){
+  S.starting=on;startPid=on&&pid!==undefined?pid:null;
+  $('#startBtn').classList.toggle('held',on);$('#dStart').classList.toggle('held',on);
+}
+const sb=$('#startBtn');
+sb.addEventListener('pointerdown',e=>{e.preventDefault();setStart(true,e.pointerId);});
+sb.addEventListener('pointerleave',()=>setStart(false));
+
+/* keep the screen on while the key is on (phones dim mid-ride otherwise) */
+let wakeLk=null;
+async function keepAwake(on){
+  try{
+    if(on&&!wakeLk&&navigator.wakeLock){wakeLk=await navigator.wakeLock.request('screen');wakeLk.addEventListener('release',()=>{wakeLk=null;});}
+    else if(!on&&wakeLk){const w=wakeLk;wakeLk=null;await w.release();}
+  }catch(e){wakeLk=null;}
+}
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState!=='visible')return;
+  if(S.key)keepAwake(true);
+  if(AU&&AU.ctx.state!=='running')AU.ctx.resume().catch(()=>{});
+});
+$('#keyBtn').addEventListener('click',()=>{
+  S.key=!S.key;const b=$('#keyBtn');b.setAttribute('aria-pressed',S.key);b.textContent='กุญแจ: '+(S.key?'เปิด':'ปิด');
+  const d=$('#dKey');d.setAttribute('aria-pressed',S.key);d.textContent=S.key?'กุญแจ: เปิด':'กุญแจ';
+  $('#cluster').classList.toggle('off',!S.key);
+  if(S.key){S.selfT=1.8;driveT=0;} else{S.run=false;S.starting=false;S.stall=false;}
+  keepAwake(S.key);
+});
+$('#killBtn').addEventListener('click',()=>{S.run=false;S.stall=false;});
+
+function hint(){$('#gHint').textContent=opts.qs?'Quickshifter เปิด: เปลี่ยนเกียร์ได้โดยไม่ต้องกำคลัตช์ เมื่อเปิดคันเร่งอยู่':'Quickshifter ปิด: ต้องกำคลัตช์ก่อนเปลี่ยนเกียร์ ไม่เช่นนั้นรถจะกระชาก';}
+function shiftUp(){
+  if(S.gear>=6||S.pendT>0)return;const g=S.gear+1;
+  if(opts.qs&&S.run&&S.gear>=1&&U.clutch<.3&&U.tps>.25){S.qsT=.075;S.pendGear=g;S.pendT=.03;}else S.gear=g;
+}
+function shiftDn(){
+  if(S.gear<=0||S.pendT>0)return;const g=S.gear-1;
+  if(opts.qs&&S.run&&g>=1&&U.clutch<.3)S.blipT=.18;
+  S.gear=g;
+}
+$('#gUp').addEventListener('click',shiftUp);$('#gDn').addEventListener('click',shiftDn);$('#gN').addEventListener('click',()=>{S.gear=0;});
+addEventListener('keydown',e=>{
+  if(e.ctrlKey||e.metaKey||e.altKey)return;
+  const k=e.key.toLowerCase();
+  if(k===' ')e.preventDefault();
+  if(['w','s',' '].includes(k)){keys[k]=true;return;}
+  if(e.repeat)return;
+  if(k==='e')shiftUp();else if(k==='q')shiftDn();else if(k==='n')S.gear=0;else if(k==='r')setStart(true);
+});
+addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(k===' ')e.preventDefault();keys[k]=false;if(k==='r')setStart(false);});
+
+/* ---------- mobile driving deck ----------
+   Throttle and brake: finger height = amount (absolute).
+   Clutch: touching pulls it in fully, dragging down lets it out gradually; lifting the finger springs it back.
+   Each pad tracks its own pointer, so throttle + clutch (or brake) work at the same time. */
+const deck=$('#deck');
+const buzz=ms=>{try{navigator.vibrate&&navigator.vibrate(ms);}catch(e){}};
+ctls.forEach(c=>{
+  const el=$('#pad_'+c.id),p={el,held:false,v:0,pid:null,y0:0,fill:el.querySelector('.fill'),txt:el.querySelector('b'),t:''};
+  c.pad=p;
+  const setV=e=>{
+    const r=el.getBoundingClientRect();
+    if(c.id==='clutch')p.v=clamp(1-(e.clientY-p.y0)/(r.height*.75),0,1);
+    else p.v=clamp(((r.bottom-e.clientY)/r.height-.1)/.8,0,1);
+  };
+  el.addEventListener('pointerdown',e=>{
+    e.preventDefault();if(p.pid!==null)return;
+    p.pid=e.pointerId;p.y0=e.clientY;p.held=true;
+    try{el.setPointerCapture(e.pointerId);}catch(_){}
+    setV(e);
+  });
+  el.addEventListener('pointermove',e=>{if(e.pointerId===p.pid)setV(e);});
+  const up=e=>{if(e.pointerId!==p.pid)return;p.pid=null;p.held=false;};
+  ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>el.addEventListener(ev,up));
+});
+const tapBtn=(id,fn)=>$(id).addEventListener('pointerdown',e=>{e.preventDefault();fn();buzz(12);});
+tapBtn('#dUp',shiftUp);tapBtn('#dDn',shiftDn);tapBtn('#dN',()=>{S.gear=0;});
+$('#dKey').addEventListener('click',()=>{$('#keyBtn').click();buzz(15);});
+$('#dStart').addEventListener('pointerdown',e=>{e.preventDefault();setStart(true,e.pointerId);buzz(20);});
+deck.addEventListener('contextmenu',e=>e.preventDefault());
+let deckOn=false;
+function deckLayout(){
+  deckOn=getComputedStyle(deck).display!=='none';
+  document.body.style.paddingBottom=deckOn?(deck.offsetHeight+20)+'px':'';
+}
+addEventListener('resize',deckLayout);
+if(window.ResizeObserver)new ResizeObserver(deckLayout).observe(deck);
+deckLayout();
+const hBar=$('#hBar');let hTxt={g:'',s:'',c:''},limBuzz=false;
+function deckUpdate(shown,gt,st,flash){
+  if(S.run&&S.lim&&!limBuzz)buzz(35);limBuzz=S.run&&S.lim;
+  if(!deckOn)return;
+  ctls.forEach(c=>{
+    const p=c.pad;p.fill.style.transform=`scaleY(${c.v.toFixed(3)})`;
+    const t=Math.round(c.v*100)+'%';if(p.t!==t){p.t=t;p.txt.textContent=t;}
+    p.el.classList.toggle('on',p.held);
+  });
+  hBar.style.width=(clamp(shown/LIMIT,0,1)*100).toFixed(1)+'%';
+  const cl=flash||shown>=SHL[8]?'r':shown>=SHL[5]?'a':'';if(hTxt.c!==cl){hTxt.c=cl;hBar.className=cl;}
+  if(hTxt.g!==gt){hTxt.g=gt;$('#hGear').textContent=gt;}
+  if(hTxt.s!==st){hTxt.s=st;$('#hSpd').textContent=st;}
+}
+
+/* ride modes + aids */
+const modeSeg=$('#modeSeg');
+MODES.forEach((m,i)=>{const b=document.createElement('button');b.textContent=m.n;b.setAttribute('aria-pressed',i===S.mode);b.addEventListener('click',()=>{
+  S.mode=i;opts.tc=m.tc;opts.wc=m.wc;$('#tc').value=m.tc;$('#wc').value=m.wc;syncOpts();
+  [...modeSeg.children].forEach((x,j)=>x.setAttribute('aria-pressed',j===i));drawDyno();});modeSeg.appendChild(b);});
+function syncOpts(){opts.tc=+$('#tc').value;opts.wc=+$('#wc').value;$('#tcO').textContent=opts.tc||'ปิด';$('#wcO').textContent=opts.wc||'ปิด';}
+$('#tc').addEventListener('input',syncOpts);$('#wc').addEventListener('input',syncOpts);
+function tog(id,key,cb){const b=$(id);b.addEventListener('click',()=>{opts[key]=!opts[key];b.setAttribute('aria-pressed',opts[key]);cb&&cb();});}
+tog('#qsBtn','qs',hint);tog('#lcBtn','lc');tog('#absBtn','abs');
+$('#surf').addEventListener('change',e=>{S.surf=+e.target.value;});
+$('#amb').addEventListener('input',e=>{S.amb=+e.target.value;$('#ambO').textContent=S.amb+'°';});
+$('#tscale').addEventListener('change',e=>{S.tscale=+e.target.value;});
+syncOpts();hint();
+
+/* exhaust choice */
+function setExh(k){
+  EXH=k;
+  $$('#exhSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.exh===k));
+  const a=k==='akra',hc=$('#hExh');hc.textContent=a?'AKRA':'ท่อเดิม';hc.setAttribute('aria-pressed',a);
+  $('#bkStock').style.display=a?'none':'';$('#bkAkra').style.display=a?'':'none';
+  $('#exhHint').textContent=a
+    ?'Slip-on ไทเทเนียม ปลายคาร์บอนตัดเฉียง (ปลายดาบ) เสียงทุ้มดังขึ้น แผดชัดตอนรอบสูง แตกป๊อปตอนถอนคันเร่งและตอนเปลี่ยนเกียร์ กำลังปลายเพิ่มราว 3 PS (ค่าจำลอง)'
+    :'ท่อเดิมจากโรงงาน เสียงเงียบและนุ่มกว่า';
+  if(AU)AU.api.setExhaust(k,AU.ctx.currentTime);
+  drawDyno();
+}
+$$('#exhSeg button').forEach(b=>b.addEventListener('click',()=>setExh(b.dataset.exh)));
+$('#hExh').addEventListener('click',()=>{setExh(EXH==='akra'?'stock':'akra');buzz(12);});
+
+/* tabs */
+$$('#tabs button').forEach(b=>b.addEventListener('click',()=>{
+  $$('#tabs button').forEach(x=>{const on=x===b;x.setAttribute('aria-pressed',on);$('#tab-'+x.dataset.tab).hidden=!on;});
+  if(b.dataset.tab==='map')paintMap();
+}));
+
+
+/* ---------- gear ratio tuning + local persistence ---------- */
+const GEAR_SAVE_KEY='ecuLab.r6.gearTune.v1';
+const speedAt=(rpm,g)=>rpm/GearOverall(g)*2*Math.PI*R*.06;
+function GearOverall(g){return gearRatios[g-1]*(sprocketRear/sprocketFront)/(STOCK_REAR/STOCK_FRONT);}
+function gearSnapshot(){return {ratios:gearRatios.slice(),front:sprocketFront,rear:sprocketRear};}
+function validGearData(d){
+  return d&&Array.isArray(d.ratios)&&d.ratios.length===6&&d.ratios.every(x=>Number.isFinite(+x)&&+x>=3&&+x<=20)
+    &&Number.isFinite(+d.front)&&+d.front>=10&&+d.front<=25&&Number.isFinite(+d.rear)&&+d.rear>=30&&+d.rear<=60;
+}
+function updateGearUI(){
+  const root=$('#gearInputs'); if(!root)return;
+  root.innerHTML='';
+  gearRatios.forEach((v,i)=>{
+    const row=document.createElement('div');row.className='gear-row';
+    row.innerHTML=`<label>เกียร์ ${i+1}</label><input type="range" min="3" max="20" step=".01" value="${v}" data-gear="${i}" aria-label="อัตราทดเกียร์ ${i+1}"><output>${v.toFixed(2)}</output>`;
+    const inp=row.querySelector('input'),out=row.querySelector('output');
+    inp.addEventListener('input',()=>{gearRatios[i]=+inp.value;out.textContent=gearRatios[i].toFixed(2);renderGearResults();});
+    root.appendChild(row);
+  });
+  $('#sprocketFront').value=sprocketFront;$('#sprocketRear').value=sprocketRear;
+  renderGearResults();
+}
+function renderGearResults(){
+  const tiles=$('#gearSpeedTiles'); if(!tiles)return;
+  tiles.innerHTML='';
+  const liveRpm=Math.max(1000,Math.round(RPMW(S.w)/500)*500);
+  for(let g=1;g<=6;g++){
+    const d=document.createElement('div');d.className='tile';
+    d.innerHTML=`<span>เกียร์ ${g} · ${liveRpm.toLocaleString()} RPM</span><strong>${speedAt(liveRpm,g).toFixed(1)}<small>km/h</small></strong>`;
+    tiles.appendChild(d);
+  }
+  const cmp=$('#gearCompare');cmp.innerHTML='';
+  const before=gearBaseline.ratios[5]*(gearBaseline.rear/gearBaseline.front)/(STOCK_REAR/STOCK_FRONT);
+  const after=GearOverall(6),v0=16000/before*2*Math.PI*R*.06,v1=16000/after*2*Math.PI*R*.06;
+  [['เดิม (ที่ 16,000 RPM)',v0],['หลังปรับ (ที่ 16,000 RPM)',v1],['เปลี่ยนแปลง',v1-v0]].forEach(([label,val])=>{
+    const d=document.createElement('div');d.className='tile';d.innerHTML=`<span>${label}</span><strong>${val.toFixed(1)}<small>km/h</small></strong>`;cmp.appendChild(d);
+  });
+}
+function saveGearTune(manual=false){
+  try{localStorage.setItem(GEAR_SAVE_KEY,JSON.stringify({version:1,...gearSnapshot(),maps,updatedAt:Date.now()}));
+    $('#saveStatus').textContent=manual?'บันทึกการจูนแล้ว':'บันทึกอัตโนมัติแล้ว';return true;
+  }catch(e){$('#saveStatus').textContent='บันทึกไม่สำเร็จ: พื้นที่จัดเก็บไม่พร้อมใช้งาน';return false;}
+}
+function loadGearTune(){
+  try{const raw=localStorage.getItem(GEAR_SAVE_KEY);if(!raw)return false;const d=JSON.parse(raw);
+    if(!validGearData(d))return false;
+    gearRatios=d.ratios.map(Number);sprocketFront=+d.front;sprocketRear=+d.rear;
+    if(d.maps&&d.maps.afr&&d.maps.ign)maps=d.maps;
+    updateGearUI();drawDyno();$('#saveStatus').textContent='โหลดเซฟล่าสุดแล้ว';return true;
+  }catch(e){return false;}
+}
+function resetGearTune(){
+  gearRatios=GR.slice(1);sprocketFront=STOCK_FRONT;sprocketRear=STOCK_REAR;
+  gearBaseline=gearSnapshot();updateGearUI();saveGearTune(false);drawDyno();
+}
+$('#sprocketFront').addEventListener('change',e=>{sprocketFront=clamp(+e.target.value,10,25);e.target.value=sprocketFront;renderGearResults();});
+$('#sprocketRear').addEventListener('change',e=>{sprocketRear=clamp(+e.target.value,30,60);e.target.value=sprocketRear;renderGearResults();});
+$('#applyGearPreset').addEventListener('click',()=>{
+  const k=$('#gearPreset').value,base=GR.slice(1);
+  const factors={accel:1.055,balanced:1,top:.955};
+  if(k==='custom')return;
+  gearRatios=base.map(v=>v*factors[k]);
+  if(k==='accel'){sprocketFront=STOCK_FRONT;sprocketRear=STOCK_REAR+2;}
+  if(k==='top'){sprocketFront=STOCK_FRONT+1;sprocketRear=STOCK_REAR;}
+  if(k==='balanced'){sprocketFront=STOCK_FRONT;sprocketRear=STOCK_REAR;}
+  updateGearUI();
+});
+$('#gearReset').addEventListener('click',resetGearTune);
+$('#gearSave').addEventListener('click',()=>saveGearTune(true));
+$('#gearLoad').addEventListener('click',()=>{if(!loadGearTune())$('#saveStatus').textContent='ไม่พบเซฟที่ถูกต้อง';});
+$('#gearClearSave').addEventListener('click',()=>{localStorage.removeItem(GEAR_SAVE_KEY);resetGearTune();$('#saveStatus').textContent='ลบเซฟแล้ว และคืนค่าอัตราทดมาตรฐาน';});
+updateGearUI();
+loadGearTune();
+let saveTimer=0;
+function scheduleAutoSave(){clearTimeout(saveTimer);saveTimer=setTimeout(()=>saveGearTune(false),450);}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')saveGearTune(false);});
+window.addEventListener('pagehide',()=>saveGearTune(false));
+window.addEventListener('beforeunload',()=>saveGearTune(false));
+document.querySelector('#gearInputs').addEventListener('input',scheduleAutoSave);
+$('#sprocketFront').addEventListener('change',scheduleAutoSave);$('#sprocketRear').addEventListener('change',scheduleAutoSave);
+
+/* ---------- map editor ---------- */
+const cells=[];let mapSel='ign',cR=3,cC=5,lR=-1,lC=-1;
+const fmtCell=v=>mapSel==='ign'?v.toFixed(0):v.toFixed(1);
+function cellBg(v){
+  if(mapSel==='ign'){const t=clamp((v-6)/30,0,1);return`hsl(${lerp(215,20,t)} 52% 32%)`;}
+  const t=clamp((v-12)/3,0,1);return`hsl(${lerp(8,215,t)} 52% 32%)`;
+}
+function hd(t){const d=document.createElement('div');d.className='h';d.textContent=t;return d;}
+function renderMap(){
+  const g=$('#mgrid');g.innerHTML='';cells.length=0;
+  g.appendChild(hd('TPS'));RB.forEach(r=>g.appendChild(hd((r/1000)+'k')));
+  LB.forEach((l,ri)=>{g.appendChild(hd(l+'%'));cells[ri]=[];RB.forEach((_,ci)=>{
+    const b=document.createElement('button');b.className='cell';b.dataset.r=ri;b.dataset.c=ci;cells[ri][ci]=b;g.appendChild(b);});});
+  paintMap();
+}
+function paintMap(){
+  const m=maps[mapSel];
+  cells.forEach((row,ri)=>row.forEach((b,ci)=>{
+    const v=m[ri][ci];b.textContent=fmtCell(v);b.style.background=cellBg(v);
+    b.classList.toggle('sel',ri===cR&&ci===cC);b.classList.toggle('live',ri===lR&&ci===lC);
+  }));
+  $('#cInfo').textContent=`${RB[cC].toLocaleString()} rpm · โหลด ${LB[cR]}% = ${fmtCell(m[cR][cC])}${mapSel==='ign'?'°':''}`;
+}
+$('#mgrid').addEventListener('click',e=>{const b=e.target.closest('.cell');if(!b)return;cR=+b.dataset.r;cC=+b.dataset.c;paintMap();});
+function nudge(s){
+  const st=mapSel==='ign'?1:.1,lim=mapSel==='ign'?[0,45]:[10.5,16.5];
+  maps[mapSel][cR][cC]=+clamp(maps[mapSel][cR][cC]+s*st,lim[0],lim[1]).toFixed(1);paintMap();drawDyno();scheduleAutoSave();
+}
+$('#cPlus').addEventListener('click',()=>nudge(1));$('#cMinus').addEventListener('click',()=>nudge(-1));
+$$('#mapSeg button').forEach(b=>b.addEventListener('click',()=>{mapSel=b.dataset.m;$$('#mapSeg button').forEach(x=>x.setAttribute('aria-pressed',x===b));paintMap();}));
+$$('[data-preset]').forEach(b=>b.addEventListener('click',()=>{
+  const k=b.dataset.preset;maps={afr:clone(FAFR),ign:clone(FIGN)};
+  if(k==='tuned')for(let r=3;r<6;r++)maps.ign[r]=maps.ign[r].map(v=>v+2);
+  if(k==='over'){for(let r=2;r<6;r++)maps.ign[r]=maps.ign[r].map(v=>v+7);for(let r=3;r<6;r++)maps.afr[r]=maps.afr[r].map(v=>+(v+1.4).toFixed(1));}
+  paintMap();drawDyno();scheduleAutoSave();
+}));
+renderMap();
+
+/* ---------- faults + DTC ---------- */
+FDEF.forEach(([k,t,d])=>{
+  const l=document.createElement('label');l.innerHTML=`<input type="checkbox" id="f_${k}"><span><b>${t}</b><small>${d}</small></span>`;
+  l.querySelector('input').addEventListener('change',e=>{F[k]=e.target.checked?1:0;drawDyno();});$('#faults').appendChild(l);
+});
+$('#fuelLow').addEventListener('click',()=>{S.fuel=1.2;});$('#fuelFull').addEventListener('click',()=>{S.fuel=TANK;});
+$('#dtcClear').addEventListener('click',()=>{for(const k in dtcLog)delete dtcLog[k];dtcDirty=true;});
+function renderDtc(){
+  const ks=Object.keys(dtcLog),b=$('#dtcBody');
+  if(!ks.length){b.innerHTML='<tr><td colspan="4" class="empty">ยังไม่มีรหัสข้อผิดพลาด ลองเปิดสวิตช์จำลองความเสียหายด้านซ้าย</td></tr>';return;}
+  b.innerHTML=ks.map(k=>{const r=dtcLog[k],d=DTCDEF[k];
+    return`<tr><td class="code">${d[0]}</td><td>${d[1]}</td><td><span class="st ${r.active?'act':''}">${r.active?'กำลังเกิด':'บันทึกไว้'}</span></td><td class="code">${r.count}</td></tr>`;}).join('');
+}
+
+/* ---------- charts ---------- */
+function fit(c){
+  const dpr=window.devicePixelRatio||1,w=c.clientWidth,h=+c.getAttribute('height');
+  if(w<10)return null;
+  const tw=Math.round(w*dpr);if(c.width!==tw){c.width=tw;c.height=Math.round(h*dpr);}
+  const x=c.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,w,h);return[x,w,h];
+}
+const LOGN=600,logBuf=[];
+function drawLog(){
+  const f=fit($('#logC'));if(!f)return;const[x,w,h]=f;
+  const pl=10,pr=10,pt=10,pb=10,iw=w-pl-pr,ih=h-pt-pb;
+  x.strokeStyle=col('--line');x.lineWidth=1;x.beginPath();
+  for(let i=0;i<=4;i++){const y=pt+ih*i/4;x.moveTo(pl,y);x.lineTo(pl+iw,y);}x.stroke();
+  const lines=[[0,TMAX,'--accent'],[1,300,'--warn'],[2,1,'--ok']];
+  lines.forEach(([ix,mx,c])=>{
+    x.strokeStyle=col(c);x.lineWidth=1.8;x.beginPath();
+    logBuf.forEach((p,i)=>{const X=pl+iw*(i+LOGN-logBuf.length)/(LOGN-1),Y=pt+ih*(1-clamp(p[ix]/mx,0,1));i?x.lineTo(X,Y):x.moveTo(X,Y);});x.stroke();
+  });
+  x.fillStyle=col('--crit');
+  logBuf.forEach((p,i)=>{if(p[3]){const X=pl+iw*(i+LOGN-logBuf.length)/(LOGN-1);x.fillRect(X,pt+ih-5,Math.max(1.5,iw/LOGN),5);}});
+}
+function curve(m,FF,mode,exh){
+  const pts=[];
+  for(let r=2000;r<=16500;r+=250){const c=calcTorque(r,1,m,{F:FF,ect:90,iat:34,vb:13.8,mode,derate:1,exh});pts.push([r,c.T,c.T*r*.10472/1000*1.3596]);}
+  return pts;
+}
+function drawDyno(){
+  const cv=$('#dynoC'),f=fit(cv);if(!f)return;const[x,w,h]=f;
+  const pl=40,pr=40,pt=12,pb=26,iw=w-pl-pr,ih=h-pt-pb,mode=MODES[S.mode];
+  const cur=curve(maps,F,mode,EXH),fac=curve({afr:FAFR,ign:FIGN},{},mode,'stock');
+  const X=r=>pl+iw*(r-2000)/14500,YT=t=>pt+ih*(1-t/80),YP=p=>pt+ih*(1-p/160);
+  x.font='11px '+col('--f-mono');x.lineWidth=1;
+  for(let i=0;i<=8;i++){const y=pt+ih*i/8;x.strokeStyle=col('--line');x.beginPath();x.moveTo(pl,y);x.lineTo(pl+iw,y);x.stroke();
+    x.fillStyle=col('--accent');x.textAlign='right';x.fillText(Math.round(80*(1-i/8)),pl-6,y+4);
+    x.fillStyle=col('--warn');x.textAlign='left';x.fillText(Math.round(160*(1-i/8)),pl+iw+6,y+4);}
+  x.fillStyle=col('--mute');x.textAlign='center';
+  for(let r=2000;r<=16000;r+=2000){x.fillText(r/1000+'k',X(r),h-8);}
+  const line=(pts,iy,Y,c,dash,wd)=>{x.strokeStyle=c;x.lineWidth=wd;x.setLineDash(dash);x.beginPath();pts.forEach((p,i)=>{i?x.lineTo(X(p[0]),Y(p[iy])):x.moveTo(X(p[0]),Y(p[iy]));});x.stroke();x.setLineDash([]);};
+  line(fac,1,YT,col('--mute'),[5,4],1.2);line(fac,2,YP,col('--mute'),[5,4],1.2);
+  line(cur,1,YT,col('--accent'),[],2.4);line(cur,2,YP,col('--warn'),[],2.4);
+  const r=clamp(RPMW(S.w),2000,16500);x.strokeStyle=col('--fg');x.globalAlpha=.5;x.lineWidth=1;x.beginPath();x.moveTo(X(r),pt);x.lineTo(X(r),pt+ih);x.stroke();x.globalAlpha=1;
+  const pk=(a,i)=>a.reduce((b,p)=>p[i]>b[i]?p:b,a[0]),pP=pk(cur,2),pT=pk(cur,1),fP=pk(fac,2);
+  const dl=pP[2]-fP[2];
+  $('#dynoTxt').textContent=`สูงสุด ${pP[2].toFixed(0)} PS ที่ ${pP[0].toLocaleString()} รอบ · ${pT[1].toFixed(0)} Nm ที่ ${pT[0].toLocaleString()} รอบ (${dl>=0?'+':''}${dl.toFixed(1)} PS จากค่าโรงงาน)`;
+}
+addEventListener('resize',()=>{drawLog();drawDyno();});
+
+/* ---------- messages + readouts ---------- */
+function message(){
+  const rpm=RPMW(S.w);
+  if(!S.key)return['เปิดสวิตช์กุญแจเพื่อเริ่มต้น',''];
+  if(S.selfT>0)return['ECU ตรวจสอบระบบ ไฟเตือนทั้งหมดติดชั่วคราว',''];
+  if(!S.run){
+    if(S.ect>120)return['เครื่องดับเพราะร้อนจัด รอให้เย็นลงก่อนสตาร์ท','crit'];
+    if(S.fuel<=0)return['น้ำมันหมด เติมน้ำมันได้ที่แท็บรหัสข้อผิดพลาด','crit'];
+    if(S.vb<9.2)return['แบตเตอรี่หมด สตาร์ทไม่ได้','crit'];
+    if(S.interlock&&S.starting)return['เข้าเกียร์อยู่ กำคลัตช์หรือเข้าเกียร์ว่างก่อนสตาร์ท','warn'];
+    if(S.stall)return['เครื่องดับ กดสตาร์ทค้างไว้เพื่อสตาร์ทใหม่','warn'];
+    return['กดปุ่มสตาร์ทค้างไว้ (เกียร์ว่าง หรือกำคลัตช์)',''];
+  }
+  if(S.ect>112)return['เครื่องร้อนเกินไป ECU ลดกำลัง ควรจอดและปล่อยให้เย็นลง','crit'];
+  if(S.lockAct)return['ล้อล็อก! ABS ปิดอยู่ เบรกแรงเกินกว่าแรงยึดเกาะ','crit'];
+  if(S.sev>.5)return['ตรวจพบการน็อค ECU ถอยไทม์มิ่งเพื่อปกป้องเครื่อง','warn'];
+  if(S.lim)return[S.lcOn?'Launch Control: ค้างรอบที่ 9,000':'ตัดรอบเครื่อง (Rev Limiter) ที่ 16,000','crit'];
+  if(S.qsT>0)return['Quickshifter ตัดจุดระเบิดชั่วขณะ','' ];
+  if(S.cutT<.9)return['TC ทำงาน ลดกำลังกันล้อหลังลื่น','warn'];
+  if(S.cutW<.9)return['ระบบกันล้อหน้ายกทำงาน','warn'];
+  if(S.absAct)return['ABS ทำงาน','warn'];
+  if(S.th>3)return['ล้อหน้ายก '+S.th.toFixed(0)+'°','warn'];
+  if(S.s>.1)return['ล้อหลังลื่นไถล '+(S.s*100).toFixed(0)+'%','warn'];
+  if(S.lcOn)return['Launch Control พร้อม','' ];
+  if(Object.keys(F).some(k=>F[k]))return['ECU ตรวจพบความผิดปกติ ดูรหัสในแท็บรหัสข้อผิดพลาด','warn'];
+  if(rpm<2000&&S.gear===0)return['เครื่องยนต์เดินเบา ระบบปกติ',''];
+  return['ระบบปกติ',''];
+}
+function vbShow(){
+  const rpm=RPMW(S.w);
+  if(!S.key)return S.vb;
+  if(S.run)return F.chg?S.vb-.3:13.2+1.3*clamp((rpm-1200)/2300,0,1);
+  return S.vb-(S.starting?2.2:.2);
+}
+const setT=(o,s)=>{if(o.txt!==s){o.txt=s;o.v.textContent=s;}};
+let msgTxt='';
+function readouts(){
+  derive();
+  const rpm=RPMW(S.w),kmh=S.v*3.6;
+  const V={tps:S.tpsRead,map:S.map,iat:S.iat,ect:S.ecuEct,ectr:S.ect,afr:S.afrShow,lam:S.afrShow/14.7,vb:vbShow(),pw:S.pw,duty:S.duty,adv:S.run?S.adv:0,
+    ff:S.ff,eco:kmh>3&&S.ff>0?S.ff/kmh*100:0,pwr:S.PS,tq:S.Te,slip:S.s*100,pitch:S.th,g:S.acc/G0,fuel:S.fuel,odo:S.odo};
+  TILES.forEach(t=>{
+    const id=t[0],o=tileEl[id],v=V[id];setT(o,t[5](v));
+    let c='';if(HI[id])c=v>=HI[id][1]?'crit':v>=HI[id][0]?'warn':'';
+    if(LO[id]&&S.key)c=v<=LO[id][1]?'crit':v<=LO[id][0]?'warn':'';
+    if(id==='ect'&&F.ect)c='warn';
+    if(o.cls!==c){o.cls=c;o.d.className='tile '+c;}
+    o.bar.style.width=(clamp((v-t[3])/(t[4]-t[3]),0,1)*100).toFixed(0)+'%';
+  });
+  const eb=$('#ectBar');eb.style.width=clamp((S.ecuEct-40)/90,0,1)*100+'%';eb.className=S.ecuEct>115?'crit':S.ecuEct>105?'warn':'';
+  $('#ectTxt').textContent=S.ecuEct.toFixed(0)+'°C'+(F.ect?' (ค่าสำรอง)':'');
+  const fb=$('#fuelBar');fb.style.width=S.fuel/TANK*100+'%';fb.className=S.fuel<1?'crit':S.fuel<3?'warn':'';
+  $('#fuelTxt').textContent=S.fuel.toFixed(1)+' ลิตร';
+  const anyDtc=Object.values(dtcLog).some(r=>r.active);
+  const test=S.selfT>0, on={
+    mil:S.key&&(anyDtc||!S.run),heat:S.key&&S.ecuEct>110,batt:S.key&&(!S.run||S.vb<11.5),fuel:S.key&&S.fuel<3,tc:S.run&&S.cutT<.9,wc:S.run&&S.cutW<.9,
+    abs:S.key&&(S.absAct||S.lockAct),knock:S.run&&S.sev>.5,lim:S.run&&S.lim,qs:S.key&&opts.qs,lc:S.lcOn,fan:S.fan};
+  for(const id in lampEl)lampEl[id].classList.toggle('on',test||!!on[id]);
+  const[mt,mc]=message();
+  if(msgTxt!==mt+mc){msgTxt=mt+mc;const m=$('#msg');m.textContent=mt;m.className='msg '+mc;}
+  $('#pitchTxt').textContent=S.th>2?`ล้อหน้ายก ${S.th.toFixed(0)}°`:'ล้อหน้าติดพื้น';
+  /* TFT info strip */
+  const dSet=(id,txt,cls)=>{const e=$(id);if(e.textContent!==txt)e.textContent=txt;e.setAttribute('class','d-cv'+(cls?' '+cls:''));};
+  dSet('#dMode',MODES[S.mode].n);
+  dSet('#dTc',opts.tc?String(opts.tc):'ปิด',S.run&&S.cutT<.9?'warn':'');
+  dSet('#dEct',S.key?S.ecuEct.toFixed(0)+'°':'--',S.ecuEct>115?'crit':S.ecuEct>105?'warn':'');
+  dSet('#dWhl',S.th.toFixed(0)+'°',S.th>35?'crit':S.th>3?'warn':'');
+  ctls.forEach(c=>{c.out.textContent=Math.round(c.v*100)+'%';});
+  /* DTC bookkeeping */
+  FDEF.forEach(([k])=>setDtc(k,S.key&&!!F[k]));
+  if(S.ect>112)setDtc('heat',true);else if(S.ect<106)setDtc('heat',false);
+  if(S.run&&S.sev>1.5)S.knockHold=2;
+  setDtc('knock',S.knockHold>0);
+  if(S.vb>11.5)setDtc('lowv',false);
+  if(dtcDirty){dtcDirty=false;renderDtc();}
+}
+
+/* ---------- main loop ---------- */
+let last=performance.now(),acc20=0,accLog=0,accDyno=0,gearTxt='',rpmTxt='',spdTxt='',tmTxt='';
+function frame(now){
+  const dt=Math.min(.1,(now-last)/1000);last=now;
+  const sdt=dt*S.tscale;
+  inputs(dt);
+  if(S.selfT>0)S.selfT=Math.max(0,S.selfT-dt);
+  const n=Math.max(1,Math.ceil(sdt*240)),h=sdt/n;
+  for(let i=0;i<n;i++)step(h);
+  if(S.knockHold>0)S.knockHold-=sdt;
+  derive();
+  audioUpdate();
+  if(S.run)S.fuel=Math.max(0,S.fuel-S.ff/3600*sdt);
+  /* instrument cluster every frame */
+  const rpm=RPMW(S.w), shown=S.selfT>0?TMAX*Math.sin(Math.PI*(1-S.selfT/1.8)):(S.key?rpm:0);
+  if(S.run&&S.v>.3)driveT+=sdt;
+  const gt=S.gear===0?'N':String(S.gear),st=S.key?(S.v*3.6).toFixed(0):'0',rt=Math.round(shown/10)*10;
+  if(gt!==gearTxt){gearTxt=gt;$('#gearTxt').textContent=gt;}
+  if(st!==spdTxt){spdTxt=st;$('#spd').textContent=st;}
+  const rs=rt.toLocaleString();if(rs!==rpmTxt){rpmTxt=rs;$('#rpmTxt').textContent=rs;}
+  const flash=S.run&&S.lim&&Math.floor(now/90)%2===0;
+  tachDraw(shown,flash);
+  const tm=Math.floor(driveT/60)+':'+(driveT%60).toFixed(1).padStart(4,'0');if(tm!==tmTxt){tmTxt=tm;$('#dTime').textContent=tm;}
+  shiftEl.className='shift'+(flash?' flash':'');
+  [...shiftEl.children].forEach((e,i)=>{e.className=S.key&&shown>=SHL[i]?'on '+e.dataset.c:'';});
+  $('#bikeG').setAttribute('transform',`rotate(${(-S.th).toFixed(1)} 26 61)`);
+  deckUpdate(shown,gt,st,flash);
+  /* slower panels */
+  acc20+=dt;if(acc20>=.05){acc20=0;readouts();}
+  accLog+=dt;if(accLog>=.05){accLog=0;logBuf.push([rpm,S.v*3.6,U.tps,(S.lim||S.cutT<.9||S.cutW<.9||S.qsT>0)?1:0]);if(logBuf.length>LOGN)logBuf.shift();
+    if(!$('#tab-log').hidden)drawLog();}
+  accDyno+=dt;if(accDyno>=.12){accDyno=0;lR=bin(LB,S.sh*100)[2]>.5?bin(LB,S.sh*100)[1]:bin(LB,S.sh*100)[0];lC=bin(RB,rpm)[2]>.5?bin(RB,rpm)[1]:bin(RB,rpm)[0];
+    if(!$('#tab-map').hidden)paintMap();if(!$('#tab-log').hidden)drawDyno();}
+  requestAnimationFrame(frame);
+}
+setExh(EXH);readouts();
+requestAnimationFrame(frame);
+</script>
+
+</body></html>
