@@ -144,6 +144,20 @@ canvas{display:block;width:100%;background:var(--panel2);border:1px solid var(--
 .legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin:8px 0 14px;font-size:12px;color:var(--mute)}
 .legend i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:14px}
+/* virtual engine component model */
+.engine-model-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.engine-control{background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:10px;min-width:0}
+.engine-control label{display:flex;justify-content:space-between;gap:8px;font-weight:500}
+.engine-control output{font:500 12px var(--f-mono);color:var(--accent);white-space:nowrap}
+.engine-control input{width:100%;margin-top:8px;accent-color:var(--accent)}
+.engine-control small{display:block;color:var(--mute);font-size:11px;margin-top:3px}
+.engine-specs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:10px 0}
+.engine-spec{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:9px;min-width:0}
+.engine-spec span{display:block;color:var(--mute);font-size:11px}
+.engine-spec strong{font:500 18px var(--f-mono)}
+.engine-warning{border:1px solid var(--accent-dim);border-radius:8px;padding:10px;color:var(--mute);font-size:12px;margin-bottom:12px}
+@media(max-width:600px){.engine-model-grid{grid-template-columns:1fr}.engine-specs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
 @media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}}
 .faults{display:flex;flex-direction:column;gap:6px}
 .faults label{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);cursor:pointer}
@@ -342,7 +356,7 @@ td.code{font-family:var(--f-mono);white-space:nowrap}
   <div class="tabs" role="tablist" id="tabs">
     <button role="tab" data-tab="sens" aria-pressed="true">เซ็นเซอร์สด</button>
     <button role="tab" data-tab="map" aria-pressed="false">แผนที่จูน ECU</button>
-    <button role="tab" data-tab="sys" aria-pressed="false">ระบบเครื่องยนต์</button>
+    <button role="tab" data-tab="engine" aria-pressed="false">แบบจำลองเครื่องยนต์</button>
     <button role="tab" data-tab="dtc" aria-pressed="false">รหัสข้อผิดพลาด</button>
     <button role="tab" data-tab="log" aria-pressed="false">กราฟและไดโน</button>
     <button role="tab" data-tab="gear" aria-pressed="false">อัตราทดเกียร์</button>
@@ -369,61 +383,28 @@ td.code{font-family:var(--f-mono);white-space:nowrap}
     <p class="note">แถวคือโหลดเครื่อง (ตำแหน่งลิ้นเร่งที่ ECU ใช้) คอลัมน์คือรอบเครื่อง กรอบเส้นประคือช่องที่ ECU กำลังอ่านอยู่ตอนนี้ เลือกช่องแล้วกด + หรือ − ได้ ถ้าเร่งไทม์มิ่งเกินค่าที่เหมาะสม ECU จะตรวจพบการน็อคแล้วถอยไทม์มิ่งและกำลังตก ผลต่อกำลังดูได้ในแท็บกราฟและไดโน</p>
   </div>
 
-  <div id="tab-sys" hidden>
-    <div class="two">
-      <div>
-        <h2>Intake System</h2>
-        <div class="opt"><label for="sysFilter">สภาพไส้กรอง</label><input id="sysFilter" type="range" min="0" max="100" value="100"><output id="sysFilterO">100%</output></div>
-        <div class="opt"><label for="sysRest">การอุดตัน / จำกัดอากาศ</label><input id="sysRest" type="range" min="0" max="100" value="0"><output id="sysRestO">0%</output></div>
-        <div class="opt"><label for="sysIntake">ชุด Intake</label>
-          <select id="sysIntake">
-            <option value="stock">Stock Airbox</option>
-            <option value="stage1">Stage 1 (กรองผ้า + ฝาเปิด)</option>
-            <option value="stack">Velocity Stack / Ram-air</option>
-          </select><span></span></div>
-        <p class="hint">ไส้กรองสกปรกและการอุดตันจะลด VE โดยเฉพาะรอบสูง Stage 1 และ Velocity Stack เพิ่มอากาศเข้าช่วงกลาง-ปลาย</p>
 
-        <h2 style="margin-top:16px">Fuel System</h2>
-        <div class="opt"><label for="sysInj">ขนาดหัวฉีด</label><input id="sysInj" type="range" min="80" max="160" value="100"><output id="sysInjO">100%</output></div>
-        <div class="opt"><label for="sysFpress">ความดันเชื้อเพลิง</label><input id="sysFpress" type="range" min="70" max="130" value="100"><output id="sysFpressO">100%</output></div>
-        <p class="hint">หัวฉีดเล็กหรือความดันต่ำจะทำให้น้ำมันไม่พอที่รอบสูง ส่วนผสมบาง กำลังตก และเสี่ยงน็อค</p>
 
-        <h2 style="margin-top:16px">Exhaust System</h2>
-        <div class="opt"><label for="sysHeader">Header / ท่อร่วม</label>
-          <select id="sysHeader">
-            <option value="stock">Stock Header</option>
-            <option value="full">Full System (header + can)</option>
-            <option value="race">Race Header (backpressure ต่ำ)</option>
-          </select><span></span></div>
-        <p class="hint">ท่อร่วมและระบบท่อเต็มจะลด backpressure และเปลี่ยนรูปทรงกราฟแรงบิด (ใช้ร่วมกับปุ่มท่อไอเสียด้านบน)</p>
-      </div>
-      <div>
-        <h2>Valve Train</h2>
-        <div class="seg" id="sysCamSeg">
-          <button data-cam="0" aria-pressed="true">Stock Cam</button>
-          <button data-cam="1" aria-pressed="false">Mild Race</button>
-          <button data-cam="2" aria-pressed="false">Aggressive</button>
-        </div>
-        <p class="hint" id="sysCamHint" style="margin-top:6px">Cam มาตรฐาน กำลังสมดุลทั้งช่วง</p>
-
-        <h2 style="margin-top:16px">Internal Engine</h2>
-        <div class="opt"><label for="sysCR">Compression (offset)</label><input id="sysCR" type="range" min="-1.5" max="2.5" step="0.1" value="0"><output id="sysCRO">0.0</output></div>
-        <div class="opt"><label for="sysWear">สภาพเครื่อง (Wear)</label><input id="sysWear" type="range" min="0" max="100" value="0"><output id="sysWearO">0%</output></div>
-        <p class="hint">เพิ่ม compression จะเพิ่มแรงบิดและกำลัง แต่เสี่ยงน็อคสูงขึ้น Wear สูงจะลดกำลังและเพิ่มการสิ้นเปลือง</p>
-
-        <h2 style="margin-top:16px">กำลังที่คาดหวัง (ประมาณ)</h2>
-        <div class="tiles" id="sysPowerTiles">
-          <div class="tile"><span>Peak PS (จูนปัจจุบัน)</span><strong id="sysPeakPS">-- <small>PS</small></strong></div>
-          <div class="tile"><span>Peak HP</span><strong id="sysPeakHP">-- <small>HP</small></strong></div>
-          <div class="tile"><span>เทียบโรงงาน</span><strong id="sysDelta">--</strong></div>
-        </div>
-        <div class="toggles" style="margin-top:12px">
-          <button id="sysReset">คืนค่าโรงงานทุกระบบ</button>
-          <button id="sysApplyRace">ชุด Race (แรง)</button>
-        </div>
-        <p class="note">ค่าที่ปรับจะส่งผลทันทีต่อแรงบิด/กำลังในไดโนและตอนขับ ดูผลในแท็บกราฟและไดโน</p>
-      </div>
+  <div id="tab-engine" hidden>
+    <div class="engine-warning">โหมดนี้เป็นแบบจำลองเชิงการศึกษาเท่านั้น ค่า 0–100 เป็นดัชนีสมมติของซอฟต์แวร์ ไม่ใช่สเปกชิ้นส่วน ไม่ใช่ค่าจูนจริง และไม่สามารถใช้คาดการณ์ผลบนรถจริงได้ ค่า 50 คือจุดกลางมาตรฐานของแบบจำลอง</div>
+    <h2>ข้อมูลเครื่องยนต์อ้างอิง</h2>
+    <div class="engine-specs">
+      <div class="engine-spec"><span>ความจุจำลอง</span><strong>599 cc</strong></div>
+      <div class="engine-spec"><span>รูปแบบ</span><strong>4 สูบ</strong></div>
+      <div class="engine-spec"><span>วาล์ว</span><strong>4 / สูบ</strong></div>
+      <div class="engine-spec"><span>รอบอ้างอิงสูงสุด</span><strong>16k</strong></div>
     </div>
+    <h2>พารามิเตอร์ระบบเสมือน</h2>
+    <div class="engine-model-grid">
+      <div class="engine-control"><label for="em-intake">Intake · การตอบสนองทางไอดี <output id="em-intake-o">50</output></label><input id="em-intake" type="range" min="0" max="100" step="1" value="50"><small>ดัชนีสมมติที่มีผลกับเส้นแรงบิดช่วงรอบสูง</small></div>
+      <div class="engine-control"><label for="em-fuel">Fuel · สมดุลระบบเชื้อเพลิง <output id="em-fuel-o">50</output></label><input id="em-fuel" type="range" min="0" max="100" step="1" value="50"><small>ค่ากลาง 50 คือสมดุลในสมการจำลอง ค่าที่ห่างออกไปเพิ่มตัวคูณความสูญเสีย</small></div>
+      <div class="engine-control"><label for="em-exhaust">Exhaust · การตอบสนองทางไอเสีย <output id="em-exhaust-o">50</output></label><input id="em-exhaust" type="range" min="0" max="100" step="1" value="50"><small>ดัชนีสมมติที่มีผลตามช่วงรอบเครื่อง</small></div>
+      <div class="engine-control"><label for="em-valve">Valve Train · การตอบสนองชุดวาล์ว <output id="em-valve-o">50</output></label><input id="em-valve" type="range" min="0" max="100" step="1" value="50"><small>ตัวแปรเชิงแนวคิดสำหรับการเติมอากาศในแบบจำลอง</small></div>
+      <div class="engine-control"><label for="em-internal">Internal · ประสิทธิภาพภายใน <output id="em-internal-o">50</output></label><input id="em-internal" type="range" min="0" max="100" step="1" value="50"><small>ดัชนีสมมติรวมความสูญเสียภายในเครื่องยนต์</small></div>
+    </div>
+    <div class="toggles" style="margin-top:10px"><button id="engineReset">คืนค่ากลางของแบบจำลอง</button></div>
+    <div class="tiles" id="engineModelSummary" style="margin-top:10px"></div>
+    <p class="note">สมการภาพรวม: แรงบิดพื้นฐาน × ตัวคูณจำลองของไอดี × สมดุลเชื้อเพลิง × ไอเสีย × ชุดวาล์ว × ประสิทธิภาพภายใน จากนั้นคำนวณกำลังจากแรงบิดและรอบเครื่อง ค่าสัมประสิทธิ์ทั้งหมดเป็นค่าประกอบเพื่อสาธิตการทำงานของซอฟต์แวร์ ไม่ใช่ข้อมูลทดสอบหรือคำแนะนำในการดัดแปลงเครื่องยนต์จริง</p>
   </div>
 
   <div id="tab-gear" hidden>
@@ -483,6 +464,7 @@ td.code{font-family:var(--f-mono);white-space:nowrap}
     <canvas id="logC" height="200" aria-label="กราฟรอบเครื่อง ความเร็ว และคันเร่งตามเวลา"></canvas>
     <div class="legend"><span><i style="background:var(--accent)"></i>รอบเครื่อง (0–18,000)</span><span><i style="background:var(--warn)"></i>ความเร็ว (0–300 กม./ชม.)</span><span><i style="background:var(--ok)"></i>คันเร่ง</span><span><i style="background:var(--crit)"></i>ECU ตัดกำลัง</span></div>
     <h2>ไดโนจำลอง (เปิดคันเร่งเต็ม)</h2>
+    <div class="tiles" id="dynoSummary" style="margin-bottom:10px"></div>
     <canvas id="dynoC" height="260" aria-label="กราฟแรงบิดและกำลังตามรอบเครื่อง"></canvas>
     <div class="legend"><span><i style="background:var(--accent)"></i>แรงบิด Nm</span><span><i style="background:var(--warn)"></i>กำลัง PS</span><span><i style="background:var(--dim)"></i>เส้นประคือค่าโรงงาน</span><span id="dynoTxt"></span></div>
   </div>
@@ -570,81 +552,41 @@ function mapGet(m,rpm,load){
   return lerp(lerp(m[r0][c0],m[r0][c1],tc),lerp(m[r1][c0],m[r1][c1],tc),tr);
 }
 
-/* ---------- Engine subsystem state (Intake / Fuel / Exhaust / Valve / Internal) ---------- */
-const SYS={
-  filter:1.0,      /* 1 = clean, 0 = fully clogged */
-  rest:0,          /* extra intake restriction 0-1 */
-  intake:'stock',  /* stock | stage1 | stack */
-  inj:1.0,         /* injector size multiplier */
-  fpress:1.0,      /* fuel pressure multiplier */
-  header:'stock',  /* stock | full | race */
-  cam:0,           /* 0 stock, 1 mild, 2 aggressive */
-  cr:0,            /* compression ratio offset */
-  wear:0           /* engine wear 0-1 */
-};
-const CAM_HINT=[
-  'Cam มาตรฐาน กำลังสมดุลทั้งช่วงรอบ',
-  'Mild Race: เพิ่มแรงบิดกลาง-ปลายเล็กน้อย เสียรอบต่ำเล็กน้อย',
-  'Aggressive: เน้นปลายจัด รอบต่ำอ่อนลงชัดเจน ต้องจูน AFR/IGN ให้เข้ากัน'
-];
+/* Virtual component indices are software-only teaching parameters. 50 = neutral.
+   Coefficients are illustrative, not measured motorcycle calibration data. */
+const ENGINE_DEFAULTS={intake:50,fuel:50,exhaust:50,valve:50,internal:50};
+let engineModel={...ENGINE_DEFAULTS};
+function componentFactors(rpm,parts=ENGINE_DEFAULTS){
+  const hi=clamp((rpm-2500)/12000,0,1);
+  const intake=1+((parts.intake-50)/50)*.035*hi;
+  const fuel=1-Math.abs(parts.fuel-50)/50*.018;
+  const exhaust=1+((parts.exhaust-50)/50)*.022*hi;
+  const valve=1+((parts.valve-50)/50)*.03*(.35+.65*hi);
+  const internal=.94+(parts.internal/100)*.12;
+  return {intake,fuel,exhaust,valve,internal,total:clamp(intake*fuel*exhaust*valve*internal,.82,1.18)};
+}
 
-/* Torque from the map set + subsystem modifiers. Shared by live engine and dyno. */
+/* Torque from the map set. Shared by the live engine and the dyno. */
 function calcTorque(rpm,load,m,c){
   const tw=interp(TQ,rpm), ld=load*100, F=c.F;
   let afr=mapGet(m.afr,rpm,ld), adv=mapGet(m.ign,rpm,ld);
   const opt=mapGet(OPT,rpm,ld), ref=14.2-1.4*load;
   if(F.o2)afr+=.9;
   if(F.fuelp&&rpm>8000)afr+=(rpm-8000)/6000*1.8;
-  /* Fuel system capacity limit at high rpm */
-  const fuelCap=SYS.inj*SYS.fpress;
-  if(fuelCap<1 && rpm>7000){
-    const short=(1-fuelCap)*clamp((rpm-7000)/6000,0,1)*1.6;
-    afr+=short;
-  }
   const d=afr-ref, mA=Math.max(.55,1-(d>0?.03:.02)*d*d);
   const heat=Math.max(0,c.ect-105)*.25+Math.max(0,c.iat-48)*.12;
-  /* Higher compression increases knock sensitivity */
-  const crKnock=Math.max(0,SYS.cr)*1.1;
   const e=adv-opt;
-  const sev=load>.4?Math.max(0,e-3+heat+crKnock+(load>.65&&afr>13.9?(afr-13.9)*1.1:0)):0;
+  const sev=load>.4?Math.max(0,e-3+heat+(load>.65&&afr>13.9?(afr-13.9)*1.1:0)):0;
   const advAct=adv-sev*.8, e2=advAct-opt;
   const mI=Math.max(.5,1-.004*e2*e2-sev*.01);
   let f=1;
   if(F.miss)f*=.76;
   if(F.fuelp&&rpm>9000)f*=1-(rpm-9000)/6000*.3;
   if(c.vb<10.8)f*=.93;
-
-  /* --- Intake System --- */
-  const rN=clamp((rpm-2000)/14000,0,1);
-  let veMod=1;
-  veMod*=0.55+0.45*SYS.filter;                    /* dirty filter hurts everywhere, worse high rpm */
-  veMod*=1-SYS.rest*(0.25+0.55*rN);               /* restriction hurts top end more */
-  if(SYS.intake==='stage1') veMod*=1.015+0.025*rN;
-  if(SYS.intake==='stack')  veMod*=1.01+0.045*Math.pow(rN,1.3);
-
-  /* --- Exhaust / Header --- */
-  if(c.exh==='akra') f*=1.008+.022*clamp((rpm-9000)/5000,0,1);
-  if(SYS.header==='full')  f*=1.012+0.018*rN;
-  if(SYS.header==='race')  f*=1.008+0.032*Math.pow(rN,1.2);
-
-  /* --- Valve Train (cam profile) --- */
-  let camMod=1;
-  if(SYS.cam===1){ /* mild */
-    camMod=0.97+0.06*rN;
-  }else if(SYS.cam===2){ /* aggressive */
-    camMod=0.88+0.18*Math.pow(rN,1.35);
-  }
-
-  /* --- Internal Engine --- */
-  const crMod=1+SYS.cr*0.035;                     /* ~3.5% torque per CR point */
-  const wearMod=1-SYS.wear*0.22;                  /* up to -22% when fully worn */
-
-  f*=veMod*camMod*crMod*wearMod;
-
-  /* Extra fuel cut when injectors are way undersized */
-  if(fuelCap<0.85 && rpm>11000) f*=0.7+0.3*fuelCap;
-
-  return{T:tw*mA*mI*f*c.mode.pw*(c.derate||1),afr,adv:advAct,sev,tw};
+  /* Akrapovic slip-on: less back-pressure, small gain that grows toward the top end (approx. +3 PS) */
+  if(c.exh==='akra')f*=1.008+.022*clamp((rpm-9000)/5000,0,1);
+  const parts=componentFactors(rpm,c.components||ENGINE_DEFAULTS);
+  return{T:tw*mA*mI*f*c.mode.pw*(c.derate||1)*parts.total,afr,adv:advAct,sev,tw,parts};
 }
 
 /* ---------- state ---------- */
@@ -715,7 +657,7 @@ function step(dt){
 
   /* engine torque */
   const Tb=-(3+.0017*rpm);
-  const calc=calcTorque(rpm,sh,maps,{F,ect:S.ect,iat:S.iat,vb:S.vb,mode,derate:S.derate,exh:EXH});
+  const calc=calcTorque(rpm,sh,maps,{F,ect:S.ect,iat:S.iat,vb:S.vb,mode,derate:S.derate,exh:EXH,components:engineModel});
   S.afr=calc.afr;S.adv=calc.adv;S.sev=calc.sev;
   let Te;
   if(!S.run){Te=S.starting&&S.key&&!S.interlock?(28-S.w)*3:Tb;}
@@ -813,7 +755,9 @@ function derive(){
   S.duty=rpm>0?Math.min(100,S.pw/(120000/Math.max(rpm,1))*100):0;
   S.ff=cut?0:fc*4*rpm/120/.74*3.6;
   S.afrShow=cut?0:afrA;
-  S.PS=Math.max(0,S.Te*S.w/1000)*1.3596;
+  S.kW=Math.max(0,S.Te*S.w/1000);
+  S.PS=S.kW/.73549875;
+  S.HP=S.kW/.745699872;
   S.tpsRead=F.tps?clamp(S.sh*.35+(Math.random()-.5)*.1,0,1):U.tps;
 }
 
@@ -1023,7 +967,7 @@ const TILES=[
  ['lam','แลมบ์ดา (λ)','',.7,1.2,v=>v?v.toFixed(2):'--'],['vb','แรงดันไฟระบบ','V',8,15,v=>v.toFixed(1)],
  ['pw','เวลาฉีด (PW)','ms',0,12,v=>v.toFixed(2)],['duty','Duty หัวฉีด','%',0,100,v=>v.toFixed(0)],
  ['adv','มุมจุดระเบิด','° BTDC',0,45,v=>v.toFixed(1)],['ff','อัตราสิ้นเปลือง','L/h',0,30,v=>v.toFixed(1)],
- ['eco','ประหยัดน้ำมัน','L/100กม.',0,20,v=>v?v.toFixed(1):'--'],['pwr','กำลังเครื่อง','PS / HP',0,140,v=>v?`${v.toFixed(0)} / ${(v*0.98632).toFixed(0)}`:'--'],
+ ['eco','ประหยัดน้ำมัน','L/100กม.',0,20,v=>v?v.toFixed(1):'--'],['pwr','กำลังเครื่อง','PS',0,140,v=>v.toFixed(0)],
  ['tq','แรงบิดเครื่อง','Nm',-30,70,v=>v.toFixed(0)],['slip','ล้อหลังลื่นไถล','%',0,70,v=>v.toFixed(0)],
  ['pitch','มุมยกล้อหน้า','°',0,70,v=>v.toFixed(0)],['g','แรง G ตามยาว','G',-1.2,1.2,v=>v.toFixed(2)],
  ['fuel','น้ำมันคงเหลือ','L',0,17,v=>v.toFixed(1)],['odo','ระยะทางสะสม','กม.',0,50,v=>v.toFixed(2)]];
@@ -1163,7 +1107,7 @@ function deckUpdate(shown,gt,st,flash){
 const modeSeg=$('#modeSeg');
 MODES.forEach((m,i)=>{const b=document.createElement('button');b.textContent=m.n;b.setAttribute('aria-pressed',i===S.mode);b.addEventListener('click',()=>{
   S.mode=i;opts.tc=m.tc;opts.wc=m.wc;$('#tc').value=m.tc;$('#wc').value=m.wc;syncOpts();
-  [...modeSeg.children].forEach((x,j)=>x.setAttribute('aria-pressed',j===i));drawDyno();updateSysPower();});modeSeg.appendChild(b);});
+  [...modeSeg.children].forEach((x,j)=>x.setAttribute('aria-pressed',j===i));drawDyno();});modeSeg.appendChild(b);});
 function syncOpts(){opts.tc=+$('#tc').value;opts.wc=+$('#wc').value;$('#tcO').textContent=opts.tc||'ปิด';$('#wcO').textContent=opts.wc||'ปิด';}
 $('#tc').addEventListener('input',syncOpts);$('#wc').addEventListener('input',syncOpts);
 function tog(id,key,cb){const b=$(id);b.addEventListener('click',()=>{opts[key]=!opts[key];b.setAttribute('aria-pressed',opts[key]);cb&&cb();});}
@@ -1183,7 +1127,7 @@ function setExh(k){
     ?'Slip-on ไทเทเนียม ปลายคาร์บอนตัดเฉียง (ปลายดาบ) เสียงทุ้มดังขึ้น แผดชัดตอนรอบสูง แตกป๊อปตอนถอนคันเร่งและตอนเปลี่ยนเกียร์ กำลังปลายเพิ่มราว 3 PS (ค่าจำลอง)'
     :'ท่อเดิมจากโรงงาน เสียงเงียบและนุ่มกว่า';
   if(AU)AU.api.setExhaust(k,AU.ctx.currentTime);
-  drawDyno();updateSysPower();
+  drawDyno();
 }
 $$('#exhSeg button').forEach(b=>b.addEventListener('click',()=>setExh(b.dataset.exh)));
 $('#hExh').addEventListener('click',()=>{setExh(EXH==='akra'?'stock':'akra');buzz(12);});
@@ -1192,62 +1136,29 @@ $('#hExh').addEventListener('click',()=>{setExh(EXH==='akra'?'stock':'akra');buz
 $$('#tabs button').forEach(b=>b.addEventListener('click',()=>{
   $$('#tabs button').forEach(x=>{const on=x===b;x.setAttribute('aria-pressed',on);$('#tab-'+x.dataset.tab).hidden=!on;});
   if(b.dataset.tab==='map')paintMap();
-  if(b.dataset.tab==='sys')updateSysPower();
+  if(b.dataset.tab==='engine')updateEngineModelUI();
 }));
 
-/* ---------- Engine Systems (Intake / Fuel / Exhaust / Valve / Internal) ---------- */
-function syncSysUI(){
-  $('#sysFilter').value=Math.round(SYS.filter*100); $('#sysFilterO').textContent=Math.round(SYS.filter*100)+'%';
-  $('#sysRest').value=Math.round(SYS.rest*100); $('#sysRestO').textContent=Math.round(SYS.rest*100)+'%';
-  $('#sysIntake').value=SYS.intake;
-  $('#sysInj').value=Math.round(SYS.inj*100); $('#sysInjO').textContent=Math.round(SYS.inj*100)+'%';
-  $('#sysFpress').value=Math.round(SYS.fpress*100); $('#sysFpressO').textContent=Math.round(SYS.fpress*100)+'%';
-  $('#sysHeader').value=SYS.header;
-  $$('#sysCamSeg button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.cam===SYS.cam));
-  $('#sysCamHint').textContent=CAM_HINT[SYS.cam];
-  $('#sysCR').value=SYS.cr; $('#sysCRO').textContent=(SYS.cr>=0?'+':'')+SYS.cr.toFixed(1);
-  $('#sysWear').value=Math.round(SYS.wear*100); $('#sysWearO').textContent=Math.round(SYS.wear*100)+'%';
+/* ---------- virtual engine model controls ---------- */
+function updateEngineModelUI(){
+  for(const k of Object.keys(ENGINE_DEFAULTS)){
+    const input=$('#em-'+k),out=$('#em-'+k+'-o');
+    if(input&&out){input.value=engineModel[k];out.textContent=String(engineModel[k]);}
+  }
+  const f=componentFactors(10500,engineModel),pct=(f.total-1)*100;
+  $('#engineModelSummary').innerHTML=[
+    ['ตัวคูณรวม @ 10,500 RPM',f.total.toFixed(3)+'×'],
+    ['ผลต่างในแบบจำลอง',`${pct>=0?'+':''}${pct.toFixed(1)}%`],
+    ['สมดุลเชื้อเพลิง',f.fuel.toFixed(3)+'×'],
+    ['ประสิทธิภาพภายใน',f.internal.toFixed(3)+'×']
+  ].map(([a,b])=>`<div class="tile"><span>${a}</span><strong>${b}</strong></div>`).join('');
 }
-function updateSysPower(){
-  const mode=MODES[S.mode];
-  const pts=curve(maps,F,mode,EXH);
-  const pk=pts.reduce((b,p)=>p[2]>b[2]?p:b,pts[0]);
-  const fac=curve({afr:FAFR,ign:FIGN},{},mode,'stock');
-  const fpk=fac.reduce((b,p)=>p[2]>b[2]?p:b,fac[0]);
-  const ps=pk[2], hp=ps*0.98632, dl=ps-fpk[2];
-  $('#sysPeakPS').innerHTML=`${ps.toFixed(1)} <small>PS</small>`;
-  $('#sysPeakHP').innerHTML=`${hp.toFixed(1)} <small>HP</small>`;
-  $('#sysDelta').textContent=`${dl>=0?'+':''}${dl.toFixed(1)} PS`;
+for(const k of Object.keys(ENGINE_DEFAULTS)){
+  $('#em-'+k).addEventListener('input',e=>{engineModel[k]=clamp(+e.target.value,0,100);updateEngineModelUI();drawDyno();scheduleAutoSave();});
 }
-function applySysChange(){
-  updateSysPower();
-  drawDyno();
-  scheduleAutoSave();
-}
-$('#sysFilter').addEventListener('input',e=>{SYS.filter=+e.target.value/100;$('#sysFilterO').textContent=e.target.value+'%';applySysChange();});
-$('#sysRest').addEventListener('input',e=>{SYS.rest=+e.target.value/100;$('#sysRestO').textContent=e.target.value+'%';applySysChange();});
-$('#sysIntake').addEventListener('change',e=>{SYS.intake=e.target.value;applySysChange();});
-$('#sysInj').addEventListener('input',e=>{SYS.inj=+e.target.value/100;$('#sysInjO').textContent=e.target.value+'%';applySysChange();});
-$('#sysFpress').addEventListener('input',e=>{SYS.fpress=+e.target.value/100;$('#sysFpressO').textContent=e.target.value+'%';applySysChange();});
-$('#sysHeader').addEventListener('change',e=>{SYS.header=e.target.value;applySysChange();});
-$$('#sysCamSeg button').forEach(b=>b.addEventListener('click',()=>{
-  SYS.cam=+b.dataset.cam;
-  $$('#sysCamSeg button').forEach(x=>x.setAttribute('aria-pressed',x===b));
-  $('#sysCamHint').textContent=CAM_HINT[SYS.cam];
-  applySysChange();
-}));
-$('#sysCR').addEventListener('input',e=>{SYS.cr=+e.target.value;$('#sysCRO').textContent=(SYS.cr>=0?'+':'')+SYS.cr.toFixed(1);applySysChange();});
-$('#sysWear').addEventListener('input',e=>{SYS.wear=+e.target.value/100;$('#sysWearO').textContent=e.target.value+'%';applySysChange();});
-$('#sysReset').addEventListener('click',()=>{
-  Object.assign(SYS,{filter:1,rest:0,intake:'stock',inj:1,fpress:1,header:'stock',cam:0,cr:0,wear:0});
-  syncSysUI();applySysChange();
-});
-$('#sysApplyRace').addEventListener('click',()=>{
-  Object.assign(SYS,{filter:1,rest:0,intake:'stack',inj:1.15,fpress:1.1,header:'race',cam:2,cr:1.2,wear:0});
-  setExh('akra');
-  syncSysUI();applySysChange();
-});
-syncSysUI();
+$('#engineReset').addEventListener('click',()=>{engineModel={...ENGINE_DEFAULTS};updateEngineModelUI();drawDyno();scheduleAutoSave();});
+updateEngineModelUI();
+
 
 /* ---------- gear ratio tuning + local persistence ---------- */
 const GEAR_SAVE_KEY='ecuLab.r6.gearTune.v1';
@@ -1288,7 +1199,7 @@ function renderGearResults(){
   });
 }
 function saveGearTune(manual=false){
-  try{localStorage.setItem(GEAR_SAVE_KEY,JSON.stringify({version:2,...gearSnapshot(),maps,sys:Object.assign({},SYS),updatedAt:Date.now()}));
+  try{localStorage.setItem(GEAR_SAVE_KEY,JSON.stringify({version:2,...gearSnapshot(),maps,engineModel:{...engineModel},updatedAt:Date.now()}));
     $('#saveStatus').textContent=manual?'บันทึกการจูนแล้ว':'บันทึกอัตโนมัติแล้ว';return true;
   }catch(e){$('#saveStatus').textContent='บันทึกไม่สำเร็จ: พื้นที่จัดเก็บไม่พร้อมใช้งาน';return false;}
 }
@@ -1297,15 +1208,11 @@ function loadGearTune(){
     if(!validGearData(d))return false;
     gearRatios=d.ratios.map(Number);sprocketFront=+d.front;sprocketRear=+d.rear;
     if(d.maps&&d.maps.afr&&d.maps.ign)maps=d.maps;
-    if(d.sys){
-      Object.assign(SYS,{
-        filter:+d.sys.filter||1, rest:+d.sys.rest||0, intake:d.sys.intake||'stock',
-        inj:+d.sys.inj||1, fpress:+d.sys.fpress||1, header:d.sys.header||'stock',
-        cam:+d.sys.cam||0, cr:+d.sys.cr||0, wear:+d.sys.wear||0
-      });
-      syncSysUI();
+    if(d.engineModel&&Object.keys(ENGINE_DEFAULTS).every(k=>Number.isFinite(+d.engineModel[k])&&+d.engineModel[k]>=0&&+d.engineModel[k]<=100)){
+      engineModel=Object.fromEntries(Object.keys(ENGINE_DEFAULTS).map(k=>[k,+d.engineModel[k]]));
+      updateEngineModelUI();
     }
-    updateGearUI();drawDyno();updateSysPower();$('#saveStatus').textContent='โหลดเซฟล่าสุดแล้ว';return true;
+    updateGearUI();drawDyno();$('#saveStatus').textContent='โหลดเซฟล่าสุดแล้ว';return true;
   }catch(e){return false;}
 }
 function resetGearTune(){
@@ -1364,7 +1271,7 @@ function paintMap(){
 $('#mgrid').addEventListener('click',e=>{const b=e.target.closest('.cell');if(!b)return;cR=+b.dataset.r;cC=+b.dataset.c;paintMap();});
 function nudge(s){
   const st=mapSel==='ign'?1:.1,lim=mapSel==='ign'?[0,45]:[10.5,16.5];
-  maps[mapSel][cR][cC]=+clamp(maps[mapSel][cR][cC]+s*st,lim[0],lim[1]).toFixed(1);paintMap();drawDyno();updateSysPower();scheduleAutoSave();
+  maps[mapSel][cR][cC]=+clamp(maps[mapSel][cR][cC]+s*st,lim[0],lim[1]).toFixed(1);paintMap();drawDyno();scheduleAutoSave();
 }
 $('#cPlus').addEventListener('click',()=>nudge(1));$('#cMinus').addEventListener('click',()=>nudge(-1));
 $$('#mapSeg button').forEach(b=>b.addEventListener('click',()=>{mapSel=b.dataset.m;$$('#mapSeg button').forEach(x=>x.setAttribute('aria-pressed',x===b));paintMap();}));
@@ -1372,14 +1279,14 @@ $$('[data-preset]').forEach(b=>b.addEventListener('click',()=>{
   const k=b.dataset.preset;maps={afr:clone(FAFR),ign:clone(FIGN)};
   if(k==='tuned')for(let r=3;r<6;r++)maps.ign[r]=maps.ign[r].map(v=>v+2);
   if(k==='over'){for(let r=2;r<6;r++)maps.ign[r]=maps.ign[r].map(v=>v+7);for(let r=3;r<6;r++)maps.afr[r]=maps.afr[r].map(v=>+(v+1.4).toFixed(1));}
-  paintMap();drawDyno();updateSysPower();scheduleAutoSave();
+  paintMap();drawDyno();scheduleAutoSave();
 }));
 renderMap();
 
 /* ---------- faults + DTC ---------- */
 FDEF.forEach(([k,t,d])=>{
   const l=document.createElement('label');l.innerHTML=`<input type="checkbox" id="f_${k}"><span><b>${t}</b><small>${d}</small></span>`;
-  l.querySelector('input').addEventListener('change',e=>{F[k]=e.target.checked?1:0;drawDyno();updateSysPower();});$('#faults').appendChild(l);
+  l.querySelector('input').addEventListener('change',e=>{F[k]=e.target.checked?1:0;drawDyno();});$('#faults').appendChild(l);
 });
 $('#fuelLow').addEventListener('click',()=>{S.fuel=1.2;});$('#fuelFull').addEventListener('click',()=>{S.fuel=TANK;});
 $('#dtcClear').addEventListener('click',()=>{for(const k in dtcLog)delete dtcLog[k];dtcDirty=true;});
@@ -1411,15 +1318,19 @@ function drawLog(){
   x.fillStyle=col('--crit');
   logBuf.forEach((p,i)=>{if(p[3]){const X=pl+iw*(i+LOGN-logBuf.length)/(LOGN-1);x.fillRect(X,pt+ih-5,Math.max(1.5,iw/LOGN),5);}});
 }
-function curve(m,FF,mode,exh){
+function curve(m,FF,mode,exh,components=ENGINE_DEFAULTS){
   const pts=[];
-  for(let r=2000;r<=16500;r+=250){const c=calcTorque(r,1,m,{F:FF,ect:90,iat:34,vb:13.8,mode,derate:1,exh});pts.push([r,c.T,c.T*r*.10472/1000*1.3596]);}
+  for(let r=2000;r<=16500;r+=250){
+    const c=calcTorque(r,1,m,{F:FF,ect:90,iat:34,vb:13.8,mode,derate:1,exh,components});
+    const kw=c.T*r/9549.2966, ps=kw/.73549875, hp=kw/.745699872;
+    pts.push([r,c.T,ps,hp,kw]);
+  }
   return pts;
 }
 function drawDyno(){
   const cv=$('#dynoC'),f=fit(cv);if(!f)return;const[x,w,h]=f;
   const pl=40,pr=40,pt=12,pb=26,iw=w-pl-pr,ih=h-pt-pb,mode=MODES[S.mode];
-  const cur=curve(maps,F,mode,EXH),fac=curve({afr:FAFR,ign:FIGN},{},mode,'stock');
+  const cur=curve(maps,F,mode,EXH,engineModel),fac=curve({afr:FAFR,ign:FIGN},{},mode,'stock',ENGINE_DEFAULTS);
   const X=r=>pl+iw*(r-2000)/14500,YT=t=>pt+ih*(1-t/80),YP=p=>pt+ih*(1-p/160);
   x.font='11px '+col('--f-mono');x.lineWidth=1;
   for(let i=0;i<=8;i++){const y=pt+ih*i/8;x.strokeStyle=col('--line');x.beginPath();x.moveTo(pl,y);x.lineTo(pl+iw,y);x.stroke();
@@ -1432,10 +1343,16 @@ function drawDyno(){
   line(cur,1,YT,col('--accent'),[],2.4);line(cur,2,YP,col('--warn'),[],2.4);
   const r=clamp(RPMW(S.w),2000,16500);x.strokeStyle=col('--fg');x.globalAlpha=.5;x.lineWidth=1;x.beginPath();x.moveTo(X(r),pt);x.lineTo(X(r),pt+ih);x.stroke();x.globalAlpha=1;
   const pk=(a,i)=>a.reduce((b,p)=>p[i]>b[i]?p:b,a[0]),pP=pk(cur,2),pT=pk(cur,1),fP=pk(fac,2);
-  const dl=pP[2]-fP[2], hp=pP[2]*0.98632;
-  $('#dynoTxt').textContent=`สูงสุด ${pP[2].toFixed(1)} PS (${hp.toFixed(1)} HP) ที่ ${pP[0].toLocaleString()} รอบ · ${pT[1].toFixed(0)} Nm ที่ ${pT[0].toLocaleString()} รอบ (${dl>=0?'+':''}${dl.toFixed(1)} PS จากค่าโรงงาน)`;
+  const dl=pP[2]-fP[2], kw=pP[4], hp=pP[3];
+  $('#dynoSummary').innerHTML=[
+    ['แรงบิดสูงสุด',`${pT[1].toFixed(1)} Nm`,`ที่ ${pT[0].toLocaleString()} RPM`],
+    ['กำลังสูงสุด',`${pP[2].toFixed(1)} PS`,`ที่ ${pP[0].toLocaleString()} RPM`],
+    ['Mechanical horsepower',`${hp.toFixed(1)} HP`,'คำนวณจากแรงบิดและรอบ'],
+    ['กำลังไฟฟ้าเชิงกล',`${kw.toFixed(1)} kW`,'คำนวณจากแรงบิดและรอบ']
+  ].map(([a,b,c])=>`<div class="tile"><span>${a}</span><strong>${b}</strong><span>${c}</span></div>`).join('');
+  $('#dynoTxt').textContent=`ผลต่างจากฐานจำลอง ${dl>=0?'+':''}${dl.toFixed(1)} PS · 1 PS ≈ 0.9863 HP · 1 kW ≈ 1.3596 PS`;
 }
-addEventListener('resize',()=>{drawLog();drawDyno();});
+addEventListener('resize',()=>{drawLog();drawDyno();updateEngineModelUI();});
 
 /* ---------- messages + readouts ---------- */
 function message(){
@@ -1549,7 +1466,7 @@ function frame(now){
     if(!$('#tab-map').hidden)paintMap();if(!$('#tab-log').hidden)drawDyno();}
   requestAnimationFrame(frame);
 }
-setExh(EXH);readouts();updateSysPower();
+setExh(EXH);readouts();
 requestAnimationFrame(frame);
 </script>
 
