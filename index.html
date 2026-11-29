@@ -1379,4 +1379,27 @@ setExh(EXH);readouts();
 requestAnimationFrame(frame);
 </script>
 
+
+<script>
+/* iOS Safari: suppress double-tap page zoom on non-control page areas.
+   Game controls keep their normal pointer/click behavior. */
+(function(){
+  var ua=navigator.userAgent||'';
+  var isIOS=/iPad|iPhone|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  if(!isIOS)return;
+  var lastEnd=0,lastTarget=null;
+  document.addEventListener('touchend',function(e){
+    if(!e.changedTouches||e.changedTouches.length!==1){lastEnd=0;lastTarget=null;return;}
+    var now=Date.now(),target=e.target;
+    var control=target&&target.closest&&target.closest('button,a,input,select,textarea,summary,[role="button"],.deck,.pad,.mid button');
+    if(!control&&target===lastTarget&&now-lastEnd<350)e.preventDefault();
+    lastEnd=now;lastTarget=target;
+  },{capture:true,passive:false});
+  document.addEventListener('dblclick',function(e){
+    var target=e.target;
+    var control=target&&target.closest&&target.closest('button,a,input,select,textarea,summary,[role="button"],.deck,.pad,.mid button');
+    if(!control)e.preventDefault();
+  },{capture:true});
+})();
+</script>
 </body></html>
