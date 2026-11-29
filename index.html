@@ -14,6 +14,10 @@
   color-scheme:dark;
 }
 *{box-sizing:border-box}
+/* Prevent accidental double-tap zoom on Android Chrome and iOS Safari.
+   "manipulation" keeps normal scrolling and pinch-to-zoom available. */
+html{touch-action:manipulation;-webkit-text-size-adjust:100%}
+button,input,select,.pad{-webkit-tap-highlight-color:transparent}
 html,body{background:var(--bg)}
 body{
   color:var(--fg);font:14px/1.55 var(--f-body);
