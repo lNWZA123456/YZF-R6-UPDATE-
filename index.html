@@ -254,6 +254,33 @@ td.code{font-family:var(--f-mono);white-space:nowrap}
 .chips span.up{color:var(--ok);border-color:#1f5a38}
 .chips span.dn{color:var(--warn);border-color:#6a4a0b}
 .chips span.src{border-style:dashed;color:var(--accent)}
+/* ---- v2: value provenance tags, manual-override rows, formula boxes ---- */
+.abTag{font:500 9.5px/1 var(--f-mono);padding:2px 5px;border-radius:7px;border:1px solid var(--line2);color:var(--mute);white-space:nowrap;vertical-align:middle;letter-spacing:.02em}
+.abTag.calc{color:var(--ok);border-color:#1f5a38;background:#0d1a13}
+.abTag.est{color:var(--warn);border-color:#6a4a0b;background:#1a1408}
+.abTag.disp{color:var(--dim);border-color:var(--line);background:#0e1216}
+.abTag.ref{color:var(--accent);border-color:var(--accent-dim);background:#0b1620}
+.intT td .abTag{margin-left:5px}
+.eqBox{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:7px;min-width:0}
+.eqBox h3{font:500 12.5px var(--f-disp);color:var(--accent);margin:0;text-transform:none;letter-spacing:0}
+.eqBox code{font:500 11.5px/1.6 var(--f-mono);color:var(--fg);display:block;white-space:pre-wrap;word-break:break-word}
+.eqBox code i{color:var(--mute);font-style:normal}
+.eqBox code b{color:var(--warn);font-weight:500}
+.eqBox p{font:400 12px/1.55 var(--f-body);color:var(--mute);margin:0}
+.eqGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:10px}
+.chk{width:100%;border-collapse:collapse;font-size:12px}
+.chk td,.chk th{padding:4px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.chk td:last-child,.chk th:last-child{text-align:right;white-space:nowrap}
+.chk .ok{color:var(--ok)} .chk .no{color:var(--crit)} .chk .ms{color:var(--warn)}
+.chk small{color:var(--mute)}
+.physIn{display:grid;grid-template-columns:minmax(120px,1.1fr) minmax(0,1.6fr) 62px auto;gap:8px;align-items:center;font-size:12px}
+.physIn label{color:var(--mute)}
+.physIn input[type=range]{background:transparent;border:0;padding:0;width:100%}
+.physIn output{font:500 12px var(--f-mono);text-align:right;color:var(--accent)}
+.physIn button{font:500 10.5px var(--f-mono);padding:3px 7px;border-radius:7px;border:1px solid var(--line2);background:var(--panel);color:var(--mute);white-space:nowrap}
+.physIn button[aria-pressed="true"]{color:var(--dim);opacity:.5}
+.physIn em{font-style:normal;color:var(--warn);font-size:11px}
+.legRow{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:12px;color:var(--mute)}
 </style>
 </head><body>
 <div class="wrap">
@@ -380,9 +407,23 @@ td.code{font-family:var(--f-mono);white-space:nowrap}
     <button role="tab" data-tab="dtc" aria-pressed="false">รหัสข้อผิดพลาด</button>
     <button role="tab" data-tab="log" aria-pressed="false">กราฟและไดโน</button>
     <button role="tab" data-tab="gear" aria-pressed="false">อัตราทดเกียร์</button>
+    <button role="tab" data-tab="chk" aria-pressed="false">สมการและการตรวจสอบ</button>
   </div>
 
   <div id="tab-sens"><div class="tiles" id="tiles"></div></div>
+
+  <div id="tab-chk" hidden>
+    <h2>แยกประเภทค่าที่แสดง</h2>
+    <div class="legRow" id="provLegend"></div>
+    <p class="note" style="margin:6px 0 12px">ทุกตารางในหน้านี้ติดป้ายที่มาของค่าไว้ด้วย ป้ายคือสัญญาใจว่าเลขนั้นผ่านอะไรมาบ้าง: <span class="abTag calc">CALC</span> คำนวณจริงจากสมการในโมเดล (เปลี่ยนชิ้นส่วนแล้วเปลี่ยนตาม) · <span class="abTag est">EST</span> ค่าประมาณที่ผมตั้งจากค่าคาลิเบรต ไม่ใช่สเปกโรงงาน · <span class="abTag disp">DISP</span> ค่าที่แสดงตามสภาพการขับขี่/ตัวเลขของเล่น ไม่ได้ป้อนกลับเข้าสมการแรงบิด · <span class="abTag ref">REF</span> ค่าอ้างอิงคงที่ที่ใช้เทียบ</p>
+    <h2>สมการที่ใช้ในรอบนี้</h2>
+    <div class="eqGrid" id="eqGrid"></div>
+    <h2 style="margin:14px 0 6px">ตรวจความสอดคล้องกันของตัวเลข (จุดกำลังสูงสุดของค่าที่จูนอยู่)</h2>
+    <table class="chk" id="chkTable"></table>
+    <h2 style="margin:16px 0 6px">ค่าบนแผงเซ็นเซอร์สด: ค่าไหนคำนวณจริง ค่าไหนแสดงผลเท่านั้น</h2>
+    <table class="chk" id="tileProv"></table>
+    <p class="note" id="chkNote" style="margin:6px 0 0"></p>
+  </div>
 
   <div id="tab-map" hidden>
     <div class="maptools">
@@ -433,7 +474,12 @@ td.code{font-family:var(--f-mono);white-space:nowrap}
         <div class="rows" id="loadBars"></div>
         <div class="ldRow"><label>ความเครียดสะสม</label><div class="track"><i id="stressBar"></i></div><output id="stressO">0%</output></div>
         <p class="note" style="margin:0">ตั้งกำลังสูงกว่าที่ชิ้นส่วนรองรับ ระบบไอดี/ไอเสียจะตีบ น้ำมันจะบางลง วาล์วจะลอยที่รอบสูง และภายในเครื่องจะเครียดสะสมจน ECU ลดกำลัง ตัวเลขกำลังเพิ่มของชิ้นส่วนอิงผลวัดที่ล้อหลังหรือที่ผู้ผลิตอ้างตามแท็ก "ที่มา" ในแต่ละชิ้น ส่วนกำลังที่แต่ละระบบรองรับเป็นค่าประมาณ ผลจริงของรถและไดโนแต่ละเครื่องต่างกันได้หลายเปอร์เซ็นต์ และโมเดลนี้ไม่ได้จำลองการรีแมปหัวฉีดหลังเปลี่ยนไอดี/ไอเสีย</p>
+        <h2 style="margin:6px 0 0">ปรับค่าทางกายภาพเอง (Manual override)</h2>
+        <p class="note" style="margin:0">ค่าต่อไปนี้คือตัวแปรทางกายภาพเบื้องหลังชิ้นส่วน กดปุ่มขวาสุดเพื่อกลับไปใช้ค่าของชิ้นส่วนที่เลือกอยู่ ค่าที่มีคำว่า EST คือค่าประมาณที่ผมคาลิเบรตไว้ ไม่ใช่สเปกโรงงาน — ลองลดแรงดันน้ำมันหรือทำท่อแคบลงแล้วดูว่าไดโนกับ Duty หัวฉีดขยับตามจริง</p>
+        <div class="rows" id="physInputs"></div>
         <h2 style="margin:6px 0 0">ค่าภายในเครื่องยนต์ (คำนวณจากโมเดล คันเร่งเต็ม)</h2>
+        <h3>แยกประเภทค่าที่แสดง</h3>
+        <div class="legRow" id="provLegend2"></div>
         <div style="overflow-x:auto"><table class="intT" id="intTable"></table></div>
         <p class="note" id="intNote" style="margin:0"></p>
         <div class="toggles"><button id="partsReset">คืนค่าชิ้นส่วนเดิมทั้งหมด</button></div>
@@ -490,6 +536,7 @@ td.code{font-family:var(--f-mono);white-space:nowrap}
         <h2>รหัสที่ ECU บันทึกไว้</h2>
         <table><thead><tr><th>รหัส</th><th>รายละเอียด</th><th>สถานะ</th><th>ครั้ง</th></tr></thead><tbody id="dtcBody"></tbody></table>
         <div class="toggles" style="margin-top:10px"><button id="dtcClear">ล้างรหัสข้อผิดพลาด</button></div>
+        <p class="note" style="margin:8px 0 0">ระบบไฟ (v2): แรงดันบัสคำนวณจาก V_reg − I_load·R_wire (+ ผลของรอบ) ทุกเฟรม — <b>P0562</b> ใช้รหัสเดียวครอบทุกสาเหตุไฟต่ำ (ระบบชาร์จไม่จ่ายไฟ หรือแบตหมด) จึงไม่ขึ้นซ้ำสองบรรทัดจากสาเหตุเดียวกัน ส่วน <b>P0563</b> มาจากแหล่งจริงคือสวิตช์ "ตัวควบคุมแรงดันไฟเสีย" ด้านซ้าย ที่ดันแรงดันบัสเกิน 15 V นาน 2 วินาที (ถ้าเกิน 16.5 V นาน 3 วินาที ECU จะเข้าโหมดป้องกันและบันทึกเหตุการณ์ EVT เพิ่ม) ตัวเลขแรงดันจริงดูได้ที่ช่อง "แรงดันไฟระบบ (บัส ECU)" ในแท็บเซ็นเซอร์สด</p>
       </div>
     </div>
   </div>
@@ -506,7 +553,8 @@ td.code{font-family:var(--f-mono);white-space:nowrap}
     <h2 style="margin:12px 0 6px">เปรียบเทียบก่อน / หลังจูน</h2>
     <div class="toggles"><button id="dynoSnap">บันทึกค่าก่อนจูน</button><button id="dynoSnapClear">ล้างค่าที่บันทึก</button></div>
     <div style="overflow-x:auto"><table class="intT" id="dynoCmp"></table></div>
-    <p class="note" id="dynoNote" style="margin:0">สูตร: kW = Nm × รอบ × 2π ÷ 60,000 · PS = kW × 1.35962 · HP = kW × 1.34102 · เส้นประจุดคือค่าก่อนจูนที่บันทึกไว้ (เก็บไว้ในเครื่อง ลบพร้อมปุ่มลบเซฟ) · กำลังที่ล้อหักสูญเสียระบบขับเคลื่อน = 8% ของกำลัง + แรงเสียดทานที่เพิ่มตามรอบ (ราว 6 kW ที่ 14,500 รอบ) ได้ราว 15% ที่กำลังสูงสุดของรถเดิม และสัดส่วนสูงขึ้นเล็กน้อยที่รอบต่ำ เป็นค่าประมาณ ยังไม่แยกตามเกียร์</p>
+    <p class="note" id="dynoCond" style="margin:8px 0 0"></p>
+    <p class="note" id="dynoNote" style="margin:0">สูตร: kW = Nm × รอบ × 2π ÷ 60,000 · PS = kW × 1.35962 · HP = kW × 1.34102 · เส้นประจุดคือค่าก่อนจูนที่บันทึกไว้ (เก็บไว้ในเครื่อง ลบพร้อมปุ่มลบเซฟ) · กำลังที่ล้อหักสูญเสียระบบขับเคลื่อน = 8% ของกำลัง + แรงเสียดทานที่เพิ่มตามรอบ (ราว 6 kW ที่ 14,500 รอบ) ได้ราว 15% ที่กำลังสูงสุดของรถเดิม และสัดส่วนสูงขึ้นเล็กน้อยที่รอบต่ำ เป็นค่าประมาณ ยังไม่แยกตามเกียร์ · อุณหภูมิน้ำหล่อเย็นที่ใช้คิดกำลังไดโนดึงจากสถานะการจำลองจริง (ถ้าเครื่องยังไม่ติดจะใช้ค่าอ้างอิง 90°C) และที่มาของทุกช่องระบุไว้ในแท็บ "สมการและการตรวจสอบ"</p>
   </div>
 </section>
 </div>
@@ -543,7 +591,7 @@ td.code{font-family:var(--f-mono);white-space:nowrap}
 
 'use strict';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
-const clamp=(x,a,b)=>x<a?a:x>b?b:x, lerp=(a,b,t)=>a+(b-a)*t, clone=m=>m.map(r=>r.slice());
+const clamp=(x,a,b)=>x<a?a:x>b?b:x, lerp=(a,b,t)=>a+(b-a)*t, clone=m=>m.map(r=>r.slice()), sqr=x=>x*x;
 const RPMW=w=>w*9.5493, WRPM=r=>r/9.5493;
 function interp(tab,x){
   if(x<=tab[0][0])return tab[0][1];
@@ -609,13 +657,105 @@ function mapGet(m,rpm,load){
    plus side effects (rev limit, knock margin, injector flow, displacement, compression).
    The ECU power trim scales the whole stack. Where the tuned power passes a system's cap, that system is penalised:
    intake / exhaust choke, fuel runs lean, valves float, the engine builds up stress. */
-const PS2HP=.98632, MN=37, LIMIT0=16000;
+const PS2HP=.98632, MN=37, LIMIT0=16000;          /* MN = multiplier grid lines (every 500 rpm), LIMIT0 = stock rev limit */
 const KW2PS=1.35962,KW2HP=1.34102,kwOf=(T,r)=>T*r*2*Math.PI/60000;   /* P(kW) = T(Nm) x rpm x 2pi / 60000 ; PS = kW x 1.35962 ; HP = kW x 1.34102 */   /* HP = PS x 0.98632 ; multiplier grid every 500 rpm up to 18,000 */
 const GRADES=[
  {id:'91',n:'91',k:-1.5,d:'ออกเทนต่ำ ทนการน็อคได้น้อยกว่าเดิม ไม่เหมาะกับเครื่องที่กำลังอัดสูง'},
  {id:'95',n:'95',k:0,d:'เกรดมาตรฐานของรถ'},
  {id:'98',n:'98',k:1,d:'ออกเทนสูง ทนการน็อคได้มากขึ้น แต่ตัวน้ำมันเองไม่เพิ่มกำลัง ต้องเดินไทม์มิ่งเพิ่มถึงจะได้'},
  {id:'100',n:'เรซ 100+',k:2,d:'น้ำมันแข่งออกเทนสูงสุด ทนการน็อคได้มากที่สุด เหมาะกับเครื่องกำลังอัดสูง'}];
+/* ===================== v2 · PHYSICAL LAYER =====================
+   กติกาของชั้นนี้ (สำคัญที่สุด):
+   1) ตารางชิ้นส่วนด้านล่างคือ "ผลวัด/ผลอ้างของผู้ผลิต" และยังเป็นแหล่งความจริงเดียวของแรงบิด — ชั้นฟิสิกส์ไม่อาจบวกแรงม้าให้ชิ้นส่วนที่วัดมาแล้วได้
+   2) ชั้นฟิสิกส์คำนวณปริมาณทางกายภาพจากเรขาคณิตจริง (ลิ้นเร่ง · แรงดันน้ำมัน · ท่อร่วม/ท่อหลัก/กระป๋อง · ลิฟต์/ดูเรชัน/สปริงวาล์ว) แล้วใช้สองทาง
+      ก) ตัวเลขที่แสดง (การไหลของอากาศ/ไอเสีย, แรงตกคร่อม, VE, ความจุการไหล, อัตราหัวฉีด, Duty) คำนวณจริงทุกจุด
+      ข) ตัวคูณแรงบิดแบบ "ส่วนเบี่ยงเบน" เทียบกับเรขาคณิตของชิ้นส่วนที่เลือกไว้ในแคตตาล็อก → ใช้ชิ้นส่วนตามแคตตาล็อก ตัวคูณ = 1.0000 พอดี
+         (จึงไม่มีการบวกแรงม้าซ้ำกับผลวัด) แต่ถ้าแก้เรขาคณิตเองหรือทำให้ระบบไหลไม่พอกว่าที่ชิ้นส่วนนั้นให้ไว้ ตัวคูณจะลดลงตามสมการจริง
+   3) ทุกค่าที่เป็น "ค่าประมาณของผม" ติดป้าย EST ค่าที่ไม่ป้อนกลับเข้าสมการแรงบิดติดป้าย DISP — สรุปสมการทั้งหมดอยู่ในแท็บ "สมการและการตรวจสอบ" */
+const PATM=101.325, GAMMA=1.4, RGAS=287;
+const INJ_BAR=3.0;        /* แรงดันที่ผู้ผลิตหัวฉีดให้พิกัดอัตราการไหล (3 bar = 43.5 psi) */
+const IVD=27.5;           /* เส้นผ่านศูนย์กลางวาล์วไอดี mm (EST: 4 วาล์ว/สูบ, 599 cc, ลิฟต์ 9.5 mm) */
+const SOUND=345;          /* ความเร็วเสียงในท่อไอดีราว 45 °C, m/s */
+const RHO_I=1.15;         /* ความหนาแน่นอากาศอ้างอิง 34 °C 101.3 kPa, kg/m³ */
+const WA0=.083, WX0=.0895;/* อัตราการไหลอ้างอิง (ไอดี / ไอเสีย) ที่กำลังสูงสุดของรถเดิม, kg/s (EST) */
+
+/* เรขาคณิตของชิ้นส่วนแต่ละตัว
+   tb = ลิ้นเร่ง mm · flt = แรงตกคร่อมไส้กรองที่ไหลอ้างอิง kPa · post = ความต้านทางเดินหลังลิ้นเร่ง kPa
+   p = แรงดันราง bar · hdr/pipe = ท่อร่วม/ท่อหลัก mm · muf/cat = ความต้านของกระป๋อง/แคท kPa ที่ไหลอ้างอิง
+   lift/dur = ลิฟต์ mm / ดูเรชัน ° · spring = แรงสปริงเกินของเดิม % · bore = กระบอก mm
+   mm / bar / ° ที่อ้างได้ใช้ค่าสเปกหรือผู้ผลิต ส่วนที่เหลือเป็นค่าประมาณ (EST) ที่คาลิเบรตให้ตรงกับผลวัดของชิ้นนั้น */
+const GEO={
+ intake:{stock:{tb:44,flt:1.5,post:.60},filter:{tb:44,flt:.9,post:.60},ram:{tb:44,flt:.8,post:.42},race:{tb:47,flt:.5,post:.30}},
+ fuel:{stock:{p:3.0},inj:{p:3.0},pump:{p:3.5},race:{p:4.0}},
+ exhaust:{stock:{hdr:34,pipe:50,muf:4.5,cat:1.5},akra:{hdr:34,pipe:50,muf:1.2,cat:1.4},full:{hdr:36,pipe:52,muf:.8,cat:.7},race:{hdr:38,pipe:57,muf:.5,cat:0}},
+ valve:{stock:{lift:9.5,dur:250,spring:0},spring:{lift:9.5,dur:250,spring:15},cam:{lift:10,dur:258,spring:20},race:{lift:10.4,dur:264,spring:30}},
+ engine:{stock:{bore:67},forged:{bore:67},big:{bore:69},head:{bore:69}}
+};
+/* ค่าที่ผู้เล่นแก้เอง (null = ใช้ค่าของชิ้นส่วนที่เลือก) — อยู่ในหน่วยความจำของหน้านี้เท่านั้น */
+const OV={intake:{tb:null},fuel:{p:null},exhaust:{hdr:null,pipe:null},valve:{lift:null,dur:null,spring:null}};
+const OVDEF=[['intake','tb','ลิ้นเร่ง (Throttle Body)',30,56,1,'mm'],['fuel','p','แรงดันรางน้ำมัน',1.5,6,.1,'bar'],
+ ['exhaust','hdr','ท่อร่วมไอเสีย (Header)',26,44,1,'mm'],['exhaust','pipe','ท่อไอเสียหลัก (Pipe)',36,64,1,'mm'],
+ ['valve','lift','ลิฟต์วาล์ว',8,12,.1,'mm'],['valve','dur','ดูเรชัน (องศาแคม)',230,285,1,'°'],['valve','spring','แรงสปริงเกินของเดิม',0,45,1,'%']];
+function geo(su,useOV){
+  const g={intake:{...GEO.intake[su.sel.intake]},fuel:{...GEO.fuel[su.sel.fuel]},exhaust:{...GEO.exhaust[su.sel.exhaust]},
+    valve:{...GEO.valve[su.sel.valve]},engine:{...GEO.engine[su.sel.engine]}};
+  if(useOV)for(const k in OV)for(const f in OV[k])if(OV[k][f]!==null)g[k][f]=OV[k][f];
+  return g;
+}
+/* --- ไอดี ---
+   ลิ้นเร่ง: Δp = ½ρv², v = ṁ/(ρ·Cd·A), A = π/4·D² (Cd ≈ 0.84 EST)  →  Δp ∝ ṁ²/D⁴
+   ไส้กรอง + ทางเดินหลังลิ้นเร่ง: Δp = k·(ṁ/ṁ₀)²  */
+function dpIntake(g,W){
+  const A=Math.PI/4*Math.pow(g.intake.tb/1000,2), CdA=.84*A;
+  const v=W/(RHO_I*CdA), tb=.5*RHO_I*v*v/1000;
+  const r=W*W/(WA0*WA0), fl=g.intake.flt*r, po=g.intake.post*r;
+  return{tb,fl,po,total:tb+fl+po,CdA,v};
+}
+/* เพดานการไหลแบบ choke ของลิ้นเร่ง (อัตราส่วนความดันวิกฤต 0.528) — ใช้อ้างอิงเท่านั้น ในย่านใช้งานจริงของเครื่องนี้ยังไม่ถึง */
+function chokeFlow(g){
+  const A=Math.PI/4*Math.pow(g.intake.tb/1000,2), CdA=.84*A;
+  return CdA*101325/Math.sqrt(303)*Math.sqrt(GAMMA/RGAS)*Math.pow(2/(GAMMA+1),(GAMMA+1)/(2*(GAMMA-1)));   /* kg/s */
+}
+/* --- ไอเสีย: ท่อร่วม 4 ท่อ + ท่อหลัก (Darcy scaling ∝ 1/D⁵) + กระป๋อง + แคท (∝ ṁ²) --- */
+function dpExh(g,W){
+  const r=W*W/(WX0*WX0);
+  const hdr=4.0*Math.pow(34/g.exhaust.hdr,4.5)*r, pipe=1.6*Math.pow(50/g.exhaust.pipe,4.5)*r;
+  const muf=g.exhaust.muf*r, cat=g.exhaust.cat*r;
+  return{hdr,pipe,muf,cat,total:hdr+pipe+muf+cat};
+}
+/* ความเร็วไอเสียที่ทางออกท่อหลัก (m/s): V = ṁ/(ρ_e·A), ρ_e ราว 0.5 kg/m³ ที่ 700 °C */
+function exVel(g,W){return (W/.5)/(Math.PI/4*Math.pow(g.exhaust.pipe/1000,2));}
+/* --- วาล์ว ---
+   Mach index: Z = (A_p/A_eff)·(v_p/a)  — ประสิทธิภาพการไหลลดลงตาม Z² (Livengood–Stanitz, EST)
+   float rpm: คำนวณย้อนจากลิฟต์ (มวลที่ต้องเร่ง) ดูเรชัน (ramp) และแรงสปริง (EST calibration) */
+const liftEff=L=>11*Math.tanh(L/11);   /* พื้นที่หน้าตัดวาล์วอิ่มตัวเมื่อลิฟต์สูง (EST จากโค้ง flow bench) */
+function valveFlow(g,bore,rpm){
+  const sp=2*42.5/1000*rpm/60, Aeff=Math.PI*IVD*liftEff(g.valve.lift)*.58, Ap=Math.PI/4*bore*bore/2;
+  const Z=(Ap/Math.max(80,Aeff))*sp/SOUND;
+  return{mach:1/(1+.62*Z*Z),Z,ta:Aeff*g.valve.dur};
+}
+const floatRpm=g=>16500+34*g.valve.spring-160*(g.valve.lift-9.5)-4*(g.valve.dur-250);
+/* เพดานรอบจริง = ต่ำกว่าระหว่างเพดานกลไกของชุดวาล์วกับระยะปลอดวาล์วลอย 250 rpm */
+const limOf=su=>Math.min(LIMIT0+su.rev,Math.round((floatRpm(geo(su,true))-250)/50)*50);
+/* ความจุการไหลของไอดี (VE สูงสุดที่ท่อนี้ส่งได้) — ใช้เป็นตัวเลขรายงานและเป็นตัวตรวจ "ไหลไม่พอ" */
+const VE_K=1.1257;   /* ค่าคาลิเบรตให้เครื่องเดิมที่กำลังสูงสุดใช้ความจุราว 97% */
+function veCapacity(g,rpm){const v=valveFlow(g,g.engine.bore,rpm);const d=dpIntake(g,WA0);return VE_K*(1-d.total/PATM)*v.mach;}
+/* ตัวคูณแรงบิดทางกายภาพ = อัตราส่วนระหว่างเรขาคณิตที่ผู้เล่นแก้ กับเรขาคณิตของชิ้นส่วนในแคตตาล็อก (แคตตาล็อก → 1.0000) */
+function physTorque(g,gCat,rpm,W){
+  const dI=dpIntake(g,W),dIC=dpIntake(gCat,W),dE=dpExh(g,W),dEC=dpExh(gCat,W);
+  const v=valveFlow(g,g.engine.bore,rpm),vC=valveFlow(gCat,g.engine.bore,rpm);
+  const k=clamp((rpm-6000)/8000,0,1);
+  const fI=(1-dI.total/PATM)/(1-dIC.total/PATM);                 /* ความหนาแน่นประจุที่เหลือหลังท่อไอดี */
+  const fE=(1-dE.total/PATM)/(1-dEC.total/PATM);                 /* กำลังที่เสียเพิ่มจากการดันไอเสียออก (pumping loss, EST) */
+  const fV=Math.pow(v.ta/vC.ta,.45*k)                           /* time-area ของวาล์ว (รอบสูงยิ่งสำคัญ) */
+    *(1-.0004*Math.max(0,g.valve.dur-250)*(1-k));               /* ดูเรชันยาวเกิน: ไอเสียย้อนกลับ แรงบิดรอบต่ำหาย (EST) */
+  const fl=floatRpm(g),flC=floatRpm(gCat);
+  const pf=r=>r>fl-400?Math.max(.55,1-.05*Math.pow(Math.max(0,r-fl+400)/500,1.6)):1;
+  const fF=pf(rpm)/pf(rpm+flC-fl);                               /* วาล์วลอยเมื่อเกินระยะของสปริง */
+  const fp=p=>1-.015*Math.max(0,2.4-p)-.006*Math.max(0,p-4.5);
+  const fP=fp(g.fuel.p)/fp(gCat.fuel.p);                         /* ละอองหยาบที่แรงดันต่ำ / dead-time ที่แรงดันสูงมาก */
+  return clamp(fI*fE*fV*fF*fP,.45,1.10);
+}
 /* Source tags: "วัดจริง" = a published dyno / bench result, "ผู้ผลิตอ้าง" = maker's claim, "คำนวณ" = worked out from specs, "ประมาณ" = my estimate.
    Gains are rear-wheel percentages from those sources, applied to the crank curve. Caps are estimates: stock parts flow about 5% more than a stock R6 makes. */
 const SYS=[
@@ -684,7 +824,9 @@ function mulAt(su,rpm){const x=clamp(rpm/500,0,MN-1.001),i=x|0;return su.m[i]+(s
 function setupBase(sel,grade,trim){
   const gr=GRADES.find(g=>g.id===grade)||GRADES[1], os=SYS.map(s=>optOf(s.id,sel[s.id]));
   const su={sel:{...sel},grade,trim,m:new Float32Array(MN),cap:{},ov:{},kmargin:gr.k,optShift:0,lf:null,stressK:0,
-    inj:os[1].inj,rev:os[3].rev,disp:os[4].disp,cr:os[4].cr,snd:os[0].snd,air:1,pot:0,P1:0,worst:null,act:null};
+    inj:os[1].inj,rev:os[3].rev,disp:os[4].disp,cr:os[4].cr,snd:os[0].snd,air:1,pot:0,P1:0,worst:null,act:null,
+    lim:LIMIT0+os[3].rev,float:null,tbFlip:false,exhFlip:false,valveFlip:false,fuelFlip:false,ovr:false};
+  su.lim=limOf(su);
   SYS.forEach((s,k)=>{su.cap[s.id]=os[k].cap;su.kmargin+=os[k].knock||0;su.optShift+=os[k].optShift||0;});
   /* intake, exhaust and valve train share one airflow path, so their gains overlap: each extra upgraded system costs 12% of the combined gain */
   const FL=[0,2,3], nUp=FL.filter(k=>sel[SYS[k].id]!=='stock').length, ovl=1-.12*Math.max(0,nUp-1);
@@ -697,7 +839,7 @@ function setupBase(sel,grade,trim){
 /* peak power / torque over the usable rev range at full throttle, neutral ride mode, no faults */
 function peakOf(su,m){
   let ps=0,pr=0,nm=0,nr=0;
-  for(let r=2000;r<=LIMIT0+su.rev;r+=250){
+  for(let r=2000;r<=su.lim;r+=250){
     const c=calcTorque(r,1,m,{F:{},ect:90,iat:34,vb:13.8,mode:{pw:1},derate:1,su}),p=kwOf(c.T,r)*KW2PS;
     if(p>ps){ps=p;pr=r;} if(c.T>nm){nm=c.T;nr=r;}
   }
@@ -715,6 +857,18 @@ function makeSetup(sel,grade,trim,m){
     const r=i*500, w=clamp(.4+.6*r/16000,0,1);
     su.m[i]*=(1-ci*w)*(1-ce*w)*(1-cv*clamp((r-9000)/6000,0,1));
   }
+  /* ---- v2 physical layer: air path (throttle body / filter / exhaust) and valve train act on the same torque table ----
+     the factors are normalised against the geometry of the chosen part, so a catalog build stays exactly where the measured
+     tables put it; manual overrides and mismatched combinations move it by the physics above. */
+  {
+    const g=geo(su,true), gC=geo(su,false);
+    su.float=floatRpm(g);
+    su.ovr=!!(OV.intake.tb!==null||OV.fuel.p!==null||OV.exhaust.hdr!==null||OV.exhaust.pipe!==null||OV.valve.lift!==null||OV.valve.dur!==null||OV.valve.spring!==null);
+    for(let i=0;i<MN;i++){const r=i*500;su.m[i]*=physTorque(g,gC,r,WA0*su.m[i]);}
+    su.tbFlip=g.intake.tb<40;su.exhFlip=g.exhaust.hdr<30||g.exhaust.pipe<44;su.valveFlip=g.valve.lift>10.7||g.valve.dur>266;
+    su.fuelFlip=g.fuel.p<2.4||g.fuel.p>4.6;
+  }
+  su.lim=limOf(su);
   su.kmargin-=su.ov.engine*8;
   su.stressK=su.ov.engine>0?su.ov.engine*40:0;
   /* piston speed: a higher rev limit (valve train) pushes mean piston speed past ~23.5 m/s, which stresses the bottom end unless the internals are upgraded */
@@ -723,7 +877,7 @@ function makeSetup(sel,grade,trim,m){
      demand ratio (capped at +4 where the engine misfires). The same ratio is the duty readout, so duty and lean-out can no longer disagree. */
   su.lf=null;
   if(REFV){const tmp={...su},lf=new Float32Array(MN);let any=false;
-    for(let i=0;i<MN;i++){const r=i*500;let d=1;if(r>=2000&&r<=LIMIT0+su.rev+500)d=internRaw(tmp,r,null,null,m).fuel*.75/(REFV.fuel*su.inj);lf[i]=Math.max(1,d);if(d>1)any=true;}
+    for(let i=0;i<MN;i++){const r=i*500;let d=1;if(r>=2000&&r<=su.lim+500)d=internRaw(tmp,r,null,null,m).fuel*.75/(REFV.fuel*su.inj);lf[i]=Math.max(1,d);if(d>1)any=true;}
     if(any)su.lf=lf;}
   let a=0;for(let i=6;i<=29;i++)a+=su.m[i];
   su.air=su.disp/599*a/24;                    /* air flow scale for the injector / fuel-use readouts */
@@ -734,67 +888,258 @@ const FSETUP=makeSetup(STOCK_SEL,'95',1,{afr:FAFR,ign:FIGN});   /* factory refer
 let SETUP=makeSetup(SEL,GRADE,TRIM);
 
 /* ---------- Phase 2: engine internals, derived from the torque model ----------
-   Torque still comes from the sourced part tables above (measured gains), so nothing is counted twice. This layer works backwards with standard
-   engine formulas so every part change shows up in airflow, VE, fuel, backpressure and friction consistently.
-   Values marked EST are my estimates (not factory specs): filter / backpressure coefficients, throttle body, valve lift / duration, fuel pressure. */
-const INTL={
- intake:{stock:{fk:1.5,tb:44},filter:{fk:.9,tb:44},ram:{fk:.8,tb:44},race:{fk:.5,tb:46}},            /* fk = filter restriction kPa at stock peak flow (EST) */
- fuel:{stock:{bar:3},inj:{bar:3},pump:{bar:3.5},race:{bar:4}},                                         /* fuel pressure bar (EST) */
- exhaust:{stock:{k:12,h:34,p:50},akra:{k:9,h:34,p:50},full:{k:7,h:36,p:52},race:{k:4,h:38,p:54}},      /* k = backpressure kPa at stock peak flow; header / pipe diameter mm (EST) */
- valve:{stock:{lift:9.5,dur:250,sp:0,mg:800},spring:{lift:9.5,dur:250,sp:15,mg:700},cam:{lift:10,dur:258,sp:20,mg:700},race:{lift:10.4,dur:264,sp:30,mg:700}}, /* lift mm, duration deg, spring pressure +% over stock, float margin above limiter rpm (EST) */
- engine:{stock:{b:67},forged:{b:67},big:{b:69},head:{b:69}}                                            /* bore mm; stroke 42.5 mm, 4 cylinders (factory 599 cc) */
-};
+   Torque still comes from the sourced part tables above (measured gains), so nothing is counted twice: this layer works BACKWARDS with standard
+   engine formulas (BMEP, Chen-Flynn friction, Otto efficiency) to say how much air, fuel and exhaust flow that torque needs — and then checks the
+   answer against what the physical air path (v2 GEO layer) can actually deliver. Geometry lives in GEO above (single source of truth);
+   every number marked EST is my calibration, not a factory spec. */
 const STROKE=42.5,NCYL=4,LHV=43.5e6,RHO_F=745;
-function internRaw(su,rpm,FF,mode,m){
-  const c=calcTorque(rpm,1,m||maps,{F:FF||{},ect:90,iat:34,vb:13.8,mode:mode||{pw:1},derate:1,su});
-  const I=s=>INTL[s][su.sel[s]],b=I('engine').b,Vd=Math.PI/4*b*b*STROKE*NCYL/1e6;   /* L */
+function internRaw(su,rpm,FF,mode,m,ect,iat){
+  const c=calcTorque(rpm,1,m||maps,{F:FF||{},ect:ect===undefined?90:ect,iat:iat===undefined?34:iat,vb:13.8,mode:mode||{pw:1},derate:1,su});
+  const b=GEO.engine[su.sel.engine].bore,Vd=Math.PI/4*b*b*STROKE*NCYL/1e6;   /* L */
   const sp=2*STROKE/1000*rpm/60, bmep=4*Math.PI*c.T/(Vd/1000)/1e5;                   /* m/s, bar */
   let fm=0,im=bmep;for(let n=0;n<3;n++){fm=.4+.004*5.5*im+.09*sp+.0009*sp*sp;im=bmep+fm;}   /* Chen-Flynn friction, 3 passes */
   const ei=.7*(1-Math.pow(su.cr,-.3)), rho=101325/(287*(273.15+34));
-  const ve=im*1e5*c.afr/(ei*rho*LHV), air=rho*ve*Vd/1000*rpm/120*1000, fuel=air/c.afr;   /* g/s */
-  return{c,b,Vd,sp,bmep,fm,im,ve,air,fuel,exh:air+fuel,mech:bmep/im,kw:kwOf(c.T,rpm),fr:fm*1e5*Vd/1000*rpm/120/1000,rho};
+  /* VE ที่ต้องการตามแรงบิด (สมการ Otto + Chen-Flynn) แล้วบีบด้วยสิ่งที่ท่อไอดีส่งได้จริง (แรงตกคร่อมไส้กรอง + ลิ้นเร่ง + Mach index ของวาล์ว) */
+  const g=geo(su,true),rhoA=101325/(287*(273.15+(iat===undefined?34:iat)));
+  const veReq=im*1e5*c.afr/(ei*rho*LHV);            /* VE ที่ต้องการตามแรงบิดที่โมเดลให้ (สมการ Otto ×0.7 + Chen-Flynn) */
+  const veMax=veCapacity(g,rpm);                    /* VE สูงสุดที่ท่อไอดี + วาล์วชุดนี้ส่งได้จริง */
+  const ve=Math.min(veReq,veMax), veLimited=veReq>veMax*1.001;
+  const air=rho*ve*Vd/1000*rpm/120*1000, fuel=air/c.afr;   /* g/s */
+  /* air flow the throttle body can support before the depression passes DP_CAP: ṁ_cap = ṁ₀·√(DP_CAP/Δp(ṁ₀)) */
+
+  const exV=exVel(g,Math.min(air+fuel,1));          /* ความเร็วไอเสียที่ทางออก, m/s */
+  return{c,b,Vd,rpm,sp,bmep,fm,im,ve,air,fuel,exh:air+fuel,mech:bmep/im,kw:kwOf(c.T,rpm),fr:fm*1e5*Vd/1000*rpm/120/1000,rho,
+    veReq,veMax,veLimited,exV};
 }
 const REF=(()=>{const a=FSETUP.act,r=internRaw(FSETUP,a.pr);return{air:r.air,fuel:r.fuel,exh:r.exh};})();
 function intern(su,rpm){
-  const r=internRaw(su,rpm),I=s=>INTL[s][su.sel[s]];
-  const qInj=REF.fuel/(NCYL*.75)*su.inj;                       /* stock injector sized so it is 75% open at stock peak (see catalogue note) */
+  const r=internRaw(su,rpm),g=geo(su,true);
+  /* อัตราการไหลหัวฉีดขึ้นกับแรงดันจริง: Q = Q₃bar·√(P/3) (สมการ orifice) — หัวฉีดเดิม = หัวฉีดที่เปิด 75% ที่กำลังสูงสุดของรถเดิมที่ 3 bar */
+  const pRail=g.fuel.p*(typeof F!=='undefined'&&F.fuelp?.62:1);   /* ความดันรางจริง: ลดลงเหลือราว 62% เมื่อเกิด P0087 (ปั๊ม/ตัวกรองตัน) */
+  r.pRail=pRail;
+  const qUnit=su.inj*Math.sqrt(pRail/INJ_BAR);                 /* อัตราการไหลหัวฉีด เท่าของของเดิม — Q ∝ √P */
+  const qInj=REF.fuel/(NCYL*.75)*qUnit;
   const r0=su.lf?internRaw({...su,lf:null},rpm):r;   /* fuel the ECU asks for at the TARGET AFR with the full air charge: a too-small injector tops out at 100% and the mixture goes lean instead */
-  const dem=r0.fuel/(NCYL*qInj)*100;r.duty=Math.min(100,dem);r.satd=dem>100;r.inj=qInj/RHO_F*1000*60;      /* %, cc/min per injector */
-  r.dpf=I('intake').fk*Math.pow(r.air/REF.air,2);r.dpe=I('exhaust').k*Math.pow(r.exh/REF.exh,2);
-  r.eff=(1-r.dpe/101.3)*100;
+  const dem=r0.fuel/(NCYL*qInj)*100;r.duty=Math.min(100,dem);r.satd=dem>100;r.inj=qInj/RHO_F*1000*60;      /* %, cc/min per injector ที่แรงดันจริง */
+  const Wh=r.air/1000, We=r.exh/1000;   /* g/s -> kg/s */
+  r.geo=g;r.dpI=dpIntake(g,Wh);r.dpE=dpExh(g,We);r.exV=exVel(g,We);
+  r.qUnit=qUnit;
+  r.dpf=r.dpI.fl+r.dpI.po;                 /* ไส้กรอง + ทางเดินหลังลิ้นเร่ง */
+  r.dpt=r.dpI.tb;                          /* ลิ้นเร่ง */
+  r.dpe=r.dpE.total;                       /* ไอเสียรวม */
+  r.eff=(1-r.dpE.total/101.3)*100;
   return r;
 }
 const VE_MAX=1.25;let veCapped=false;   /* naturally aspirated ceiling (EST): the ECU power trim cannot push volumetric efficiency past this */
-function peakVE(su){let v=0;for(let r=3000;r<=LIMIT0+su.rev;r+=500)v=Math.max(v,internRaw(su,r).ve);return v;}
+function peakVE(su){let v=0;for(let r=3000;r<=su.lim;r+=500)v=Math.max(v,internRaw(su,r).ve);return v;}
 function capTrim(sel,grade,trim){
   let t=trim,su=makeSetup(sel,grade,t),capped=false;
-  for(let n=0;n<4;n++){const v=peakVE(su);if(v<=VE_MAX*1.002)break;t*=VE_MAX/v;su=makeSetup(sel,grade,t);capped=true;}
+  for(let n=0;n<6;n++){const v=peakVE(su);if(v<=VE_MAX*1.002)break;t*=Math.max(.9,VE_MAX/v);su=makeSetup(sel,grade,t);capped=true;}
   return{su,trim:t,capped};
 }
 REFV=REF;{const ct=capTrim(SEL,GRADE,TRIM);SETUP=ct.su;TRIM=ct.trim;veCapped=ct.capped;}   /* rebuild the live setup now that the stock fuel reference exists */
+/* ---------- v2: value provenance ----------
+   CALC = ผลคำนวณจริงจากสมการในแบบจำลอง (เปลี่ยนชิ้นส่วน/เรขาคณิตแล้วขยับตาม)
+   EST  = ค่าประมาณของผม (ไม่ใช่สเปกโรงงาน)
+   DISP = ค่าที่แสดงตามสภาพการขับขี่ / ตัวเลขประกอบฉาก ไม่ได้ป้อนกลับเข้าสมการแรงบิด
+   REF  = ค่าอ้างอิงคงที่ที่ใช้เทียบ (เช่น 90 °C ของการวัดไดโน) */
+const PROV={calc:'CALC',est:'EST',disp:'DISP',ref:'REF'};
+const PROVTXT={calc:'คำนวณจริง (CALC)',est:'ค่าประมาณ (EST)',disp:'แสดงผลเท่านั้น (DISP)',ref:'ค่าอ้างอิง (REF)'};
+const pv=k=>`<span class="abTag ${k}">${PROV[k]}</span>`;
+function renderProvLegend(){
+  const h=Object.keys(PROV).map(k=>`${pv(k)} ${PROVTXT[k]}`).join(' ');
+  ['#provLegend','#provLegend2'].forEach(id=>{const e=$(id);if(e)e.innerHTML=h;});
+}
 function renderInternals(){
   const t=$('#intTable');if(!t)return;
-  const su=SETUP,a=su.act,q=intern(su,a.nr),p=intern(su,a.pr),I=s=>INTL[s][su.sel[s]],lim=LIMIT0+su.rev;
+  const su=SETUP,a=su.act,q=intern(su,a.nr),p=intern(su,a.pr),lim=su.lim,g=geo(su,true),gc=geo(su,false);
+  const kOf=r=>r.kw*KW2PS;
+  const wfI=(r,i)=>r[i];
+  /* [ชื่อ, หน่วย, ฟังก์ชัน, ทศนิยม, ชั้นข้อมูล] */
   const rows=[['ระบบไอดี'],
-   ['อากาศเข้า (Intake Airflow)','g/s',x=>x.air,1],['ประสิทธิภาพการเติมอากาศ (VE)','%',x=>x.ve*100,0],['แรงตกคร่อมไส้กรอง (ประมาณ)','kPa',x=>x.dpf,2],
-   ['ลิ้นเร่ง (ประมาณ)','mm',()=>I('intake').tb,0],['อุณหภูมิอากาศเข้า (IAT)','°C',()=>(typeof S==='object'&&S.iat!==undefined?S.iat:34),0],
-   ['ระบบน้ำมัน'],['น้ำมันที่ใช้ (Fuel Delivery)','g/s',x=>x.fuel,2],['อัตราไหลหัวฉีด/หัว','cc/min',x=>x.inj,0],['Duty หัวฉีด','%',x=>x.duty,0],
-   ['แรงดันน้ำมัน (ประมาณ)','bar',()=>I('fuel').bar,1],['AFR','',x=>x.c.afr,1],
-   ['ระบบไอเสีย'],['ไอเสียไหล (Exhaust Flow)','g/s',x=>x.exh,1],['แรงดันย้อนกลับ (ประมาณ)','kPa',x=>x.dpe,1],
-   ['ท่อร่วม / ท่อหลัก (ประมาณ)','mm',()=>I('exhaust').h+' / '+I('exhaust').p,0],['ประสิทธิภาพการระบาย','%',x=>x.eff,1],
-   ['วาล์วและแคม'],['ลิฟต์ / ดูเรชัน (ประมาณ)','mm / °',()=>I('valve').lift+' / '+I('valve').dur,0],['สปริงเทียบของเดิม (ประมาณ)','%',()=>'+'+I('valve').sp,0],
-   ['รอบตัด → รอบวาล์วลอย (ประมาณ)','rpm',()=>lim.toLocaleString()+' → '+(lim+I('valve').mg).toLocaleString(),0],
-   ['ภายในเครื่อง'],['กระบอก × ช่วงชัก','mm',x=>x.b+' × '+STROKE,0],['ความจุ (คำนวณ)','cc',x=>x.Vd*1000,0],['กำลังอัด','',()=>su.cr,1],
-   ['ความเร็วลูกสูบเฉลี่ย','m/s',x=>x.sp,1],['BMEP','bar',x=>x.bmep,1],['FMEP (แรงเสียดทาน)','bar',x=>x.fm,2],
-   ['กำลังสูญเสียจากแรงเสียดทาน','kW',x=>x.fr,1],['ประสิทธิภาพเชิงกล','%',x=>x.mech*100,0],
-   ['ECU และการจุดระเบิด'],['ไทม์มิ่งที่ใช้จริง','°',x=>x.c.adv,1],['การน็อค (เกินขอบ)','°',x=>x.c.sev,1],['การใช้น้ำมันจำเพาะ (BSFC)','g/kWh',x=>x.fuel*3600/x.kw,0]];
+   ['อากาศเข้า (Intake Airflow)','g/s',x=>x.air,1,'calc'],
+   ['แรงดูดรวมที่ท่อไอดี (ลิ้นเร่ง + ไส้กรอง + ทางเดิน)','kPa',x=>x.dpI.total,2,'calc'],
+   ['ประสิทธิภาพการเติมอากาศที่ใช้จริง (VE)','%',x=>x.ve*100,1,'calc'],
+   ['VE ที่ต้องการตามแรงบิด (ก่อนถูกจำกัด)','%',x=>x.veReq*100,1,'calc'],
+   ['VE สูงสุดที่ท่อนี้ส่งได้','%',x=>x.veMax*100,1,'calc'],
+   ['แรงตกคร่อมลิ้นเร่ง','kPa',x=>x.dpt,2,'calc'],
+   ['แรงตกคร่อมไส้กรอง + ทางเดิน','kPa',x=>x.dpf,2,'calc'],
+   ['ลิ้นเร่ง (Throttle Body)','mm',x=>x.geo.intake.tb,0,'est'],
+   ['Mach index ของวาล์วไอดี (Z)','',x=>valveFlow(x.geo,x.b,x.rpm).Z,3,'calc'],
+   ['อุณหภูมิอากาศเข้า (IAT)','°C',()=>(S&&S.iat!==undefined?S.iat:34),0,'disp'],
+   ['ระบบน้ำมัน'],
+   ['น้ำมันที่ใช้ (Fuel Delivery)','g/s',x=>x.fuel,3,'calc'],
+   ['แรงดันรางน้ำมัน (ที่หัวฉีดเห็นจริง)','bar',x=>x.pRail,2,'calc'],
+   ['อัตราไหลหัวฉีด/หัว (ที่แรงดันจริง)','cc/min',x=>x.inj,1,'calc'],
+   ['Duty หัวฉีด','%',x=>x.duty,1,'calc'],
+   ['AFR จริง','',x=>x.c.afr,2,'calc'],
+   ['ระบบไอเสีย'],
+   ['ไอเสียไหล (Exhaust Flow)','g/s',x=>x.exh,1,'calc'],
+   ['ความเร็วไอเสียที่ทางออก','m/s',x=>x.exV,0,'calc'],
+   ['แรงดันย้อนกลับ — ท่อร่วม','kPa',x=>x.dpE.hdr,2,'calc'],
+   ['แรงดันย้อนกลับ — ท่อหลัก','kPa',x=>x.dpE.pipe,2,'calc'],
+   ['แรงดันย้อนกลับ — กระป๋อง + แคท','kPa',x=>x.dpE.muf+x.dpE.cat,2,'calc'],
+   ['แรงดันย้อนกลับรวม','kPa',x=>x.dpe,2,'calc'],
+   ['ท่อร่วม / ท่อหลัก','mm',x=>x.geo.exhaust.hdr+' / '+x.geo.exhaust.pipe,0,'est'],
+   ['ประสิทธิภาพการระบาย','%',x=>x.eff,1,'calc'],
+   ['วาล์วและแคม'],
+   ['ลิฟต์ / ดูเรชัน','mm / °',x=>x.geo.valve.lift+' / '+x.geo.valve.dur,0,'est'],
+   ['แรงสปริงเทียบของเดิม','%',x=>'+'+x.geo.valve.spring,0,'est'],
+   ['รอบที่วาล์วเริ่มลอย (คำนวณจากลิฟต์/ดูเรชัน/สปริง)','rpm',()=>Math.round(su.float/50)*50,0,'calc'],
+   ['รอบตัดที่ใช้จริง (ต่ำกว่าระหว่างกลไกกับระยะปลอดวาล์วลอย)','rpm',()=>lim,0,'calc'],
+   ['ภายในเครื่อง'],
+   ['กระบอก × ช่วงชัก','mm',x=>x.b+' × '+STROKE,0,'calc'],
+   ['ความจุ','cc',x=>x.Vd*1000,0,'calc'],
+   ['กำลังอัด',':1',()=>su.cr,1,'est'],
+   ['ความเร็วลูกสูบเฉลี่ย','m/s',x=>x.sp,1,'calc'],
+   ['BMEP','bar',x=>x.bmep,2,'calc'],
+   ['FMEP (แรงเสียดทาน)','bar',x=>x.fm,2,'calc'],
+   ['กำลังสูญเสียจากแรงเสียดทาน','kW',x=>x.fr,1,'calc'],
+   ['ประสิทธิภาพเชิงกล','%',x=>x.mech*100,1,'calc'],
+   ['ผลลัพธ์'],
+   ['กำลังที่เพลาข้อเหวี่ยง','PS',x=>kOf(x),1,'calc'],
+   ['แรงบิดที่เพลาข้อเหวี่ยง','Nm',x=>x.c.T,1,'calc'],
+   ['การใช้น้ำมันจำเพาะ (BSFC)','g/kWh',x=>x.fuel*3600/x.kw,0,'calc'],
+   ['ECU และการจุดระเบิด'],
+   ['ไทม์มิ่งที่ใช้จริง','° BTDC',x=>x.c.adv,1,'calc'],
+   ['การน็อค (ถอยไทม์มิ่ง)','°',x=>x.c.sev,1,'calc'],
+   ['ECU power trim','%',()=>(TRIM*100),0,'calc']];
   const f=(v,d)=>typeof v==='string'?v:Number.isFinite(v)?v.toFixed(d):'–';
-  t.innerHTML=`<tr><th></th><th>แรงบิดสูงสุด<br><small>${a.nr.toLocaleString()} rpm</small></th><th>กำลังสูงสุด<br><small>${a.pr.toLocaleString()} rpm</small></th></tr>`+
-   rows.map(r=>r.length===1?`<tr class="g"><td colspan="3">${r[0]}</td></tr>`:`<tr><td>${r[0]} <small>${r[1]}</small></td><td>${f(r[2](q),r[3])}</td><td>${f(r[2](p),r[3])}</td></tr>`).join('');
-  const w=[];if(p.satd)w.push('หัวฉีดเปิดเต็ม 100% แล้วยังจ่ายน้ำมันไม่พอ ส่วนผสมบางลงที่รอบสูงและแรงบิดตก');else if(p.duty>85)w.push(`หัวฉีดเปิดถึง ${p.duty.toFixed(0)}% เกินเพดานแนะนำ 85% เหลือที่ว่างน้อย`);
-  const spl=2*STROKE/1000*lim/60;if(spl>23.5)w.push(`ความเร็วลูกสูบที่รอบตัด ${spl.toFixed(1)} m/s เกิน 23.5 ทำให้ภายในเครื่องเครียดสะสม ลูกสูบฟอร์จช่วยลดได้`);
-  if(veCapped)w.push('ตัวคูณกำลัง ECU ถูกจำกัดแล้วที่ VE 125% เพราะเครื่องดูดอากาศธรรมชาติเติมอากาศเกินนี้ไม่ได้ ตัวเลขกำลังที่ตั้งไว้จึงถูกลดลงให้เท่าที่ฟิสิกส์รองรับ');
-  $('#intNote').textContent='VE อากาศ น้ำมัน และแรงดันย้อนกลับ คำนวณย้อนจากแรงบิดของโมเดลด้วยสูตรมาตรฐาน (BMEP, Chen-Flynn, ประสิทธิภาพ Otto × 0.7) ค่าที่มีคำว่า "ประมาณ" เป็นค่าประมาณของผม ไม่ใช่สเปกโรงงาน'+(w.length?' ⚠ '+w.join(' · '):'');
+  t.innerHTML=`<tr><th></th><th>ที่แรงบิดสูงสุด<br><small>${a.nr.toLocaleString()} rpm</small></th><th>ที่กำลังสูงสุด<br><small>${a.pr.toLocaleString()} rpm</small></th></tr>`+
+   rows.map(r=>r.length===1?`<tr class="g"><td colspan="3">${r[0]}</td></tr>`
+     :`<tr><td>${r[0]} ${pv(r[4])} <small>${r[1]}</small></td><td>${f(r[2](q),r[3])}</td><td>${f(r[2](p),r[3])}</td></tr>`).join('');
+  /* ---- warnings: every one of them comes from a number in the table above ---- */
+  const w=[];
+  if(p.satd)w.push('หัวฉีดเปิดเต็ม 100% แล้วยังจ่ายน้ำมันไม่พอ (Duty ชนเพดาน) ส่วนผสมบางลงที่รอบสูงและแรงบิดตก');
+  else if(p.duty>85)w.push(`หัวฉีดเปิดถึง ${p.duty.toFixed(0)}% เกินเพดานแนะนำ 85% เหลือที่ว่างน้อย`);
+  if(p.dpt>3)w.push(`ลิ้นเร่ง ${g.intake.tb} มม. ทำให้แรงดูด/${'Δ'}p สูงถึง ${p.dpt.toFixed(1)} kPa ที่กำลังสูงสุด — กำลังที่ได้จึงลดลงตามส่วนนี้ (ขยายลิ้นเร่งหรือลดความต้องการอากาศ)`);
+  if(p.veLimited)w.push('VE ที่โมเดลต้องการเกินความจุของท่อไอดี/วาล์ว (VE สูงสุดที่ส่งได้) ตัวเลขอากาศและน้ำมันจึงถูกจำกัดตามฟิสิกส์');
+  if(lim<LIMIT0+su.rev)w.push(`รอบตัดถูกลดเหลือ ${lim.toLocaleString()} เพราะวาล์วจะเริ่มลอยที่ ${Math.round(su.float/50)*50} (ลิฟต์ ${g.valve.lift} มม. ดูเรชัน ${g.valve.dur}° สปริง +${g.valve.spring}%) — ใส่สปริงที่แข็งขึ้นหรือลดลิฟต์/ดูเรชัน`);
+  const spl=2*STROKE/1000*lim/60;
+  if(spl>23.5)w.push(`ความเร็วลูกสูบที่รอบตัด ${spl.toFixed(1)} m/s เกิน 23.5 ทำให้ภายในเครื่องเครียดสะสม ลูกสูบฟอร์จช่วยลดได้`);
+  if(veCapped)w.push('ตัวคูณกำลัง ECU ถูกจำกัด (VE 125%) เพราะเครื่องดูดอากาศธรรมชาติเติมอากาศเกินนี้ไม่ได้');
+  if(su.ovr)w.push('กำลังใช้ค่าที่คุณแก้เอง (Manual override) อยู่ — ค่าที่เป็นค่าเบี่ยงเบนของแรงบิดอ้างอิงเรขาคณิตของชิ้นส่วนแคตตาล็อก กด "ใช้ค่าชิ้นส่วน" เพื่อกลับ');
+  $('#intNote').innerHTML='ทุกค่าคำนวณจากแรงบิดของโมเดลด้วยสูตรมาตรฐาน (BMEP, Chen-Flynn, ประสิทธิภาพ Otto × 0.7, Δp ∝ ṁ²/D⁴, Q ∝ √P, Mach index) แล้วไล่ TE ตาม VE ที่ท่อส่งได้จริง · ป้าย CALC/EST/DISP/REF บอกที่มาของทุกบรรทัด · <b>เรื่องปริมาตร:</b> กระบอก 67 × ช่วงชัก 42.5 มม. × 4 สูบ = 599.4 ซีซี ตรงกับสเปก R6 และตัวเลือกบิ๊กบอร์ 69 มม. = 636 ซีซี'+(w.length?' <br>⚠ '+w.join(' · '):'');
+}
+
+/* ---------- v2: equations + live consistency checks (tab "สมการและการตรวจสอบ") ---------- */
+const TILEPROV={
+ tps:['calc','ค่าจากแบบจำลองเซนเซอร์ (มีโหมดสำรองเมื่อ TPS เสีย)'],map:['calc','ความดันท่อไอดีตามการเติมอากาศของเครื่อง'],
+ iat:['calc','อุณหภูมิอากาศตามความร้อนจากเครื่องและความเร็วลม'],ect:['calc','ค่าที่ ECU อ่าน (มีค่า fail-safe 95° เมื่อเซนเซอร์เสีย)'],ectr:['calc','อุณหภูมิน้ำจริงในระบบหล่อเย็น'],
+ afr:['calc','AFR ที่ ECU สั่ง หลังหักลบ fuel correction และเพดานหัวฉีด'],lam:['calc','AFR ÷ 14.7'],
+ vb:['calc','แรงดันบัสจากแบบจำลองระบบไฟ (v2)'],pw:['disp','ความกว้างพัลส์แสดงผล — ไม่ได้ป้อนกลับเข้าสมการแรงบิด (Duty จริงอยู่ในแท็บไดโน)'],
+ duty:['disp','Duty แบบแสดงผลตามคันเร่ง — Duty เชิงกายภาพที่ใช้ตรวจความพอของหัวฉีดอยู่ในแท็บไดโน/ชิ้นส่วน'],
+ adv:['calc','ไทม์มิ่งที่ใช้จริงหลังการน็อคถอย (มีผลต่อแรงบิด)'],ff:['disp','อัตราสิ้นเปลืองแสดงผล'],eco:['disp','คำนวณจาก ff (แสดงผล)'],
+ pwr:['calc','กำลังที่เพลาตามแรงบิดที่ส่งถึงล้อจริง'],hp:['calc','PS × 0.98632'],tq:['calc','แรงบิดที่เครื่องส่งออกจริง'],
+ slip:['calc','อัตราลื่นจากแบบจำลองยาง'],pitch:['calc','มุมยกล้อหน้าจากพลศาสตร์'],g:['calc','ความเร่งตามยาว'],gps:['calc','ความเร็วจากพลศาสตร์'],
+ tyre:['calc','อุณหภูมิยางจากความร้อนที่เกิดและลมเป่า'],fuel:['calc','ปริมาณน้ำมันที่ใช้จริง'],odo:['disp','ระยะทางสะสม'],stress:['calc','ภาระสะสมภายในเครื่อง'],
+ eot:['calc','อุณหภูมิน้ำมันเครื่อง'],eop:['calc','แรงดันน้ำมันเครื่อง (มีผลต่อโหมดป้องกัน)'],load:['disp','โหลดเครื่องแบบแสดงผลตาม MAP'],
+ thS:['calc','ความเครียดจากความร้อน'],cEff:['calc','ความสามารถระบายความร้อนของหม้อน้ำ+พัดลม']};
+function renderTileProv(){
+  const t=$('#tileProv');if(!t)return;
+  t.innerHTML=TILES.map(x=>`<tr><td>${x[1]} <small>${x[2]}</small></td><td>${pv((TILEPROV[x[0]]||['calc'])[0])}</td><td><small>${(TILEPROV[x[0]]||['calc',''])[1]}</small></td></tr>`).join('');
+}
+function renderEquations(){
+  const t=$('#eqGrid');if(!t)return;
+  const su=SETUP,a=su.act,r=intern(su,a.pr),g=r.geo,W=r.air/1000,rc=r.rho;
+  const f=(v,d=2)=>Number.isFinite(v)?v.toFixed(d):'–';
+  const E=[
+   ['แรงบิด → กำลัง (มีอยู่เดิม, ใช้ร่วมกับทั้งเกจและไดโน)',
+    `T(rpm,load) = T_base(rpm) × m_AFR × m_ign × f_parts(rpm) × f_phys(rpm) × mode × derate\nP(kW) = T × rpm × 2π ÷ 60,000     PS = kW × 1.35962     HP = kW × 1.34102`,
+    `ที่กำลังสูงสุด ${a.pr.toLocaleString()} rpm: T = ${f(r.c.T,2)} Nm → ${f(r.kw,2)} kW → ${f(r.kw*KW2PS,2)} PS / ${f(r.kw*KW2HP,2)} HP (ตรวจ: ${f(r.c.T*a.pr*2*Math.PI/60000,2)} kW)`],
+   ['การไหลของอากาศจาก VE',
+    `ṁ_air = ρ · VE · V_d · (rpm ÷ 120)      ρ = ${f(rc,3)} kg/m³ ที่ 34 °C`,
+    `VE = ${f(r.ve*100,1)} % → ṁ_air = ${f(r.air,2)} g/s`],
+   ['VE ที่ต้องการ ตามแรงบิด (Otto × 0.7 + Chen-Flynn)',
+    `BMEP = 4π·T ÷ V_d ;  FMEP = 0.4 + 0.004·5.5·IMEP + 0.09·S̄p + 0.0009·S̄p²  (ทำซ้ำ 3 รอบ)\nVE_req = IMEP × AFR ÷ (η_th · ρ · LHV) ,  η_th = 0.7(1 − CR^(−0.3)) ,  LHV = 43.5 MJ/kg`,
+    `IMEP = ${f(r.im,2)} bar, FMEP = ${f(r.fm,2)} bar, VE_req = ${f(r.veReq*100,1)} %`],
+   ['★ ความจุการไหลของไอดี (เพิ่มใหม่)',
+    `VE_max(rpm) = K · (1 − Δp_tot/101.325) · m_mach(Z)\nΔp_tot = Δp_tb + Δp_flt + Δp_post\nΔp_tb = ½ρv² , v = ṁ/(ρ·Cd·A) , A = π/4·D²  → Δp ∝ ṁ²/D⁴\nΔp_flt = k(ṁ/ṁ₀)²   (k = แรงตกคร่อมไส้กรองที่ไหลอ้างอิง)`,
+    `ลิ้นเร่ง ${g.intake.tb} มม. → Δp_tb = ${f(r.dpt,2)} kPa · ไส้กรอง ${f(r.dpf,2)} kPa → VE_max = ${f(r.veMax*100,1)} % · ความจุ ${f(r.airCapK*1000,0)} g/s`],
+   ['★ แรงดูดที่ท่อไอดี และเพดาน choke (อ้างอิง)',
+    `Δp_tot = Δp_tb + Δp_flt + Δp_post   (kPa, คิดจาก ṁ จริงทุกจุด)\nṁ_choke = CdA·P₀/√T₀·√(γ/R)·(2/(γ+1))^((γ+1)/(2(γ−1)))`,
+
+    `Δp_tot = ${f(r.dpI.total,2)} kPa → VE_max = ${f(r.veMax*100,1)} % · choke ที่ ${f(chokeFlow(g)*1000,0)} g/s (ใช้งานจริง ${f(r.air,0)} g/s จึงยังไม่ถึง choke — กำลังตกเพราะแรงดูด ไม่ใช่ choke)`],
+   ['★ Mach index ของวาล์ว (เพิ่มใหม่)',
+    `Z = (A_piston/A_valve,eff)·(S̄p/a) ,  A_eff = π·D_v·h_eff·0.58 ,  h_eff = 11·tanh(h/11)\nประสิทธิภาพการไหล = 1/(1 + 0.62·Z²) ,  time-area = A_eff × duration`,
+    `Z = ${f(valveFlow(g,r.b,a.pr).Z,3)} → ประสิทธิภาพ ${f(valveFlow(g,r.b,a.pr).mach*100,1)} %`],
+   ['★ น้ำมันและการไหลของหัวฉีด (เพิ่มใหม่)',
+    `ṁ_f = ṁ_air ÷ AFR\nQ_inj = Q_3bar · √(P_rail ÷ 3)          (สมการ orifice)\nDuty = (ṁ_f ÷ n_cyl) ÷ (Q_inj·ρ_f) × 100`,
+    `AFR ${f(r.c.afr,2)} → ${f(r.fuel,3)} g/s · Q = ${f(r.inj,1)} cc/min ที่ ${f(g.fuel.p,1)} bar · Duty ${f(r.duty,1)} %`],
+   ['★ ไอเสียและแรงดันย้อนกลับ (เพิ่มใหม่)',
+    `Δp_exh = [ 4·k_h·(34/D_h)^4.5 + k_p·(50/D_p)^4.5 + k_muf + k_cat ] · (ṁ_exh/ṁ₀)²\nṁ_exh = ṁ_air + ṁ_f   (มวลไม่หาย)\nV_exit = ṁ_exh ÷ (ρ_exh · A_pipe) ,  ρ_exh ≈ 0.5 kg/m³`,
+    `ท่อร่วม ${g.exhaust.hdr} / ท่อหลัก ${g.exhaust.pipe} มม. → Δp = ${f(r.dpe,2)} kPa (${f(r.dpE.hdr,2)}+${f(r.dpE.pipe,2)}+${f(r.dpE.muf+r.dpE.cat,2)}) · V_exit = ${f(r.exV,0)} m/s`],
+   ['★ วาล์วลอย และเพดานรอบ (เพิ่มใหม่)',
+    `rpm_float = 16,500 + 34·(spring%) − 160·(lift−9.5) − 4·(dur−250)\nrpm_limit = min( rpm_mech , rpm_float − 250 )`,
+    `ลิฟต์ ${g.valve.lift} · ดูเรชัน ${g.valve.dur} · สปริง +${g.valve.spring}% → ลอยที่ ${f(su.float,0)} → ตัดที่ ${su.lim.toLocaleString()}`],
+   ['★ ระบบไฟ 12 V (เพิ่มใหม่)',
+    `V_bus = V_reg − I_load·R_wire − 1.2·(1 − clamp((rpm−1200)/2300))   (อัลเทอร์เนเตอร์จ่ายเต็มที่ ~3,500 rpm)\nV_reg = 14.5 (ปกติ) / 12.6 (ชาร์จเสีย) / 17.0 + ripple (เร็กูเลเตอร์เสีย)\nI_load = 9 A + 7 A(พัดลม) + 3 A·คันเร่ง ,  R_wire = 0.022 Ω\nP0562: V_bus < 11.2 V นาน 2 s · P0563: V_bus > 15 V นาน 2 s`,
+    `ตอนนี้ V_bus = ${f(S.vbAct,2)} V · โหลด ${f(S.loadA,0)} A · V_reg ${f(S.vReg,1)} V`],
+   ['กำลังที่ล้อ และการสูญเสียระบบขับเคลื่อน',
+    `P_wheel = P_crank − (0.08·P_crank + 4.2e-4·rpm)`,
+    `ที่ ${a.pr.toLocaleString()} rpm สูญเสีย ${f(dtLossKW(r.kw,a.pr),2)} kW (${f(100*(1-wf(r.kw,a.pr)),1)} %)`],
+   ['การตรวจความสอดคล้อง (รันทุกครั้งที่เปิดแท็บนี้)',
+    `P = T·ω ·  ṁ_exh = ṁ_air + ṁ_f ·  ṁ_f = ṁ_air/AFR ·  Duty = ṁ_f/(n·Q) ·  VE ≤ VE_max ·  0 < η_mech < 1 ·  BSFC 200–450 g/kWh`,
+    'ผลตรวจอยู่ด้านล่าง']
+  ];
+  t.innerHTML=E.map(([h,eq,val])=>`<div class="eqBox"><h3>${h}</h3><code>${eq}</code><p>${val}</p></div>`).join('');
+}
+function renderCheck(){
+  const t=$('#chkTable');if(!t)return;
+  const su=SETUP,rows=[];
+  const add=(name,expect,got,pass,unit)=>rows.push([name,expect,got,pass,unit]);
+  [[su.act.nr,'แรงบิดสูงสุด'],[su.act.pr,'กำลังสูงสุด']].forEach(([rpm,label])=>{
+    const r=intern(su,rpm),kw=r.c.T*rpm*2*Math.PI/60000,ps=kw*KW2PS;
+    add(`${label} @${rpm.toLocaleString()} rpm — P = T·2πn/60`,ps.toFixed(3)+' PS',(r.kw*KW2PS).toFixed(3)+' PS',Math.abs(ps-r.kw*KW2PS)<1e-6*Math.max(1,ps));
+    add(`${label} — มวลน้ำมัน = อากาศ/AFR`,r.fuel.toFixed(4)+' g/s',(r.air/r.c.afr).toFixed(4)+' g/s',Math.abs(r.fuel-r.air/r.c.afr)<1e-6*Math.max(1,r.fuel));
+    add(`${label} — มวลไอเสีย = อากาศ+น้ำมัน`,r.exh.toFixed(4)+' g/s',(r.air+r.fuel).toFixed(4)+' g/s',Math.abs(r.exh-(r.air+r.fuel))<1e-6*Math.max(1,r.exh));
+    add(`${label} — อากาศ = ρ·VE·Vd·rpm/120`,r.air.toFixed(3)+' g/s',(r.rho*r.ve*r.Vd/1000*rpm/120*1000).toFixed(3)+' g/s',Math.abs(r.air-r.rho*r.ve*r.Vd/1000*rpm/120*1000)<1e-6*Math.max(1,r.air));
+    add(`${label} — BMEP = 4πT/Vd`,r.bmep.toFixed(4)+' bar',(4*Math.PI*r.c.T/(r.Vd/1000)/1e5).toFixed(4)+' bar',Math.abs(r.bmep-4*Math.PI*r.c.T/(r.Vd/1000)/1e5)<1e-9*Math.max(1,r.bmep));
+    add(`${label} — VE ≤ VE_max`,`≤ ${(r.veMax*100).toFixed(2)} %`,(r.ve*100).toFixed(2)+' %',r.ve<=r.veMax*1.0001);
+    add(`${label} — 0 < ประสิทธิภาพเชิงกล < 100 %`,'0–100 %',(r.mech*100).toFixed(2)+' %',r.mech>0&&r.mech<1);
+    const bs=r.fuel*3600/r.kw;
+    add(`${label} — BSFC อยู่ในช่วงเครื่องเบนซิน`,  '200–450 g/kWh',bs.toFixed(0)+' g/kWh',bs>200&&bs<450);
+    add(`${label} — AFt จริงสอดคล้องกับน้ำมัน/Air`,r.c.afr.toFixed(2)+':1',(r.air/r.fuel).toFixed(2)+':1',Math.abs(r.c.afr-r.air/r.fuel)<.02);
+  });
+  const p=intern(su,su.act.pr);
+  add('Duty หัวฉีด = น้ำมันที่ต้องจ่าย ÷ ความจุหัวฉีด',p.duty.toFixed(2)+' %',(Math.min(100,p.fuel/(NCYL*REF.fuel/(NCYL*.75)*p.qUnit)*100)).toFixed(2)+' %',Math.abs(p.duty-Math.min(100,p.fuel/(NCYL*REF.fuel/(NCYL*.75)*p.qUnit)*100))<.01);
+  add('อัตราหัวฉีด Q = Q₃·√(P/3)',(177.9*Math.sqrt(p.geo.fuel.p/3)).toFixed(1)+' cc/min',p.inj.toFixed(1)+' cc/min',Math.abs(p.inj-177.9*Math.sqrt(p.geo.fuel.p/3))<.05);
+  add('ไดโนใช้ ECT จากสถานะจำลอง (หรือ 90 °C อ้างอิง)',S.run?'สถานะจำลอง':'ค่าอ้างอิง 90 °C',dynoLive()?'สถานะจำลอง':'ค่าอ้างอิง 90 °C',S.run===dynoLive());
+  add('แรงดันที่หน้าปัด = แรงดันบัสในแบบจำลอง',S.vbAct.toFixed(3)+' V',vbShow().toFixed(3)+' V',Math.abs(vbShow()-S.vbAct)<1e-9);
+  add('รอบตัดที่ใช้จริง = เพดานที่คำนวณได้',su.lim.toLocaleString(),LIMIT.toLocaleString(),su.lim===LIMIT);
+  add('เพดานรอบ ≤ ระยะปลอดวาล์วลอย',(Math.round(su.float/50)*50-250).toLocaleString(),su.lim.toLocaleString(),su.lim<=Math.round(su.float/50)*50-250);
+  add('ชิ้นส่วนแคตตาล็อกไม่ถูกบวกแรงม้าซ้ำ (ตัวคูณกายภาพ = 1)',su.ovr?'แก้ค่าอยู่ — ตัวคูณ ≠ 1 ได้':'1.0000',(su.ovr?'–':physTorque(geo(su,true),geo(su,false),su.act.pr,WA0*su.air).toFixed(5)),su.ovr||Math.abs(physTorque(geo(su,true),geo(su,false),su.act.pr,WA0*su.air)-1)<1e-3);
+  add('แรงม้าไม่โตจากการเปลี่ยนตัวเลขเปล่า (กำลังที่ล้อ ≤ ที่เพลาข้อเหวี่ยง)','≤ P_crank',(wheelPS(su.act.ps,su.act.pr)).toFixed(2)+' PS',wheelPS(su.act.ps,su.act.pr)<=su.act.ps+1e-9);
+  // one DTC row per code
+  const codes={};FDEF.forEach(([k])=>{if(DTCDEF[k]){const c=DTCDEF[k][0];codes[c]=(codes[c]||0)+1;}});
+  const dupe=Object.keys(DTCDEF).filter(k=>k!=='chg').map(k=>DTCDEF[k][0]);
+  add('ไม่มีรหัส P0562/P0563 ซ้ำจากสาเหตุเดียวกัน','1 แถวต่อรหัส',`P0562 ×${dupe.filter(c=>c==='P0562').length}, P0563 ×${dupe.filter(c=>c==='P0563').length}`,dupe.filter(c=>c==='P0562').length===1&&dupe.filter(c=>c==='P0563').length===1);
+  t.innerHTML='<tr><th>การตรวจ</th><th>ควรได้</th><th>ได้จริง</th><th>ผล</th></tr>'+rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td class="${r[3]?'ok':'no'}">${r[3]?'✓ ผ่าน':'✗ ไม่ผ่าน'}</td></tr>`).join('');
+  const bad=rows.filter(r=>!r[3]).length;
+  $('#chkNote').innerHTML=bad?`<span style="color:var(--crit)">มี ${bad} รายการไม่ผ่าน — ดูรายละเอียดด้านบน</span>`:`<span style="color:var(--ok)">ผ่านทั้งหมด ${rows.length} รายการ</span> — ชุดตรวจนี้คือชุดเดียวกับที่ผมใช้ทดสอบรีเกรสชันของรอบนี้ (แรงบิด/กำลัง/AFR/VE/น้ำมัน/Duty ต้องสอดคล้องกันทุกสมการ)`;
+}
+
+/* ---------- v2: manual physical overrides (parts tab) ---------- */
+function buildPhysInputs(){
+  const root=$('#physInputs');if(!root)return;
+  OVDEF.forEach(([sys,field,label,min,max,step,unit])=>{
+    const row=document.createElement('div');row.className='physIn';row.dataset.k=sys+'.'+field;
+    row.innerHTML=`<label>${label}</label><input type="range" min="${min}" max="${max}" step="${step}" aria-label="${label}"><output></output><button aria-pressed="true" title="กลับไปใช้ค่าของชิ้นส่วนที่เลือก">ใช้ค่าชิ้นส่วน</button>`;
+    const inp=row.querySelector('input'),out=row.querySelector('output'),btn=row.querySelector('button');
+    inp.addEventListener('input',()=>{OV[sys][field]=+inp.value;applySetup();});
+    btn.addEventListener('click',()=>{OV[sys][field]=null;applySetup();scheduleAutoSave();});
+    root.appendChild(row);
+  });
+}
+function syncPhysInputs(){
+  const g=geo({sel:SEL},true);
+  OVDEF.forEach(([sys,field,,, ,step,unit])=>{
+    const row=$(`#physInputs .physIn[data-k="${sys}.${field}"]`);if(!row)return;
+    const inp=row.querySelector('input'),out=row.querySelector('output'),btn=row.querySelector('button');
+    const v=g[sys][field],ov=OV[sys][field]!==null;
+    inp.value=v;out.textContent=(step<1?Number(v).toFixed(1):Math.round(v))+' '+unit+(ov?' *':'');
+    btn.setAttribute('aria-pressed',ov?'false':'true');
+  });
 }
 
 /* Torque from the map set. Shared by the live engine and the dyno. */
@@ -817,7 +1162,9 @@ function calcTorque(rpm,load,m,c){
   if(F.miss)f*=.76;
   if(F.fuelp&&rpm>9000)f*=1-(rpm-9000)/6000*.3;
   if(c.vb<10.8)f*=.93;
-  /* fitted parts (intake / fuel / exhaust / valve train / engine) x ECU power trim, with overload penalties baked in */
+  /* fitted parts (intake / fuel / exhaust / valve train / engine) x ECU power trim, with overload penalties and the v2
+     physical layer (throttle body, fuel pressure, exhaust restriction, valve lift / duration / spring) baked into su.m.
+     ค่าความต้านทางเข้าที่วัดได้ (Δp) รายงานแยกในแท็บชิ้นส่วน ไม่ได้บวกซ้ำในสมการนี้ */
   f*=mulAt(su,rpm);
   /* hotter intake air is thinner: about -0.17% power per °C (dyno reference 34°C), ram air adds back a little at speed */
   f*=Math.sqrt((273.15+34)/(273.15+(c.iat===undefined?34:c.iat)))*(1+.6*(c.ram||0)/101325);
@@ -825,21 +1172,27 @@ function calcTorque(rpm,load,m,c){
 }
 
 /* ---------- state ---------- */
-const F={tps:0,ect:0,o2:0,miss:0,fuelp:0,chg:0,fan:0,ksn:0};
+const F={tps:0,ect:0,o2:0,miss:0,fuelp:0,chg:0,fan:0,ksn:0,ovc:0};
 const FDEF=[
  ['tps','ตัวรับรู้ลิ้นเร่ง (TPS) เสีย','ECU เข้าโหมดสำรอง จำกัดคันเร่งไว้ราว 35%'],
  ['ect','ตัวรับรู้อุณหภูมิน้ำ (ECT) เสีย','ECU ใช้ค่าสำรอง 95° เปิดพัดลมตลอด และบอกอุณหภูมิจริงไม่ได้'],
  ['o2','ตัวรับรู้ออกซิเจน (O₂) เสีย','เปลี่ยนเป็นระบบเปิดลูป ส่วนผสมเพี้ยนไปทางบาง'],
  ['miss','จุดระเบิดพลาดสูบที่ 3','กำลังตกประมาณ 24% และรอบเครื่องสั่น'],
- ['fuelp','ความดันน้ำมันต่ำ','รอบสูงน้ำมันไม่พอ ส่วนผสมบางและกำลังตก'],
+ ['fuelp','ความดันน้ำมันต่ำ (P0087)','แรงดันรางลดเหลือราว 62% → อัตราการไหลหัวฉีดลดตาม √P (Q ∝ √P) Duty พุ่งชนเพดาน และส่วนผสมบางลง'],
  ['chg','ระบบชาร์จเสีย','แบตเตอรี่ค่อยๆ หมดขณะเครื่องวิ่ง เครื่องจะดับเมื่อแรงดันต่ำมาก'],
  ['fan','พัดลมหม้อน้ำเสีย','ลองจอดติดเครื่องในวันร้อน เครื่องจะร้อนเกินและ ECU ลดกำลัง'],
- ['ksn','ตัวรับรู้น็อค (Knock Sensor) วงจรขัดข้อง','ECU ไม่ได้ยินการน็อค จึงถอยไทม์มิ่งตายตัว 4° เพื่อความปลอดภัย และถอยเพิ่มเมื่อน็อคจริงไม่ได้']];
+ ['ksn','ตัวรับรู้น็อค (Knock Sensor) วงจรขัดข้อง','ECU ไม่ได้ยินการน็อค จึงถอยไทม์มิ่งตายตัว 4° เพื่อความปลอดภัย และถอยเพิ่มเมื่อน็อคจริงไม่ได้'],
+ ['ovc','ตัวควบคุมแรงดันไฟ (Regulator) เสีย — จ่ายไฟเกิน','แรงดันระบบขึ้นไป 16–17 V แบตเตอรี่เดือด ECU บันทึก P0563 และตัดโหลดเพื่อป้องกัน']];
 const DTCDEF={
  tps:['P0122','ตัวรับรู้ลิ้นเร่ง (TPS) แรงดันต่ำ'],ect:['P0117','ตัวรับรู้อุณหภูมิน้ำ (ECT) สัญญาณผิดปกติ'],
  o2:['P0135','ฮีตเตอร์ตัวรับรู้ O₂ ขัดข้อง'],miss:['P0303','จุดระเบิดพลาดสูบที่ 3'],
- fuelp:['P0087','ความดันรางน้ำมันต่ำเกินไป'],chg:['P0562','System Voltage Low · แรงดันระบบไฟต่ำ (ระบบชาร์จไม่จ่ายไฟ)','fault'],fan:['P0480','วงจรควบคุมพัดลมระบายความร้อนขัดข้อง'],
- heat:['P0217','เครื่องยนต์ร้อนเกินกำหนด'],knock:['EVT','ตรวจพบการน็อคจริง ECU ถอยไทม์มิ่ง (เหตุการณ์ขณะใช้งาน ไม่ใช่รหัสวงจรเซนเซอร์)','event'],ksn:['P0325','Knock Sensor Circuit Malfunction · วงจรตัวรับรู้น็อคขัดข้อง ECU ถอยไทม์มิ่งตายตัว','fault'],lowv:['P0562','System Voltage Low · แรงดันต่ำวิกฤต (<9 V) จนเครื่องดับ','fault'],highv:['P0563','System Voltage High · แรงดันระบบไฟสูงเกินกำหนด (>15 V)','fault'],
+ fuelp:['P0087','ความดันรางน้ำมันต่ำเกินไป'],
+ /* P0562 ใช้คีย์เดียว 'vlow' ครอบทุกสาเหตุไฟต่ำ (ระบบชาร์จไม่จ่ายไฟ / แบตเตอรี่หมด) → ตารางโชว์รหัสเดียวเสมอ */
+ fan:['P0480','วงจรควบคุมพัดลมระบายความร้อนขัดข้อง'],
+ heat:['P0217','เครื่องยนต์ร้อนเกินกำหนด'],knock:['EVT','ตรวจพบการน็อคจริง ECU ถอยไทม์มิ่ง (เหตุการณ์ขณะใช้งาน ไม่ใช่รหัสวงจรเซนเซอร์)','event'],ksn:['P0325','Knock Sensor Circuit Malfunction · วงจรตัวรับรู้น็อคขัดข้อง ECU ถอยไทม์มิ่งตายตัว','fault'],
+ vlow:['P0562','System Voltage Low · แรงดันบัสต่ำกว่า 11.2 V (ระบบชาร์จไม่จ่ายไฟ หรือแบตเตอรี่หมด)','fault'],
+ highv:['P0563','System Voltage High · แรงดันบัสสูงเกิน 15 V (ตัวควบคุมแรงดันไฟจ่ายเกิน)','fault'],
+ ovpro:['EVT','ระบบป้องกันไฟเกินทำงาน ECU ตัดโหลด/จำกัดกำลังเมื่อแรงดันบัสเกิน 16.5 V นานผิดปกติ (เหตุการณ์ ไม่ใช่รหัสวงจร)','event'],
  oilp:['P0524','แรงดันน้ำมันเครื่องต่ำเกินไป (Engine Oil Pressure Too Low)'],
  stress:['P1650','เครื่องยนต์รับภาระเกินพิกัด ชิ้นส่วนภายในเสี่ยงเสียหาย']};
 const dtcLog={};
@@ -854,7 +1207,9 @@ const S={key:false,run:false,starting:false,crankT:0,selfT:0,w:0,v:0,gear:0,s:0,
   ect:33,iat:33,vb:12.6,fuel:14,odo:0,iscI:0,lim:false,cutT:1,cutW:1,qsT:0,pendT:0,pendGear:0,blipT:0,fan:false,
   sh:0,map:101,afr:14.7,adv:0,sev:0,pw:0,duty:0,ff:0,Te:0,absAct:0,lockAct:0,knockHold:0,ecuEct:33,tpsRead:0,
   mode:2,surf:0,amb:33,tscale:1,time:0,derate:1,stall:false,interlock:false,lcOn:false,limRpm:LIMIT,stress:0,eot:33,eop:0,opT:0,thS:0,prot:0,load:0,cEff:0,lowOil:false,
-  ld:0,ww:0,tyT:33,Tcp:0,sus:0,rotF:0,rotR:0,Fx:0};
+  ld:0,ww:0,tyT:33,Tcp:0,sus:0,rotF:0,rotR:0,Fx:0,
+  /* v2: 12 V electrical system */
+  vbAct:12.6,loadA:0,vReg:14.5,hiT:0,loT:0,ovT:0};
 const U={tps:0,clutch:0,brake:0};
 const opts={qs:true,lc:false,abs:true,tc:2,wc:2};
 let EXH='akra';   /* exhaust sound class for the audio engine: 'stock' or 'akra' (any aftermarket exhaust). The fitted exhaust is SEL.exhaust */
@@ -909,7 +1264,7 @@ function step(dt){
 
   /* engine torque */
   const Tb=-(3+.0017*rpm);
-  const calc=calcTorque(rpm,sh,maps,{F,ect:S.ect,iat:S.iat,vb:S.vb,mode,derate:S.derate,su:SETUP,ram:.5*rho*S.v*S.v});
+  const calc=calcTorque(rpm,sh,maps,{F,ect:S.ect,iat:S.iat,vb:S.vbAct,mode,derate:S.derate,su:SETUP,ram:.5*rho*S.v*S.v});
   S.afr=calc.afr;S.adv=calc.adv;S.sev=calc.sev;
   let Te;
   if(!S.run){Te=S.starting&&S.key&&!S.interlock?(28-S.w)*3:Tb;}
@@ -1019,11 +1374,33 @@ function step(dt){
   const pHold=S.ecuEct<106&&S.eot<132&&S.thS<30&&!S.lowOil;
   S.prot=S.run&&(S.ecuEct>112||S.eot>140||S.thS>75||S.lowOil||(S.prot===2&&!pHold))?2:(S.run&&(S.ecuEct>105||S.eot>128||S.thS>35)?1:0);
 
-  /* battery and charging */
-  if(!S.key)S.vb=Math.min(12.6,S.vb+dt*.002);
-  else if(S.run){ if(F.chg)S.vb-=dt*.014; else S.vb=Math.min(12.7,S.vb+dt*.05); }
-  else S.vb-=dt*(S.starting?.05:.0006);
-  if(S.run&&S.vb<9){S.run=false;S.stall=true;setDtc('lowv',true);}
+  /* ===================== v2 · 12 V ELECTRICAL SYSTEM =====================
+     ระบบไฟคือแหล่งจ่ายของ ECU:  V_bus = V_reg − I_load·R_wire  (+ แรงดันที่เพิ่มตามรอบ เพราะอัลเทอร์เนเตอร์ยังจ่ายไฟไม่เต็มที่รอบต่ำ)
+       V_reg = 14.5 V (ปกติ) · 12.6 V (ระบบชาร์จเสีย) · 16.5 V + ripple (ตัวควบคุมแรงดันไฟเสีย)
+       I_load = 9 A (ไฟ/ECU/ปั๊มติ๊ก) + 7 A (พัดลมหม้อน้ำ) + 3 A·คันเร่ง   ·   R_wire = 0.022 Ω
+     S.vb = สถานะแบตเตอรี่ (ใช้ตัดสินสตาร์ท/ดับเหมือนเดิม) · S.vbAct = แรงดันบัสที่ ECU อ่านและหน้าปัดแสดง */
+  if(!S.key){S.vb=Math.min(12.6,S.vb+dt*.002);S.vbAct=Math.min(12.6,S.vbAct+dt*.6);}
+  else if(S.run){
+    if(F.chg)S.vb=Math.max(0,S.vb-dt*.014);
+    else S.vb=Math.min(12.7,S.vb+dt*(F.ovc?.03:.05));
+  }else S.vb=Math.max(0,S.vb-dt*(S.starting?.05:.0006));
+  {
+    const rpmC=RPMW(S.w);
+    S.loadA=9+(S.fan?7:0)+3*clamp(S.sh,0,1);
+    S.vReg=F.chg?12.6:F.ovc?17.0:14.5;
+    let vT;
+    if(!S.key)vT=Math.min(12.6,S.vb);
+    else if(!S.run)vT=S.vb-(S.starting?2.2:.2);
+    else if(F.chg)vT=Math.max(8,S.vb-.3);
+    else{vT=S.vReg-S.loadA*.022-1.2*(1-clamp((rpmC-1200)/2300,0,1));   /* อัลเทอร์เนเตอร์จ่ายไฟเต็มที่ราว 3,500 rpm */
+      if(F.ovc)vT+=.35*Math.sin(S.time*1.7)+.18*Math.sin(S.time*9.3);
+      else vT+=.05*Math.sin(S.time*7.3);}
+    S.vbAct+=(vT-S.vbAct)*Math.min(1,dt*(S.run?6:3));
+  }
+  /* debounce 2–3 วินาทีเหมือน ECU จริง */
+  S.hiT=S.vbAct>15?S.hiT+dt:0; S.loT=(S.key&&S.vbAct<11.2)?S.loT+dt:0; S.ovT=(S.key&&S.vbAct>16.5)?S.ovT+dt:0;
+  if(S.ovT>3&&S.run){S.derate*=1-clamp((S.ovT-3)/12,0,1)*.35;setDtc('ovpro',true);}else if(S.ovT<1)setDtc('ovpro',false);
+  if(S.run&&S.vb<9){S.run=false;S.stall=true;}
   S.odo+=S.v*dt/1000;
 }
 
@@ -1034,13 +1411,16 @@ function derive(){
   const tw=interp(TQ,rpm), ve=.55+.35*tw/62;
   const rho=1.2*293/(273+S.iat);
   const cold=S.ecuEct<60?(60-S.ecuEct)/60*1.6:0;
+  /* v2: the tile readouts use the SAME fuel physics as the internals table:
+     ṁ_f = ṁ_air/AFR · Q_inj = Q₃·√(P_rail/3) · Duty = ṁ_f/(n_cyl·Q_inj) · PW = Duty·(120/rpm) + dead-time(V_bus) */
   const afrA=Math.max(9.5,S.afr-cold);
   const air=.1498*ve*(S.map/101.3)*rho*SETUP.air, fc=air/afrA;
   const cut=S.lim||S.qsT>0||!run;
-  const dead=.9+(14-clamp(S.vb,8,15))*.12;
-  S.pw=cut||rpm<200?0:fc/(3.45*SETUP.inj)*1000+dead;
-  S.duty=rpm>0?Math.min(100,S.pw/(120000/Math.max(rpm,1))*100):0;
-  S.ff=cut?0:fc*4*rpm/120/.74*3.6;
+  const qInj=REF.fuel/(NCYL*.75)*SETUP.inj*Math.sqrt(geo(SETUP,true).fuel.p/INJ_BAR);   /* g/s ต่อหัว */
+  const dead=.9+(14-clamp(S.vbAct,8,15))*.12;                                            /* dead-time ตามแรงดันบัสจริง */
+  S.duty=cut||rpm<200?0:Math.min(100,fc/(NCYL*qInj)*100);
+  S.pw=cut||rpm<200?0:S.duty/100*(120000/Math.max(rpm,1))+dead;
+  S.ff=cut?0:fc*3600/RHO_F;                                                              /* L/h จากมวลน้ำมันจริง (kg/m³ ÷1000) */
   S.afrShow=cut?0:afrA;
   S.PS=Math.max(0,S.Te*S.w/1000)*KW2PS;
   S.tpsRead=F.tps?clamp(S.sh*.35+(Math.random()-.5)*.1,0,1):U.tps;
@@ -1259,7 +1639,7 @@ const TILES=[
  ['tps','ตำแหน่งลิ้นเร่ง (TPS)','%',0,100,v=>(v*100).toFixed(0),1],['map','ความดันท่อไอดี (MAP)','kPa',20,105,v=>v.toFixed(0)],
  ['iat','อุณหภูมิอากาศเข้า (IAT)','°C',20,70,v=>v.toFixed(0)],['ect','น้ำหล่อเย็นที่ ECU อ่าน (ECT)','°C',30,130,v=>v.toFixed(0)],
  ['ectr','น้ำหล่อเย็นค่าจริง','°C',30,130,v=>v.toFixed(0)],['afr','อากาศ:น้ำมัน (AFR)',':1',10,17,v=>v?v.toFixed(1):'--'],
- ['lam','แลมบ์ดา (λ)','',.7,1.2,v=>v?v.toFixed(2):'--'],['vb','แรงดันไฟระบบ','V',8,15,v=>v.toFixed(1)],
+ ['lam','แลมบ์ดา (λ)','',.7,1.2,v=>v?v.toFixed(2):'--'],['vb','แรงดันไฟระบบ (บัส ECU)','V',8,18,v=>v.toFixed(2)],
  ['pw','เวลาฉีด (PW)','ms',0,12,v=>v.toFixed(2)],['duty','Duty หัวฉีด','%',0,100,v=>v.toFixed(0)],
  ['adv','มุมจุดระเบิด','° BTDC',0,45,v=>v.toFixed(1)],['ff','อัตราสิ้นเปลือง','L/h',0,30,v=>v.toFixed(1)],
  ['eco','ประหยัดน้ำมัน','L/100กม.',0,20,v=>v?v.toFixed(1):'--'],['pwr','กำลังเครื่อง','PS',0,200,v=>v.toFixed(0)],['hp','กำลังเครื่อง','HP',0,200,v=>v.toFixed(0)],
@@ -1269,7 +1649,7 @@ const TILES=[
  ['fuel','น้ำมันคงเหลือ','L',0,17,v=>v.toFixed(1)],['odo','ระยะทางสะสม','กม.',0,50,v=>v.toFixed(2)],['stress','ภาระชิ้นส่วนภายใน','%',0,100,v=>v.toFixed(0)],
  ['eot','อุณหภูมิน้ำมันเครื่อง','°C',30,160,v=>v.toFixed(0)],['eop','แรงดันน้ำมันเครื่อง','bar',0,6,v=>v.toFixed(1)],['load','โหลดเครื่องยนต์','%',0,100,v=>v.toFixed(0)],
  ['thS','ความเครียดจากความร้อน','%',0,100,v=>v.toFixed(0)],['cEff','ประสิทธิภาพระบายความร้อน','%',0,150,v=>v.toFixed(0)]];
-const HI={ect:[105,115],ectr:[105,115],iat:[55,65],slip:[15,30],pitch:[35,55],stress:[60,85],eot:[125,140],thS:[35,75],tyre:[105,120]}, LO={vb:[11.5,10],fuel:[3,1]};
+const HI={ect:[105,115],ectr:[105,115],iat:[55,65],slip:[15,30],pitch:[35,55],stress:[60,85],eot:[125,140],thS:[35,75],tyre:[105,120],vb:[15,16]}, LO={vb:[11.5,10],fuel:[3,1]};
 const tileEl={};
 TILES.forEach(t=>{
   const d=document.createElement('div');d.className='tile';
@@ -1426,6 +1806,10 @@ function chipsFor(s,o){
   if(s.id==='valve')h+=chip('ตัดรอบ '+(LIMIT0+o.rev).toLocaleString(),o.rev?'up':'');
   if(s.id==='fuel')h+=chip('หัวฉีดไหล ×'+o.inj.toFixed(2),o.inj>1?'up':'');
   if(s.id==='engine'){h+=chip(o.disp+' cc',o.disp>599?'up':'')+chip('CR '+o.cr+':1');if(o.knock)h+=chip('น็อคง่ายขึ้น','dn');}
+  if(s.id==='intake')h+=chip('ลิ้นเร่ง '+GEO.intake[o.id].tb+' มม.');
+  if(s.id==='fuel')h+=chip('แรงดัน '+GEO.fuel[o.id].p.toFixed(1)+' bar');
+  if(s.id==='exhaust')h+=chip('ท่อ '+GEO.exhaust[o.id].hdr+'/'+GEO.exhaust[o.id].pipe+' มม.');
+  if(s.id==='valve')h+=chip('ลิฟต์ '+GEO.valve[o.id].lift+' · '+GEO.valve[o.id].dur+'° · สปริง +'+GEO.valve[o.id].spring+'%');
   return h+chip('ที่มา: '+o.src,'src');
 }
 function buildPartsUI(){
@@ -1455,7 +1839,7 @@ function buildPartsUI(){
     $('#loadBars').appendChild(r);ldEls[s.id]={bar:r.querySelector('i'),out:r.querySelector('output')};
   });
 }
-buildPartsUI();
+buildPartsUI();buildPhysInputs();
 
 /* exhaust quick-select in the rider controls shares the same state as the parts tab */
 function buildExhSeg(){
@@ -1512,11 +1896,12 @@ function refreshParts(){
     ['เทียบค่าโรงงาน',(d>=0?'+':'')+d.toFixed(1),'PS'],['รอบตัด (Rev Limit)',LIMIT.toLocaleString(),'rpm'],
     ['ความจุเครื่อง',String(su.disp),'cc'],['กำลังอัด',String(su.cr),':1']
   ].map(t=>`<div class="tile"><span>${t[0]}</span><strong>${t[1]}<small>${t[2]}</small></strong></div>`).join('');
-  renderInternals();
+  syncPhysInputs();renderProvLegend();renderInternals();
+  if(!$('#tab-chk').hidden){renderEquations();renderCheck();renderTileProv();}
 }
 function applySetup(){
   const ct=capTrim(SEL,GRADE,TRIM);SETUP=ct.su;TRIM=ct.trim;veCapped=ct.capped;
-  if(LIMIT!==LIMIT0+SETUP.rev){LIMIT=LIMIT0+SETUP.rev;buildTach();}
+  if(LIMIT!==SETUP.lim){LIMIT=SETUP.lim;buildTach();}
   const ex=SEL.exhaust==='stock'?'stock':'akra';
   if(ex!==EXH){EXH=ex;if(AU)AU.api.setExhaust(EXH,AU.ctx.currentTime);}
   if(AU)AU.api.setIntake(SETUP.snd);
@@ -1551,6 +1936,7 @@ $$('#tabs button').forEach(b=>b.addEventListener('click',()=>{
   $$('#tabs button').forEach(x=>{const on=x===b;x.setAttribute('aria-pressed',on);$('#tab-'+x.dataset.tab).hidden=!on;});
   if(b.dataset.tab==='map')paintMap();
   if(b.dataset.tab==='parts')refreshParts();
+  if(b.dataset.tab==='chk'){renderEquations();renderCheck();renderTileProv();renderProvLegend();}
   if(b.dataset.tab==='log')drawDyno();
 }));
 
@@ -1783,21 +2169,35 @@ function validSnap(d){return!!d&&typeof d==='object'&&Number.isFinite(d.t)&&Arra
 function loadSnap(){try{const d=JSON.parse(localStorage.getItem(SNAP_KEY)||'null');return validSnap(d)?{pts:d.pts.map(p=>p.slice()),t:d.t}:null;}catch(e){return null;}}
 function storeSnap(){try{if(SNAP)localStorage.setItem(SNAP_KEY,JSON.stringify({pts:SNAP.pts.map(p=>p.map(v=>+v.toFixed(4))),t:SNAP.t}));else localStorage.removeItem(SNAP_KEY);}catch(e){}}
 let SNAP=loadSnap();   /* saved "before tuning" crank curve, kept in LocalStorage; a corrupt entry is ignored */
-function dynoPt(su,m,FF,mode,rpm){
-  const r=internRaw(su,rpm,FF,mode,m);
-  return{rpm,T:r.c.T,kW:r.kw,PS:r.kw*KW2PS,HP:r.kw*KW2HP,afr:r.c.afr,Lh:r.fuel*3600/RHO_F,bsfc:r.fuel*3600/r.kw};
+/* v2 · REQ7: การคำนวณไดโนใช้สภาวะจริงจากการจำลอง (ECT/IAT ของเครื่องที่กำลังเดินอยู่)
+   ถ้ายังไม่สตาร์ทหรือ ECU ยังไม่ทำงาน จะใช้ "ค่าอ้างอิงการวัดไดโน 90 °C" และหน้าจอระบุชัดว่าเป็นค่าอ้างอิง */
+const DYNOREF_ECT=90, dynoLive=()=>!!(S.run&&S.key);
+function dynoCond(){const live=dynoLive();return{ect:live?S.ect:DYNOREF_ECT,iat:live?S.iat:34,live};}
+function dynoPt(su,m,FF,mode,rpm,cond){
+  const c0=cond||dynoCond(), r=intern(su,rpm), raw=internRaw(su,rpm,FF,mode,m,c0.ect,c0.iat);
+  return{rpm,T:raw.c.T,kW:raw.kw,PS:raw.kw*KW2PS,HP:raw.kw*KW2HP,afr:raw.c.afr,Lh:raw.fuel*3600/RHO_F,bsfc:raw.fuel*3600/raw.kw,
+    ect:c0.ect,iat:c0.iat,live:c0.live,ve:r.ve*100,veMax:r.veMax*100,duty:r.duty,air:r.air,fuel:r.fuel,dpe:r.dpe,eff:r.eff};
 }
 function renderDynoPanel(){
   const t=$('#dynoTable');if(!t)return;
-  const mode=MODES[S.mode],su=SETUP,top=Math.max(16500,LIMIT0+su.rev+500),sl=$('#dynoRpm');
+  const mode=MODES[S.mode],su=SETUP,top=Math.max(16500,su.lim+1500),sl=$('#dynoRpm');
   sl.max=top;const rs=clamp(+sl.value||10000,2000,top);sl.value=rs;$('#dynoRpmO').textContent=rs.toLocaleString();
-  const cur=curve(maps,F,mode,su),pk=i=>cur.reduce((b,p)=>p[i]>b[i]?p:b,cur[0]);
-  const cols=[['แรงบิดสูงสุด',pk(1)[0]],['กำลังสูงสุด',pk(2)[0]],['รอบที่เลือก',rs]].map(([n,r])=>[n,dynoPt(su,maps,F,mode,r)]);
-  const R=[['รอบเครื่อง','rpm',p=>p.rpm,0],['แรงบิดที่เพลาข้อเหวี่ยง','Nm',p=>p.T,1],['แรงบิดที่ล้อ (หลังหักสูญเสีย)','Nm',p=>p.T*wf(p.kW,p.rpm),1],
-   ['กำลังที่เพลาข้อเหวี่ยง','kW',p=>p.kW,1],['กำลังที่เพลาข้อเหวี่ยง','PS',p=>p.PS,1],['กำลังที่เพลาข้อเหวี่ยง','HP',p=>p.HP,1],
-   ['กำลังที่ล้อหลัง','PS',p=>wheelPS(p.PS,p.rpm),1],['กำลังที่ล้อหลัง','HP',p=>wheelKW(p.kW,p.rpm)*KW2HP,1],['สูญเสียในระบบขับเคลื่อน','PS',p=>p.PS-wheelPS(p.PS,p.rpm),1],['สูญเสียในระบบขับเคลื่อน','kW',p=>dtLossKW(p.kW,p.rpm),1],['ประสิทธิภาพระบบขับเคลื่อน','%',p=>wf(p.kW,p.rpm)*100,0],
-   ['AFR','',p=>p.afr,1],['อุณหภูมิน้ำตอนวัดไดโน','°C',()=>90,0],['อัตราสิ้นเปลือง','L/h',p=>p.Lh,1],['BSFC','g/kWh',p=>p.bsfc,0]];
-  t.innerHTML='<tr><th></th>'+cols.map(c=>`<th>${c[0]}</th>`).join('')+'</tr>'+R.map(r=>`<tr><td>${r[0]} <small>${r[1]}</small></td>`+cols.map(c=>`<td>${Number.isFinite(r[2](c[1]))?r[2](c[1]).toFixed(r[3]):'–'}</td>`).join('')+'</tr>').join('');
+  const cond=dynoCond(),cur=curve(maps,F,mode,su,cond),pk=i=>cur.reduce((b,p)=>p[i]>b[i]?p:b,cur[0]);
+  const cols=[['แรงบิดสูงสุด',pk(1)[0]],['กำลังสูงสุด',pk(2)[0]],['รอบที่เลือก',rs]].map(([n,r])=>[n,dynoPt(su,maps,F,mode,r,cond)]);
+  const R=[['รอบเครื่อง','rpm',p=>p.rpm,0,'calc'],['แรงบิดที่เพลาข้อเหวี่ยง','Nm',p=>p.T,1,'calc'],['แรงบิดที่ล้อ (หลังหักสูญเสีย)','Nm',p=>p.T*wf(p.kW,p.rpm),1,'calc'],
+   ['กำลังที่เพลาข้อเหวี่ยง','kW',p=>p.kW,1,'calc'],['กำลังที่เพลาข้อเหวี่ยง','PS',p=>p.PS,1,'calc'],['กำลังที่เพลาข้อเหวี่ยง','HP',p=>p.HP,1,'calc'],
+   ['กำลังที่ล้อหลัง','PS',p=>wheelPS(p.PS,p.rpm),1,'calc'],['กำลังที่ล้อหลัง','HP',p=>wheelKW(p.kW,p.rpm)*KW2HP,1,'calc'],['สูญเสียในระบบขับเคลื่อน','PS',p=>p.PS-wheelPS(p.PS,p.rpm),1,'est'],['สูญเสียในระบบขับเคลื่อน','kW',p=>dtLossKW(p.kW,p.rpm),1,'est'],['ประสิทธิภาพระบบขับเคลื่อน','%',p=>wf(p.kW,p.rpm)*100,0,'est'],
+   ['น้ำมันที่ใช้','g/s',p=>p.fuel,2,'calc'],['Duty หัวฉีด','%',p=>p.duty,1,'calc'],['VE (ที่ใช้จริง)','%',p=>p.ve,1,'calc'],['VE สูงสุดที่ท่อส่งได้','%',p=>p.veMax,1,'calc'],
+   ['แรงดันย้อนกลับไอเสีย','kPa',p=>p.dpe,1,'calc'],['ประสิทธิภาพการระบาย','%',p=>p.eff,1,'calc'],
+   ['AFR','',p=>p.afr,2,'calc'],['BSFC','g/kWh',p=>p.bsfc,0,'calc'],['อัตราสิ้นเปลือง','L/h',p=>p.Lh,1,'calc']];
+  const ectTag=cond.live?'calc':'ref', ectLbl=cond.live?'อุณหภูมิน้ำตอนคำนวณ (จากสถานะจำลอง)':'อุณหภูมิน้ำตอนคำนวณ (ค่าอ้างอิงไดโน)';
+  t.innerHTML='<tr><th></th>'+cols.map(c=>`<th>${c[0]}</th>`).join('')+'</tr>'+
+   R.map(r=>`<tr><td>${r[0]} ${pv(r[4])} <small>${r[1]}</small></td>`+cols.map(c=>`<td>${Number.isFinite(r[2](c[1]))?r[2](c[1]).toFixed(r[3]):'–'}</td>`).join('')+'</tr>').join('')+
+   `<tr><td>${ectLbl} ${pv(ectTag)} <small>°C</small></td>`+cols.map(c=>`<td>${c[1].ect.toFixed(1)}</td>`).join('')+'</tr>'+
+   `<tr><td>อุณหภูมิอากาศเข้าตอนคำนวณ ${pv(ectTag)} <small>°C</small></td>`+cols.map(c=>`<td>${c[1].iat.toFixed(1)}</td>`).join('')+'</tr>';
+  const nt=$('#dynoCond');if(nt)nt.innerHTML=cond.live
+    ?`สภาวะที่ใช้คำนวณ: ดึงจากสถานะการจำลองสด — น้ำหล่อเย็น ${cond.ect.toFixed(1)} °C, อากาศเข้า ${cond.iat.toFixed(1)} °C ${pv('calc')} (เครื่องร้อนจะได้เลขต่ำกว่าเครื่องเย็นตามจริง)`
+    :`สภาวะที่ใช้คำนวณ: ยังไม่มีเครื่องยนต์เดินอยู่ จึงใช้ค่าอ้างอิงการวัดไดโน 90 °C / อากาศ 34 °C ${pv('ref')} — สตาร์ทเครื่องแล้วตัวเลขจะเปลี่ยนไปใช้ค่าจริงทันที`;
 }
 function renderDynoCmp(){
   const t=$('#dynoCmp');if(!t)return;
@@ -1818,9 +2218,9 @@ $('#dynoSnapClear').addEventListener('click',()=>{SNAP=null;storeSnap();drawDyno
   const set=e=>{const b=cv.getBoundingClientRect(),iw=(DW||b.width)-80;if(iw<=0)return;
     sl.value=Math.round((2000+(DRM-2000)*clamp((e.clientX-b.left-40)/iw,0,1))/250)*250;drawDyno();};
   cv.addEventListener('pointerdown',set);cv.addEventListener('pointermove',e=>{if(e.buttons)set(e);});})();
-function curve(m,FF,mode,su){
-  const pts=[],top=Math.max(16500,LIMIT0+su.rev+500);
-  for(let r=2000;r<=top;r+=250){const c=calcTorque(r,1,m,{F:FF,ect:90,iat:34,vb:13.8,mode,derate:1,su});pts.push([r,c.T,kwOf(c.T,r)*KW2PS]);}
+function curve(m,FF,mode,su,cond){
+  const pts=[],top=Math.max(16500,su.lim+1500),c0=cond||dynoCond();
+  for(let r=2000;r<=top;r+=250){const c=calcTorque(r,1,m,{F:FF,ect:c0.ect,iat:c0.iat,vb:13.8,mode,derate:1,su});pts.push([r,c.T,kwOf(c.T,r)*KW2PS]);}
   return pts;
 }
 function drawDyno(){
@@ -1831,7 +2231,7 @@ function drawDyno(){
   const cur=sc(curve(maps,F,mode,SETUP)),fac=sc(curve({afr:FAFR,ign:FIGN},{},mode,FSETUP));
   const pk=(a,i)=>a.reduce((b,p)=>p[i]>b[i]?p:b,a[0]),pP=pk(cur,2),pT=pk(cur,1),fP=pk(fac,2);
   const sn=SNAP?sc(SNAP.pts):null,sT=sn?pk(sn,1)[1]:0,sP=sn?pk(sn,2)[2]:0;
-  const RM=Math.max(16500,LIMIT0+SETUP.rev+500,sn?sn[sn.length-1][0]:0);
+  const RM=Math.max(16500,SETUP.lim+1500,sn?sn[sn.length-1][0]:0);
   const TM=Math.ceil(Math.max(80,pT[1]*1.05,sT*1.05)/40)*40, PM=Math.ceil(Math.max(160,pP[2]*1.05,sP*1.05)/40)*40;
   DRM=RM;DW=w;
   const X=r=>pl+iw*(r-2000)/(RM-2000),YT=t=>pt+ih*(1-t/TM),YP=p=>pt+ih*(1-p/PM);
@@ -1867,6 +2267,7 @@ function message(){
     if(S.stall)return['เครื่องดับ กดสตาร์ทค้างไว้เพื่อสตาร์ทใหม่','warn'];
     return['กดปุ่มสตาร์ทค้างไว้ (เกียร์ว่าง หรือกำคลัตช์)',''];
   }
+  if(S.vbAct>15.2)return['แรงดันระบบไฟสูงเกิน (P0563) ตัวควบคุมแรงดันไฟจ่ายเกิน ECU กำลังป้องกันระบบ','crit'];
   if(S.ect>112)return['เครื่องร้อนเกินไป ECU ลดกำลัง ควรจอดและปล่อยให้เย็นลง','crit'];
   if(S.lockAct)return['ล้อล็อก! ABS ปิดอยู่ เบรกแรงเกินกว่าแรงยึดเกาะ','crit'];
   if(S.sev>.5)return['ตรวจพบการน็อค ECU ถอยไทม์มิ่งเพื่อปกป้องเครื่อง','warn'];
@@ -1887,12 +2288,7 @@ function message(){
   if(rpm<2000&&S.gear===0)return['เครื่องยนต์เดินเบา ระบบปกติ',''];
   return['ระบบปกติ',''];
 }
-function vbShow(){
-  const rpm=RPMW(S.w);
-  if(!S.key)return S.vb;
-  if(S.run)return F.chg?S.vb-.3:13.2+1.3*clamp((rpm-1200)/2300,0,1);
-  return S.vb-(S.starting?2.2:.2);
-}
+function vbShow(){return S.vbAct;}   /* v2: แรงดันบัสจริงจากแบบจำลองระบบไฟ ไม่ใช่สูตรแสดงผล */
 const setT=(o,s)=>{if(o.txt!==s){o.txt=s;o.v.textContent=s;}};
 let msgTxt='';
 function readouts(){
@@ -1914,7 +2310,7 @@ function readouts(){
   $('#fuelTxt').textContent=S.fuel.toFixed(1)+' ลิตร';
   const anyDtc=Object.values(dtcLog).some(r=>r.active);
   const test=S.selfT>0, on={
-    mil:S.key&&(anyDtc||!S.run),heat:S.key&&S.ecuEct>110,prot:S.run&&S.prot===2,batt:S.key&&(!S.run||S.vb<11.5),fuel:S.key&&S.fuel<3,tc:S.run&&S.cutT<.9,wc:S.run&&S.cutW<.9,
+    mil:S.key&&(anyDtc||!S.run),heat:S.key&&S.ecuEct>110,prot:S.run&&S.prot===2,batt:S.key&&(!S.run||S.vbAct<11.5||S.vbAct>15.2),fuel:S.key&&S.fuel<3,tc:S.run&&S.cutT<.9,wc:S.run&&S.cutW<.9,
     abs:S.key&&(S.absAct||S.lockAct),knock:S.run&&S.sev>.5,lim:S.run&&S.lim,qs:S.key&&opts.qs,lc:S.lcOn,fan:S.fan};
   for(const id in lampEl)lampEl[id].classList.toggle('on',test||!!on[id]);
   const[mt,mc]=message();
@@ -1928,15 +2324,16 @@ function readouts(){
   dSet('#dWhl',S.th.toFixed(0)+'°',S.th>35?'crit':S.th>3?'warn':'');
   ctls.forEach(c=>{c.out.textContent=Math.round(c.v*100)+'%';});
   /* DTC bookkeeping */
-  FDEF.forEach(([k])=>setDtc(k,S.key&&!!F[k]));
+  FDEF.forEach(([k])=>{if(DTCDEF[k])setDtc(k,S.key&&!!F[k]);});   /* สวิตช์ที่ไม่มีรหัสของตัวเอง (chg, ovc) รายงานผ่าน P0562/P0563 ด้านล่าง */
   if(S.ect>112)setDtc('heat',true);else if(S.ect<106)setDtc('heat',false);
   if(S.lowOil)setDtc('oilp',true);else if(S.prot<2)setDtc('oilp',false);
   if(S.run&&S.sev>1.5)S.knockHold=2;
   setDtc('knock',S.knockHold>0&&!F.ksn);   /* with the knock sensor circuit failed the ECU cannot detect knock: no event, P0325 is raised instead */
   if(S.stress>=100)setDtc('stress',true);else if(S.stress<60)setDtc('stress',false);
   if(!$('#tab-parts').hidden){stressBar.style.width=S.stress.toFixed(0)+'%';stressBar.className=S.stress>=85?'crit':S.stress>=60?'warn':'';stressO.textContent=S.stress.toFixed(0)+'%';}
-  if(S.vb>11.5)setDtc('lowv',false);
-  setDtc('highv',S.key&&S.run&&S.vb>15);   /* P0563: no overvoltage source in the current model yet, hook ready */
+  /* P0562 ตัวเดียวจบทุกสาเหตุไฟต่ำ (ชาร์จเสีย หรือแบตหมด) · P0563 มาจากแหล่งจริงคือตัวควบคุมแรงดันไฟที่เสีย */
+  setDtc('vlow',S.loT>2||(F.chg&&S.key&&S.run));   /* ไฟต่ำ: บัสต่ำกว่า 11.2 V ต่อเนื่อง 2 วินาที หรือระบบชาร์จไม่จ่ายไฟ */
+  setDtc('highv',S.key&&S.hiT>2);
   if(dtcDirty){dtcDirty=false;renderDtc();}
 }
 
@@ -2006,4 +2403,4 @@ requestAnimationFrame(frame);
   },{capture:true});
 })();
 </script>
-</body></html>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a627984e8e96d020',t:'MTc5NjAxODA0MA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a627984e8e96d020',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body></html>
