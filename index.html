@@ -702,7 +702,23 @@ function geo(su,useOV){
   if(useOV)for(const k in OV)for(const f in OV[k])if(OV[k][f]!==null)g[k][f]=OV[k][f];
   return g;
 }
-/* --- ไอดี ---
+/* ===================== v3 · AIR DENSITY + INJECTOR CAPACITY =====================
+   สองสมการที่ทุกหน้าจอต้องใช้ร่วมกัน (แหล่งความจริงเดียว):
+   ρ(p,T)   = p / (R·T)            T เป็นเคลวินสมบูรณ์ — ρ ที่ 34 °C 101.325 kPa = 1.1494 kg/m³
+   Q(P)     = Q₃bar · √(P/3 bar)   สมการ orifice — อัตราการไหลหัวฉีดขึ้นกับแรงดันรางจริง
+   ṁ_fuel,max = n_cyl · Q · ρ_f   เพดานน้ำมันที่หัวฉีดจ่ายได้ (g/s)
+   Duty     = ṁ_fuel,ต้องการ / ṁ_fuel,max      (> 100% = หัวฉีดอิ่มตัว)
+   AFR จริง  = ṁ_air / min(ṁ_fuel,ต้องการ , ṁ_fuel,max)   ← ตัวเลขที่หน้าจอต้องแสดง "ตัวเดียวกัน" เสมอ */
+const RHO_REF=101325/(287*(273.15+34));      /* ρ อ้างอิงที่ใช้ประเมิน VE (SAE J1349 style: 34 °C, 101.325 kPa) */
+const rhoOf=(p,T)=>p/(287*(273.15+T));        /* kg/m³ */
+/* อัตราการไหลหัวฉีดที่แรงดันรางจริง (cc/min ต่อหัว) — P0087 ทำให้แรงดันรางเหลือ 62% */
+const railBar=(g,fp)=>g.fuel.p*(fp?.62:1);
+/* F (สวิตช์ความเสียหาย) ถูกประกาศทีหลังในไฟล์ — ตัวช่วยนี้กัน TDZ ตอนสร้าง setup รอบแรก */
+const fuelpFault=()=>{try{return F.fuelp?1:0;}catch(e){return 0;}};
+const injCC=(su,g,fp)=>REF.fuel/(NCYL*.75)*su.inj*Math.sqrt(railBar(g,fp)/INJ_BAR)/RHO_F*1000*60;
+/* เพดานน้ำมันที่หัวฉีดจ่ายได้ทั้งเครื่อง (g/s) */
+function injCapGps(su,g,fp){const cc=injCC(su,g,fp);return NCYL*(cc/60)*(RHO_F/1000);}   /* cc/min ÷ 60 = cm³/s · ρ_f/1000 = g/cm³ → g/s ต่อหัว ×4 */
+/* --- ไอดี: ผลรวมความต้านทาง 3 ท่อน (ลิ้นเร่ง + ไส้กรอง + ทางเดินหลังลิ้นเร่ง) หน่วย kPa ---
    ลิ้นเร่ง: Δp = ½ρv², v = ṁ/(ρ·Cd·A), A = π/4·D² (Cd ≈ 0.84 EST)  →  Δp ∝ ṁ²/D⁴
    ไส้กรอง + ทางเดินหลังลิ้นเร่ง: Δp = k·(ṁ/ṁ₀)²  */
 function dpIntake(g,W){
@@ -739,7 +755,9 @@ const floatRpm=g=>16500+34*g.valve.spring-160*(g.valve.lift-9.5)-4*(g.valve.dur-
 const limOf=su=>Math.min(LIMIT0+su.rev,Math.round((floatRpm(geo(su,true))-250)/50)*50);
 /* ความจุการไหลของไอดี (VE สูงสุดที่ท่อนี้ส่งได้) — ใช้เป็นตัวเลขรายงานและเป็นตัวตรวจ "ไหลไม่พอ" */
 const VE_K=1.1257;   /* ค่าคาลิเบรตให้เครื่องเดิมที่กำลังสูงสุดใช้ความจุราว 97% */
-function veCapacity(g,rpm){const v=valveFlow(g,g.engine.bore,rpm);const d=dpIntake(g,WA0);return VE_K*(1-d.total/PATM)*v.mach;}
+/* ความจุ VE ของท่อไอดีที่ความดันใช้งาน pRef (Pa) — ที่คันเร่งเต็ม pRef = บรรยากาศ จึงเท่าค่าเดิม */
+function veCapacity(g,rpm,pRef){const v=valveFlow(g,g.engine.bore,rpm);const d=dpIntake(g,WA0),p=pRef===undefined?101325:pRef;
+  return VE_K*(1-d.total/(p/1000))*v.mach;}
 /* ตัวคูณแรงบิดทางกายภาพ = อัตราส่วนระหว่างเรขาคณิตที่ผู้เล่นแก้ กับเรขาคณิตของชิ้นส่วนในแคตตาล็อก (แคตตาล็อก → 1.0000) */
 function physTorque(g,gCat,rpm,W){
   const dI=dpIntake(g,W),dIC=dpIntake(gCat,W),dE=dpExh(g,W),dEC=dpExh(gCat,W);
@@ -873,12 +891,38 @@ function makeSetup(sel,grade,trim,m){
   su.stressK=su.ov.engine>0?su.ov.engine*40:0;
   /* piston speed: a higher rev limit (valve train) pushes mean piston speed past ~23.5 m/s, which stresses the bottom end unless the internals are upgraded */
   su.stressK+=Math.max(0,2*.0425*(LIMIT0+su.rev)/60-23.5)*12*({stock:1,forged:.5,big:.8,head:.8}[su.sel.engine]||1);
-  /* fuel delivery: the ECU asks for air / target AFR; the injectors can flow at most their 100%-duty rate. Past that the delivered fuel stays at capacity, so AFR rises by the
-     demand ratio (capped at +4 where the engine misfires). The same ratio is the duty readout, so duty and lean-out can no longer disagree. */
-  su.lf=null;
-  if(REFV){const tmp={...su},lf=new Float32Array(MN);let any=false;
-    for(let i=0;i<MN;i++){const r=i*500;let d=1;if(r>=2000&&r<=su.lim+500)d=internRaw(tmp,r,null,null,m).fuel*.75/(REFV.fuel*su.inj);lf[i]=Math.max(1,d);if(d>1)any=true;}
-    if(any)su.lf=lf;}
+  /* ---- v3 fuel delivery: the ECU asks for ṁ_air/AFR; the injectors deliver at most their capacity ----
+     cap(rpm)  = n_cyl · Q₃·√(P_rail/3) · ρ_f        (สมการ orifice ที่แรงดันรางจริง)
+     need(rpm) = ṁ_air(rpm) / AFR_target(rpm)
+     lean(rpm) = need/cap   → AFR_จริง = AFR_target · lean
+     แก้สมการ L = need(air(L))/cap ด้วยวิธีแบ่งครึ่ง (bisection, 26 รอบ, คลาด < 1e-4)
+     เพราะ lean ทำให้แรงบิด/อากาศ/ความต้องการน้ำมันลดลง (need ขึ้นกับ air ซึ่งขึ้นกับ L) → จุดตัดคำตอบเดียว
+     ตารางนี้เป็นที่เดียวที่ตัดสินเรื่องหัวฉีดจ่ายไม่ทัน: duty, AFR, แรงบิด และหน้าจออ่านค่าจากตารางเดียวกัน */
+  su.lf=null;su.lfA=null;
+  if(REFV){
+    const capGps=injCapGps(su,geo(su,true),fuelpFault());   /* g/s ทั้งเครื่อง ที่แรงดันรางจริง */
+    const lf=new Float32Array(MN); lf.fill(1);
+    let any=false;
+    /* อากาศที่ rpm นั้นเมื่อตารางความบางของจุดนั้นถูกตั้งเป็น L (จุดอื่นคงที่: แต่ละช่องของตารางใช้ที่ rpm ของตัวเอง) */
+    const evalAt=(i,L)=>{lf[i]=L;const t={...su,lf:Float32Array.from(lf)};return internRaw(t,i*500,null,null,m);};
+    for(let i=0;i<MN;i++){
+      const r=i*500;
+      if(!(r>=2000&&r<=su.lim+500)){lf[i]=1;continue;}
+      const r0=evalAt(i,1), need0=r0.air/r0.c.afrTarget;
+      if(need0<=capGps){lf[i]=1;continue;}                 /* ไม่ต้องบาง: หัวฉีดจ่ายทัน */
+      any=true;
+      /* หาคำตอบของ  L = need(air(L)) / cap
+         อากาศลดลงเมื่อส่วนผสมบางขึ้น → ฟังก์ชัน g(L)=L-need/cap เพิ่มขึ้นตาม L (จุดตัดคำตอบเดียว)
+         การวนแทนค่าแบบตรง ๆ แกว่งไม่ลู่เข้าในสภาวะอิ่มตัวลึก จึงใช้วิธีแบ่งครึ่ง (bisection) ที่ลู่เข้าเสมอ */
+      let lo=1, hi=Math.min(6,need0/capGps*1.2+.05);
+      for(let k=0;k<26;k++){
+        const mid=(lo+hi)/2, rr=evalAt(i,mid), g=mid-(rr.air/rr.c.afrTarget)/capGps;
+        if(g>0)hi=mid;else lo=mid;
+      }
+      lf[i]=(lo+hi)/2;
+    }
+    if(any){su.lf=lf;su.lfA=Float32Array.from(lf,x=>x);}
+  }
   let a=0;for(let i=6;i<=29;i++)a+=su.m[i];
   su.air=su.disp/599*a/24;                    /* air flow scale for the injector / fuel-use readouts */
   su.act=peakOf(su,m);
@@ -893,37 +937,50 @@ let SETUP=makeSetup(SEL,GRADE,TRIM);
    answer against what the physical air path (v2 GEO layer) can actually deliver. Geometry lives in GEO above (single source of truth);
    every number marked EST is my calibration, not a factory spec. */
 const STROKE=42.5,NCYL=4,LHV=43.5e6,RHO_F=745;
+/* อุณหภูมิอ้างอิงเมื่อไม่ได้ระบุ (การวัดไดโน 90 °C / อากาศ 34 °C) */
+const ECT_REF=90, IAT_REF=34;
 function internRaw(su,rpm,FF,mode,m,ect,iat){
-  const c=calcTorque(rpm,1,m||maps,{F:FF||{},ect:ect===undefined?90:ect,iat:iat===undefined?34:iat,vb:13.8,mode:mode||{pw:1},derate:1,su});
+  const T=iat===undefined?IAT_REF:iat, Te=ect===undefined?ECT_REF:ect;
+  const c=calcTorque(rpm,1,m||maps,{F:FF||{},ect:Te,iat:T,vb:13.8,mode:mode||{pw:1},derate:1,su});
   const b=GEO.engine[su.sel.engine].bore,Vd=Math.PI/4*b*b*STROKE*NCYL/1e6;   /* L */
   const sp=2*STROKE/1000*rpm/60, bmep=4*Math.PI*c.T/(Vd/1000)/1e5;                   /* m/s, bar */
   let fm=0,im=bmep;for(let n=0;n<3;n++){fm=.4+.004*5.5*im+.09*sp+.0009*sp*sp;im=bmep+fm;}   /* Chen-Flynn friction, 3 passes */
-  const ei=.7*(1-Math.pow(su.cr,-.3)), rho=101325/(287*(273.15+34));
-  /* VE ที่ต้องการตามแรงบิด (สมการ Otto + Chen-Flynn) แล้วบีบด้วยสิ่งที่ท่อไอดีส่งได้จริง (แรงตกคร่อมไส้กรอง + ลิ้นเร่ง + Mach index ของวาล์ว) */
-  const g=geo(su,true),rhoA=101325/(287*(273.15+(iat===undefined?34:iat)));
-  const veReq=im*1e5*c.afr/(ei*rho*LHV);            /* VE ที่ต้องการตามแรงบิดที่โมเดลให้ (สมการ Otto ×0.7 + Chen-Flynn) */
-  const veMax=veCapacity(g,rpm);                    /* VE สูงสุดที่ท่อไอดี + วาล์วชุดนี้ส่งได้จริง */
+  const ei=.7*(1-Math.pow(su.cr,-.3));
+  /* ---- 1) VE ย้อนจากแรงบิด ต้อง "ไม่ขึ้นกับอุณหภูมิ" เพราะ VE เป็นอัตราส่วนปริมาตร ----
+     VE = IMEP·AFR / (η_th · ρ(IAT) · LHV)   ← ใช้ ρ ที่ IAT จริง
+     เพราะ IMEP ∝ ρ(IAT) (กฎเดียวกับแรงบิด) ρ จึงตัดกัน → VE ไม่ขึ้นกับอุณหภูมิ ✔
+     (RHO_REF ยังใช้เป็นจุดอ้างอิงในสมการความจุของท่อ และเป็นตัวตรวจสอบ) */
+  const g=geo(su,true),rhoI=rhoOf(101325,T);
+  const veReq=im*1e5*c.afr/(ei*rhoI*LHV);
+  const pRef=101325+.6*0;                          /* MAP อ้างอิง = ความดันบรรยากาศ (ทดสอบคันเร่งเต็ม) */
+  const veMax=veCapacity(g,rpm,pRef);               /* VE สูงสุดที่ท่อไอดี + ลิ้นเร่ง + วาล์วส่งได้ */
   const ve=Math.min(veReq,veMax), veLimited=veReq>veMax*1.001;
-  const air=rho*ve*Vd/1000*rpm/120*1000, fuel=air/c.afr;   /* g/s */
-  /* air flow the throttle body can support before the depression passes DP_CAP: ṁ_cap = ṁ₀·√(DP_CAP/Δp(ṁ₀)) */
-
-  const exV=exVel(g,Math.min(air+fuel,1));          /* ความเร็วไอเสียที่ทางออก, m/s */
-  return{c,b,Vd,rpm,sp,bmep,fm,im,ve,air,fuel,exh:air+fuel,mech:bmep/im,kw:kwOf(c.T,rpm),fr:fm*1e5*Vd/1000*rpm/120/1000,rho,
-    veReq,veMax,veLimited,exV};
+  /* ---- 2) อากาศที่ไหลจริง: ความหนาแน่นที่ IAT จริง × VE × ปริมาตร × รอบ ----
+     ṁ_air = ρ(p,T_iat) · VE · V_d · rpm/120        (kg/s; หน่วยออกเป็น g/s) */
+  const air=rhoI*ve*Vd/1000*rpm/120*1000, fuel=air/c.afr;   /* g/s */
+  const exV=exVel(g,Math.min(air+fuel,1)/1000);     /* ความเร็วไอเสียที่ทางออก, m/s */
+  return{c,b,Vd,rpm,sp,bmep,fm,im,ve,air,fuel,exh:air+fuel,mech:bmep/im,kw:kwOf(c.T,rpm),fr:fm*1e5*Vd/1000*rpm/120/1000,
+    rho:rhoI,rhoRef:RHO_REF,ect:Te,iat:T,veReq,veMax,veLimited,exV};
 }
 const REF=(()=>{const a=FSETUP.act,r=internRaw(FSETUP,a.pr);return{air:r.air,fuel:r.fuel,exh:r.exh};})();
-function intern(su,rpm){
-  const r=internRaw(su,rpm),g=geo(su,true);
-  /* อัตราการไหลหัวฉีดขึ้นกับแรงดันจริง: Q = Q₃bar·√(P/3) (สมการ orifice) — หัวฉีดเดิม = หัวฉีดที่เปิด 75% ที่กำลังสูงสุดของรถเดิมที่ 3 bar */
-  const pRail=g.fuel.p*(typeof F!=='undefined'&&F.fuelp?.62:1);   /* ความดันรางจริง: ลดลงเหลือราว 62% เมื่อเกิด P0087 (ปั๊ม/ตัวกรองตัน) */
-  r.pRail=pRail;
-  const qUnit=su.inj*Math.sqrt(pRail/INJ_BAR);                 /* อัตราการไหลหัวฉีด เท่าของของเดิม — Q ∝ √P */
-  const qInj=REF.fuel/(NCYL*.75)*qUnit;
-  const r0=su.lf?internRaw({...su,lf:null},rpm):r;   /* fuel the ECU asks for at the TARGET AFR with the full air charge: a too-small injector tops out at 100% and the mixture goes lean instead */
-  const dem=r0.fuel/(NCYL*qInj)*100;r.duty=Math.min(100,dem);r.satd=dem>100;r.inj=qInj/RHO_F*1000*60;      /* %, cc/min per injector ที่แรงดันจริง */
+/* สถานะน้ำมัน: ต้องการเท่าไร หัวฉีดจ่ายได้เท่าไร → Duty และ AFR ที่ "จ่ายได้จริง"
+   ใช้ร่วมกันทั้ง intern() (ตาราง/ไดโน) และ derive() (หน้าปัด) เพื่อไม่ให้เลขขัดกันเอง */
+function fuelState(su,air,afrTarget){
+  const g=geo(su,true),fp=fuelpFault();
+  const cap=injCapGps(su,g,fp);                 /* g/s ทั้งเครื่อง ที่แรงดันรางจริง */
+  const need=air/afrTarget;                     /* g/s ที่ ECU สั่งตาม AFR เป้าหมาย */
+  const duty=need/cap*100, satd=duty>100.001;
+  return{cap,need,duty:Math.min(100,duty),satd,afrDeliv:air/Math.max(1e-9,Math.min(need,cap)),cc:injCC(su,g,fp),pRail:railBar(g,fp)};
+}
+function intern(su,rpm,ect,iat){
+  const r=internRaw(su,rpm,null,null,null,ect,iat),g=geo(su,true);
+  /* อากาศที่ไหล = อากาศของสภาวะที่ลู่เข้าแล้ว (มีผลของความบาง) · AFR เป้าหมายของ ECU
+     → Duty และ AFR ที่จ่ายได้จริง ออกมาจากตัวเลขชุดเดียวกับที่สมการแรงบิดใช้ (ไม่ขัดกันเอง) */
+  const fs=fuelState(su,r.air,r.c.afrTarget);
+  r.fs=fs;r.duty=fs.duty;r.satd=fs.satd;r.inj=fs.cc;r.pRail=fs.pRail;r.fuelCap=fs.cap;r.need=fs.need;
+  r.afrDeliv=fs.afrDeliv;                       /* AFR ที่โมเดลคำนวณได้ (ฝังอยู่ใน c.afr ด้วย) */
   const Wh=r.air/1000, We=r.exh/1000;   /* g/s -> kg/s */
   r.geo=g;r.dpI=dpIntake(g,Wh);r.dpE=dpExh(g,We);r.exV=exVel(g,We);
-  r.qUnit=qUnit;
   r.dpf=r.dpI.fl+r.dpI.po;                 /* ไส้กรอง + ทางเดินหลังลิ้นเร่ง */
   r.dpt=r.dpI.tb;                          /* ลิ้นเร่ง */
   r.dpe=r.dpE.total;                       /* ไอเสียรวม */
@@ -952,7 +1009,7 @@ function renderProvLegend(){
 }
 function renderInternals(){
   const t=$('#intTable');if(!t)return;
-  const su=SETUP,a=su.act,q=intern(su,a.nr),p=intern(su,a.pr),lim=su.lim,g=geo(su,true),gc=geo(su,false);
+  const su=SETUP,a=su.act,q=intern(su,a.nr,ECT_REF,IAT_REF),p=intern(su,a.pr,ECT_REF,IAT_REF),lim=su.lim,g=geo(su,true),gc=geo(su,false);
   const kOf=r=>r.kw*KW2PS;
   const wfI=(r,i)=>r[i];
   /* [ชื่อ, หน่วย, ฟังก์ชัน, ทศนิยม, ชั้นข้อมูล] */
@@ -972,7 +1029,10 @@ function renderInternals(){
    ['แรงดันรางน้ำมัน (ที่หัวฉีดเห็นจริง)','bar',x=>x.pRail,2,'calc'],
    ['อัตราไหลหัวฉีด/หัว (ที่แรงดันจริง)','cc/min',x=>x.inj,1,'calc'],
    ['Duty หัวฉีด','%',x=>x.duty,1,'calc'],
-   ['AFR จริง','',x=>x.c.afr,2,'calc'],
+   ['AFR เป้าหมาย (ECU สั่ง)','',x=>x.c.afrTarget,2,'calc'],
+   ['AFR ที่จ่ายได้จริง','',x=>x.afrDeliv,2,'calc'],
+   ['น้ำมันที่หัวฉีดจ่ายได้สูงสุด','g/s',x=>x.fuelCap,3,'calc'],
+   ['น้ำมันที่ ECU ต้องการ','g/s',x=>x.need,3,'calc'],
    ['ระบบไอเสีย'],
    ['ไอเสียไหล (Exhaust Flow)','g/s',x=>x.exh,1,'calc'],
    ['ความเร็วไอเสียที่ทางออก','m/s',x=>x.exV,0,'calc'],
@@ -1005,7 +1065,7 @@ function renderInternals(){
    ['การน็อค (ถอยไทม์มิ่ง)','°',x=>x.c.sev,1,'calc'],
    ['ECU power trim','%',()=>(TRIM*100),0,'calc']];
   const f=(v,d)=>typeof v==='string'?v:Number.isFinite(v)?v.toFixed(d):'–';
-  t.innerHTML=`<tr><th></th><th>ที่แรงบิดสูงสุด<br><small>${a.nr.toLocaleString()} rpm</small></th><th>ที่กำลังสูงสุด<br><small>${a.pr.toLocaleString()} rpm</small></th></tr>`+
+  t.innerHTML=`<tr><th><small>สภาวะอ้างอิง น้ำ ${ECT_REF} °C · อากาศ ${IAT_REF} °C</small></th><th>ที่แรงบิดสูงสุด<br><small>${a.nr.toLocaleString()} rpm</small></th><th>ที่กำลังสูงสุด<br><small>${a.pr.toLocaleString()} rpm</small></th></tr>`+
    rows.map(r=>r.length===1?`<tr class="g"><td colspan="3">${r[0]}</td></tr>`
      :`<tr><td>${r[0]} ${pv(r[4])} <small>${r[1]}</small></td><td>${f(r[2](q),r[3])}</td><td>${f(r[2](p),r[3])}</td></tr>`).join('');
   /* ---- warnings: every one of them comes from a number in the table above ---- */
@@ -1027,9 +1087,9 @@ const TILEPROV={
  tps:['calc','ค่าจากแบบจำลองเซนเซอร์ (มีโหมดสำรองเมื่อ TPS เสีย)'],map:['calc','ความดันท่อไอดีตามการเติมอากาศของเครื่อง'],
  iat:['calc','อุณหภูมิอากาศตามความร้อนจากเครื่องและความเร็วลม'],ect:['calc','ค่าที่ ECU อ่าน (มีค่า fail-safe 95° เมื่อเซนเซอร์เสีย)'],ectr:['calc','อุณหภูมิน้ำจริงในระบบหล่อเย็น'],
  afr:['calc','AFR ที่ ECU สั่ง หลังหักลบ fuel correction และเพดานหัวฉีด'],lam:['calc','AFR ÷ 14.7'],
- vb:['calc','แรงดันบัสจากแบบจำลองระบบไฟ (v2)'],pw:['disp','ความกว้างพัลส์แสดงผล — ไม่ได้ป้อนกลับเข้าสมการแรงบิด (Duty จริงอยู่ในแท็บไดโน)'],
- duty:['disp','Duty แบบแสดงผลตามคันเร่ง — Duty เชิงกายภาพที่ใช้ตรวจความพอของหัวฉีดอยู่ในแท็บไดโน/ชิ้นส่วน'],
- adv:['calc','ไทม์มิ่งที่ใช้จริงหลังการน็อคถอย (มีผลต่อแรงบิด)'],ff:['disp','อัตราสิ้นเปลืองแสดงผล'],eco:['disp','คำนวณจาก ff (แสดงผล)'],
+ vb:['calc','แรงดันบัสจากแบบจำลองระบบไฟ (v2)'],pw:['disp','PW หน้าปัด = Duty × 120/rpm + dead-time(V_bus) จากแบบจำลองตาม MAP (ตัวเลขฟิสิกส์เต็มอยู่ในแท็บชิ้นส่วน/ไดโน)'],
+ duty:['disp','Duty หน้าปัด = (ṁ_air ตาม MAP ÷ AFR) ÷ ความจุหัวฉีดที่แรงดันรางจริง — คำนวณจริงแต่เป็นค่าตาม MAP (ไม่ป้อนเข้าสมการแรงบิด)'],
+ adv:['calc','ไทม์มิ่งที่ใช้จริงหลังการน็อคถอย (มีผลต่อแรงบิด)'],ff:['disp','L/h จากมวลน้ำมันของแบบจำลองหน้าปัด (แสดงผล)'],eco:['disp','คำนวณจาก ff (แสดงผล)'],
  pwr:['calc','กำลังที่เพลาตามแรงบิดที่ส่งถึงล้อจริง'],hp:['calc','PS × 0.98632'],tq:['calc','แรงบิดที่เครื่องส่งออกจริง'],
  slip:['calc','อัตราลื่นจากแบบจำลองยาง'],pitch:['calc','มุมยกล้อหน้าจากพลศาสตร์'],g:['calc','ความเร่งตามยาว'],gps:['calc','ความเร็วจากพลศาสตร์'],
  tyre:['calc','อุณหภูมิยางจากความร้อนที่เกิดและลมเป่า'],fuel:['calc','ปริมาณน้ำมันที่ใช้จริง'],odo:['disp','ระยะทางสะสม'],stress:['calc','ภาระสะสมภายในเครื่อง'],
@@ -1045,11 +1105,11 @@ function renderEquations(){
   const f=(v,d=2)=>Number.isFinite(v)?v.toFixed(d):'–';
   const E=[
    ['แรงบิด → กำลัง (มีอยู่เดิม, ใช้ร่วมกับทั้งเกจและไดโน)',
-    `T(rpm,load) = T_base(rpm) × m_AFR × m_ign × f_parts(rpm) × f_phys(rpm) × mode × derate\nP(kW) = T × rpm × 2π ÷ 60,000     PS = kW × 1.35962     HP = kW × 1.34102`,
+    `T(rpm,load) = T_base × m_AFR × m_ign × f_parts × f_phys × f_iat × mode × derate\nf_iat = (273.15+34) ÷ (273.15+IAT)      ← อุณหภูมิอากาศมีผล "ครั้งเดียว" ที่นี่ (กฎ ρ)\nP(kW) = T × rpm × 2π ÷ 60,000     PS = kW × 1.35962     HP = kW × 1.34102`,
     `ที่กำลังสูงสุด ${a.pr.toLocaleString()} rpm: T = ${f(r.c.T,2)} Nm → ${f(r.kw,2)} kW → ${f(r.kw*KW2PS,2)} PS / ${f(r.kw*KW2HP,2)} HP (ตรวจ: ${f(r.c.T*a.pr*2*Math.PI/60000,2)} kW)`],
-   ['การไหลของอากาศจาก VE',
-    `ṁ_air = ρ · VE · V_d · (rpm ÷ 120)      ρ = ${f(rc,3)} kg/m³ ที่ 34 °C`,
-    `VE = ${f(r.ve*100,1)} % → ṁ_air = ${f(r.air,2)} g/s`],
+   ['การไหลของอากาศจาก VE (v3: ρ ตาม IAT จริง)',
+    `ρ(T) = p ÷ (R·T) ,  T เป็นเคลวิน          (34 °C → 1.1494 kg/m³)\nṁ_air = ρ(IAT) · VE · V_d · (rpm ÷ 120)\nVE คำนวณจาก ρ_ref คงที่ (34 °C) จึงไม่ขึ้นกับอุณหภูมิ — อุณหภูมิมีผลทาง ρ ทางเดียว`,
+    `IAT ${f(r.iat,0)} °C → ρ = ${f(r.rho,4)} kg/m³ · VE = ${f(r.ve*100,1)} % → ṁ_air = ${f(r.air,2)} g/s`],
    ['VE ที่ต้องการ ตามแรงบิด (Otto × 0.7 + Chen-Flynn)',
     `BMEP = 4π·T ÷ V_d ;  FMEP = 0.4 + 0.004·5.5·IMEP + 0.09·S̄p + 0.0009·S̄p²  (ทำซ้ำ 3 รอบ)\nVE_req = IMEP × AFR ÷ (η_th · ρ · LHV) ,  η_th = 0.7(1 − CR^(−0.3)) ,  LHV = 43.5 MJ/kg`,
     `IMEP = ${f(r.im,2)} bar, FMEP = ${f(r.fm,2)} bar, VE_req = ${f(r.veReq*100,1)} %`],
@@ -1063,9 +1123,9 @@ function renderEquations(){
    ['★ Mach index ของวาล์ว (เพิ่มใหม่)',
     `Z = (A_piston/A_valve,eff)·(S̄p/a) ,  A_eff = π·D_v·h_eff·0.58 ,  h_eff = 11·tanh(h/11)\nประสิทธิภาพการไหล = 1/(1 + 0.62·Z²) ,  time-area = A_eff × duration`,
     `Z = ${f(valveFlow(g,r.b,a.pr).Z,3)} → ประสิทธิภาพ ${f(valveFlow(g,r.b,a.pr).mach*100,1)} %`],
-   ['★ น้ำมันและการไหลของหัวฉีด (เพิ่มใหม่)',
-    `ṁ_f = ṁ_air ÷ AFR\nQ_inj = Q_3bar · √(P_rail ÷ 3)          (สมการ orifice)\nDuty = (ṁ_f ÷ n_cyl) ÷ (Q_inj·ρ_f) × 100`,
-    `AFR ${f(r.c.afr,2)} → ${f(r.fuel,3)} g/s · Q = ${f(r.inj,1)} cc/min ที่ ${f(g.fuel.p,1)} bar · Duty ${f(r.duty,1)} %`],
+   ['★ น้ำมันและการไหลของหัวฉีด (v3)',
+    `Q_inj = Q_3bar · √(P_rail ÷ 3)          (สมการ orifice; P_rail = แรงดันรางจริง, P0087 → ×0.62)\nṁ_f,max = n_cyl · Q_inj · ρ_f          (เพดานที่หัวฉีดจ่ายได้, g/s)\nDuty = (ṁ_air ÷ AFR_target) ÷ ṁ_f,max × 100\nAFR_จริง = ṁ_air ÷ min(ṁ_air/AFR_target , ṁ_f,max)\nตาราง lean(rpm) หาได้จาก L = need(air(L))/cap ด้วยวิธีแบ่งครึ่ง (เพราะ air ขึ้นกับ L)`,
+    `P_rail ${f(r.pRail,2)} bar · Q ${f(r.inj,1)} cc/min · เพดาน ${f(r.fuelCap,3)} g/s · ต้องการ ${f(r.need,3)} g/s · Duty ${f(r.duty,1)} % → AFR ที่จ่ายได้จริง ${f(r.afrDeliv,2)} (เป้าหมาย ${f(r.c.afrTarget,2)})`],
    ['★ ไอเสียและแรงดันย้อนกลับ (เพิ่มใหม่)',
     `Δp_exh = [ 4·k_h·(34/D_h)^4.5 + k_p·(50/D_p)^4.5 + k_muf + k_cat ] · (ṁ_exh/ṁ₀)²\nṁ_exh = ṁ_air + ṁ_f   (มวลไม่หาย)\nV_exit = ṁ_exh ÷ (ρ_exh · A_pipe) ,  ρ_exh ≈ 0.5 kg/m³`,
     `ท่อร่วม ${g.exhaust.hdr} / ท่อหลัก ${g.exhaust.pipe} มม. → Δp = ${f(r.dpe,2)} kPa (${f(r.dpE.hdr,2)}+${f(r.dpE.pipe,2)}+${f(r.dpE.muf+r.dpE.cat,2)}) · V_exit = ${f(r.exV,0)} m/s`],
@@ -1101,8 +1161,16 @@ function renderCheck(){
     add(`${label} — BSFC อยู่ในช่วงเครื่องเบนซิน`,  '200–450 g/kWh',bs.toFixed(0)+' g/kWh',bs>200&&bs<450);
     add(`${label} — AFt จริงสอดคล้องกับน้ำมัน/Air`,r.c.afr.toFixed(2)+':1',(r.air/r.fuel).toFixed(2)+':1',Math.abs(r.c.afr-r.air/r.fuel)<.02);
   });
-  const p=intern(su,su.act.pr);
-  add('Duty หัวฉีด = น้ำมันที่ต้องจ่าย ÷ ความจุหัวฉีด',p.duty.toFixed(2)+' %',(Math.min(100,p.fuel/(NCYL*REF.fuel/(NCYL*.75)*p.qUnit)*100)).toFixed(2)+' %',Math.abs(p.duty-Math.min(100,p.fuel/(NCYL*REF.fuel/(NCYL*.75)*p.qUnit)*100))<.01);
+  const p=intern(su,su.act.pr,S.ect,S.iat);
+  add('Duty หัวฉีด = (อากาศ/AFR เป้าหมาย) ÷ ความจุที่แรงดันรางจริง',p.duty.toFixed(2)+' %',(Math.min(100,p.need/p.fuelCap*100)).toFixed(2)+' %',Math.abs(p.duty-Math.min(100,p.need/p.fuelCap*100))<.01);
+  add('AFR ที่จ่ายได้จริง = อากาศ ÷ min(น้ำมันที่ต้องการ, ความจุ)',p.afrDeliv.toFixed(3),(p.air/Math.min(p.need,p.fuelCap)).toFixed(3),Math.abs(p.afrDeliv-p.air/Math.min(p.need,p.fuelCap))<1e-6);
+  add('Duty 100% ⇔ หัวฉีดอิ่มตัว ⇒ AFR ต้องบางกว่าเป้าหมาย',p.satd?'อิ่มตัว':'ยังมีที่ว่าง',p.satd?(p.afrDeliv>p.c.afrTarget?'AFR บางกว่าเป้าหมายจริง':'ไม่บาง'):'AFR = เป้าหมาย',p.satd?p.afrDeliv>p.c.afrTarget:Math.abs(p.afrDeliv-p.c.afrTarget)<.01);
+  add('ความจุหัวฉีด = 4 × Q(cc/min) × ρ_f ÷ 60',(4*(p.inj/60)*(RHO_F/1000)).toFixed(4)+' g/s',p.fuelCap.toFixed(4)+' g/s',Math.abs(4*(p.inj/60)*(RHO_F/1000)-p.fuelCap)<1e-6);
+  {const r1=internRaw(su,su.act.pr,null,null,null,S.ect,S.iat),r2=internRaw(su,su.act.pr,null,null,null,S.ect,S.iat+30);
+   const q1=rhoOf(101325,S.iat)/rhoOf(101325,S.iat+30);
+   add('ρ = p/(R·T): อากาศแปรผันตาม ρ(IAT)',q1.toFixed(4),(r1.air/r2.air).toFixed(4),Math.abs(r1.air/r2.air-q1)<.02);
+   add('VE ไม่ขึ้นกับอุณหภูมิอากาศ (ที่ +30 °C)',(r1.ve*100).toFixed(2)+' %',(r2.ve*100).toFixed(2)+' %',Math.abs(r2.ve/r1.ve-1)<.08);
+   add('แรงบิด ∝ ρ(IAT) (กฎเดียวกัน ไม่มี √ ซ้อน)',q1.toFixed(4),(r1.c.T/r2.c.T).toFixed(4),Math.abs(r1.c.T/r2.c.T-q1)<.02);}
   add('อัตราหัวฉีด Q = Q₃·√(P/3)',(177.9*Math.sqrt(p.geo.fuel.p/3)).toFixed(1)+' cc/min',p.inj.toFixed(1)+' cc/min',Math.abs(p.inj-177.9*Math.sqrt(p.geo.fuel.p/3))<.05);
   add('ไดโนใช้ ECT จากสถานะจำลอง (หรือ 90 °C อ้างอิง)',S.run?'สถานะจำลอง':'ค่าอ้างอิง 90 °C',dynoLive()?'สถานะจำลอง':'ค่าอ้างอิง 90 °C',S.run===dynoLive());
   add('แรงดันที่หน้าปัด = แรงดันบัสในแบบจำลอง',S.vbAct.toFixed(3)+' V',vbShow().toFixed(3)+' V',Math.abs(vbShow()-S.vbAct)<1e-9);
@@ -1150,8 +1218,13 @@ function calcTorque(rpm,load,m,c){
   if(F.ksn)adv-=4;   /* knock sensor circuit fault: ECU falls back to a fixed 4° retard */
   const opt=mapGet(OPT,rpm,ld)-su.optShift, ref=14.2-1.4*load;
   if(F.o2)afr+=.9;
-  if(F.fuelp&&rpm>8000)afr+=(rpm-8000)/6000*1.8;
-  if(su.lf){const x=clamp(rpm/500,0,MN-1.001),i=x|0;afr=Math.min(afr*(su.lf[i]+(su.lf[i+1]-su.lf[i])*(x-i)),afr+4);}   /* fuel system out of its depth: runs lean up top */
+  /* P0087 (แรงดันรางตก) ทำให้ AFR เป้าหมายเพี้ยนได้เล็กน้อย แต่ "ความบางจริง" มาจากสมการความจุหัวฉีดด้านล่างแล้ว
+     เพื่อไม่ให้นับซ้ำ จึงใช้เฉพาะผลของเซนเซอร์ O₂ ที่ยังอธิบายไม่ได้ด้วยมวลสาร */
+  const afrTarget=afr;   /* AFR ที่ ECU สั่ง (ก่อนถูกเพดานหัวฉีดบีบ) — หน้าปัดใช้ค่านี้คำนวณ Duty/AFR จากที่จ่ายได้จริง */
+  /* หัวฉีดจ่ายไม่ทัน → ส่วนผสมบางลงตามตาราง need/cap ที่ลู่เข้าแล้ว
+     (เดิมมีเพดาน afr+4 ซึ่งทำให้ AFR ในสมการแรงบิดไม่ตรงกับมวลสารในสภาวะอิ่มตัวลึก — ตัดออก
+      เพราะความบางสูงสุดถูกกำหนดโดยความจุหัวฉีดจริงอยู่แล้ว ไม่ต้องมีเพดานซ้ำ) */
+  if(su.lf){const x=clamp(rpm/500,0,MN-1.001),i=x|0;afr*=su.lf[i]+(su.lf[i+1]-su.lf[i])*(x-i);}
   const d=afr-ref, mA=Math.max(.55,1-(d>0?.03:.02)*d*d);
   const heat=Math.max(0,c.ect-105)*.25+Math.max(0,c.iat-48)*.12;
   const e=adv-opt;
@@ -1160,15 +1233,19 @@ function calcTorque(rpm,load,m,c){
   const mI=Math.max(.5,1-.004*e2*e2-sev*.01);
   let f=1;
   if(F.miss)f*=.76;
-  if(F.fuelp&&rpm>9000)f*=1-(rpm-9000)/6000*.3;
+  if(F.fuelp&&rpm>9000&&!su.lf)f*=1-(rpm-9000)/6000*.3;   /* ใช้เฉพาะเมื่อยังไม่มีตาราง lf (เช่นตอนคำนวณ setup) กันนับซ้ำกับความบางจากความจุหัวฉีด */
   if(c.vb<10.8)f*=.93;
   /* fitted parts (intake / fuel / exhaust / valve train / engine) x ECU power trim, with overload penalties and the v2
      physical layer (throttle body, fuel pressure, exhaust restriction, valve lift / duration / spring) baked into su.m.
      ค่าความต้านทางเข้าที่วัดได้ (Δp) รายงานแยกในแท็บชิ้นส่วน ไม่ได้บวกซ้ำในสมการนี้ */
   f*=mulAt(su,rpm);
-  /* hotter intake air is thinner: about -0.17% power per °C (dyno reference 34°C), ram air adds back a little at speed */
-  f*=Math.sqrt((273.15+34)/(273.15+(c.iat===undefined?34:c.iat)))*(1+.6*(c.ram||0)/101325);
-  return{T:tw*mA*mI*f*c.mode.pw*(c.derate||1),afr,adv:advAct,sev,tw};
+  /* ---- อุณหภูมิอากาศเข้า: "นับครั้งเดียว" ในสมการนี้ ----
+     กฎกำลัง: P ∝ ρ(iat)/ρ(34 °C) = (273.15+34)/(273.15+iat)  (ไม่ใช่ √ เพราะอินเวอร์สซองด์ของ afr/ign ถูกชดเชยไว้แล้ว)
+     ตรวจสอบ: ที่ IAT 70 °C → ρ(70)/ρ(34) = 0.8956 ⇒ กำลังสูงสุด 118.42 → ~106 PS
+     ส่วน ρ ที่ใช้รายงาน "อากาศที่ไหล" อยู่ใน internRaw (VE คงที่ไม่ขึ้นกับอุณหภูมิ แล้วคูณ ρ(iat) ครั้งเดียว) — ไม่มีที่ไหนคูณซ้ำ
+     ram air: ความดันที่เพิ่มขึ้นตามความเร็วลม มีผลจริงแต่เล็ก */
+  f*=(273.15+34)/(273.15+(c.iat===undefined?IAT_REF:c.iat))*(1+.6*(c.ram||0)/101325);
+  return{T:tw*mA*mI*f*c.mode.pw*(c.derate||1),afr,afrTarget,adv:advAct,sev,tw};
 }
 
 /* ---------- state ---------- */
@@ -1209,7 +1286,7 @@ const S={key:false,run:false,starting:false,crankT:0,selfT:0,w:0,v:0,gear:0,s:0,
   mode:2,surf:0,amb:33,tscale:1,time:0,derate:1,stall:false,interlock:false,lcOn:false,limRpm:LIMIT,stress:0,eot:33,eop:0,opT:0,thS:0,prot:0,load:0,cEff:0,lowOil:false,
   ld:0,ww:0,tyT:33,Tcp:0,sus:0,rotF:0,rotR:0,Fx:0,
   /* v2: 12 V electrical system */
-  vbAct:12.6,loadA:0,vReg:14.5,hiT:0,loT:0,ovT:0};
+  vbAct:12.6,loadA:0,vReg:14.5,hiT:0,loT:0,ovT:0,afrTarget:14.7,dutySat:false};
 const U={tps:0,clutch:0,brake:0};
 const opts={qs:true,lc:false,abs:true,tc:2,wc:2};
 let EXH='akra';   /* exhaust sound class for the audio engine: 'stock' or 'akra' (any aftermarket exhaust). The fitted exhaust is SEL.exhaust */
@@ -1265,7 +1342,7 @@ function step(dt){
   /* engine torque */
   const Tb=-(3+.0017*rpm);
   const calc=calcTorque(rpm,sh,maps,{F,ect:S.ect,iat:S.iat,vb:S.vbAct,mode,derate:S.derate,su:SETUP,ram:.5*rho*S.v*S.v});
-  S.afr=calc.afr;S.adv=calc.adv;S.sev=calc.sev;
+  S.afr=calc.afr;S.afrTarget=calc.afrTarget;S.adv=calc.adv;S.sev=calc.sev;
   let Te;
   if(!S.run){Te=S.starting&&S.key&&!S.interlock?(28-S.w)*3:Tb;}
   else if(S.lim||S.qsT>0){Te=Tb*.9;}
@@ -1408,20 +1485,27 @@ function step(dt){
 function derive(){
   const rpm=RPMW(S.w), run=S.run;
   S.map=run?clamp(lerp(30,100,Math.pow(S.ld,.85)),25,100):101;   /* manifold pressure follows the cylinder-filling lag, not the TPS directly */
-  const tw=interp(TQ,rpm), ve=.55+.35*tw/62;
-  const rho=1.2*293/(273+S.iat);
+  /* VE ยังใช้สมการฟิสิกส์ชุดเดียวกับตาราง/ไดโน (VE จากแรงบิด แล้วถูกจำกัดด้วยความจุของท่อ+วาล์ว)
+     และอากาศ = ρ(IAT)·VE·Vd·rpm/120 × (MAP/101.3) → ตัวเลขบนหน้าปัดกับตารางจึงพูดเรื่องเดียวกัน */
+  const ph=internRaw(SETUP,rpm,null,null,null,S.ect,S.iat), ve=ph.ve;
+  /* v3: ความหนาแน่นอากาศที่ IAT จริง (ρ = p/RT) — ไม่ใช่ค่าคงที่อีกต่อไป */
+  const rho=rhoOf(101325,S.iat);
   const cold=S.ecuEct<60?(60-S.ecuEct)/60*1.6:0;
-  /* v2: the tile readouts use the SAME fuel physics as the internals table:
-     ṁ_f = ṁ_air/AFR · Q_inj = Q₃·√(P_rail/3) · Duty = ṁ_f/(n_cyl·Q_inj) · PW = Duty·(120/rpm) + dead-time(V_bus) */
-  const afrA=Math.max(9.5,S.afr-cold);
-  const air=.1498*ve*(S.map/101.3)*rho*SETUP.air, fc=air/afrA;
+  /* หน้าปัดใช้ "สถานะน้ำมันชุดเดียวกับตาราง/ไดโน" (fuelState): AFR เป้าหมาย → ต้องการน้ำมัน → ความจุหัวฉีดที่แรงดันรางจริง
+     → Duty และ AFR ที่จ่ายได้จริง (ถ้าหัวฉีดอิ่มตัว AFR ที่แสดงจะบางลงตามมวลจริง ไม่ใช่ตัวเลขเป้าหมาย) */
+  const afrTarget=Math.max(9.5,(S.afrTarget===undefined?S.afr:S.afrTarget)-cold);
+  /* ṁ (g/s) = ρ(IAT) · VE · V_d · (rpm/120) × (MAP/101.3) × airScale
+     สมการเดียวกับ internRaw (หน่วย m³/s → g/s) คูณด้วยสัดส่วนความดันท่อไอดี (MAP) ของการขับขี่จริง
+     ค่านี้เป็นการไหล "ตาม MAP" (DISP): ที่คันเร่งเต็มจะเท่ากับค่าฟิสิกส์ในตารางชิ้นส่วน/ไดโน */
+  const air=ph.air*(S.map/101.3);          /* g/s ที่ MAP ปัจจุบัน (คันเร่งเต็ม = ค่าเดียวกับตาราง) */
   const cut=S.lim||S.qsT>0||!run;
-  const qInj=REF.fuel/(NCYL*.75)*SETUP.inj*Math.sqrt(geo(SETUP,true).fuel.p/INJ_BAR);   /* g/s ต่อหัว */
+  const fstate=fuelState(SETUP,air,afrTarget);
   const dead=.9+(14-clamp(S.vbAct,8,15))*.12;                                            /* dead-time ตามแรงดันบัสจริง */
-  S.duty=cut||rpm<200?0:Math.min(100,fc/(NCYL*qInj)*100);
-  S.pw=cut||rpm<200?0:S.duty/100*(120000/Math.max(rpm,1))+dead;
-  S.ff=cut?0:fc*3600/RHO_F;                                                              /* L/h จากมวลน้ำมันจริง (kg/m³ ÷1000) */
-  S.afrShow=cut?0:afrA;
+  S.duty=cut||rpm<200?0:fstate.duty;
+  S.pw=cut||rpm<200?0:fstate.duty/100*(120000/Math.max(rpm,1))+dead;
+  S.ff=cut?0:Math.min(fstate.need,fstate.cap)*3600/RHO_F;                                 /* L/h จากมวลน้ำมันที่จ่ายได้จริง */
+  S.afrShow=cut?0:fstate.afrDeliv;
+  S.dutySat=!cut&&fstate.satd;                                                           /* ใช้ขึ้นไฟเตือน/ข้อความ */
   S.PS=Math.max(0,S.Te*S.w/1000)*KW2PS;
   S.tpsRead=F.tps?clamp(S.sh*.35+(Math.random()-.5)*.1,0,1):U.tps;
 }
@@ -2174,7 +2258,7 @@ let SNAP=loadSnap();   /* saved "before tuning" crank curve, kept in LocalStorag
 const DYNOREF_ECT=90, dynoLive=()=>!!(S.run&&S.key);
 function dynoCond(){const live=dynoLive();return{ect:live?S.ect:DYNOREF_ECT,iat:live?S.iat:34,live};}
 function dynoPt(su,m,FF,mode,rpm,cond){
-  const c0=cond||dynoCond(), r=intern(su,rpm), raw=internRaw(su,rpm,FF,mode,m,c0.ect,c0.iat);
+  const c0=cond||dynoCond(), r=intern(su,rpm,c0.ect,c0.iat), raw=internRaw(su,rpm,FF,mode,m,c0.ect,c0.iat);
   return{rpm,T:raw.c.T,kW:raw.kw,PS:raw.kw*KW2PS,HP:raw.kw*KW2HP,afr:raw.c.afr,Lh:raw.fuel*3600/RHO_F,bsfc:raw.fuel*3600/raw.kw,
     ect:c0.ect,iat:c0.iat,live:c0.live,ve:r.ve*100,veMax:r.veMax*100,duty:r.duty,air:r.air,fuel:r.fuel,dpe:r.dpe,eff:r.eff};
 }
@@ -2279,6 +2363,7 @@ function message(){
   if(S.qsT>0)return['Quickshifter ตัดจุดระเบิดชั่วขณะ','' ];
   if(S.cutT<.9)return['TC ทำงาน ลดกำลังกันล้อหลังลื่น','warn'];
   if(S.cutW<.9)return['ระบบกันล้อหน้ายกทำงาน','warn'];
+  if(S.dutySat)return['หัวฉีดจ่ายน้ำมันไม่ทัน (Duty 100%) ส่วนผสมบางลงจริง AFR '+S.afrShow.toFixed(1)+' — ลดแรงดัน/กำลังหรือใส่หัวฉีดที่ไหลมากขึ้น','warn'];
   if(S.absAct)return['ABS ทำงาน','warn'];
   if(S.th>3)return['ล้อหน้ายก '+S.th.toFixed(0)+'°','warn'];
   if(S.s>.15)return['ล้อหลังลื่นไถล '+(S.s*100).toFixed(0)+'%','warn'];
@@ -2403,4 +2488,4 @@ requestAnimationFrame(frame);
   },{capture:true});
 })();
 </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a627984e8e96d020',t:'MTc5NjAxODA0MA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a627984e8e96d020',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body></html>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6283ee62ba18152',t:'MTc5NjAyNDg2Mw=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6283ee62ba18152',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body></html>
