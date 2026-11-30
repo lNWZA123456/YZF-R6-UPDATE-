@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
 <title>ECU YZF-R6</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600&family=IBM+Plex+Sans+Thai:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -128,6 +128,7 @@ kbd{font:500 11px var(--f-mono);border:1px solid var(--line2);border-radius:4px;
 /* tabs */
 .tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
 .tabs button{border-radius:8px}
+.intT{width:100%;border-collapse:collapse;font-size:12px}.intT td,.intT th{padding:4px 6px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}.intT td:first-child,.intT th:first-child{text-align:left}.intT tr.g td{color:var(--accent);font-weight:500;text-align:left;padding-top:10px}.intT small{color:var(--mute)}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
 .tile{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 10px;display:flex;flex-direction:column;gap:3px;min-width:0}
 .tile span{font-size:11px;color:var(--mute);line-height:1.3}
@@ -254,6 +255,7 @@ td.code{font-family:var(--f-mono);white-space:nowrap}
 .chips span.dn{color:var(--warn);border-color:#6a4a0b}
 .chips span.src{border-style:dashed;color:var(--accent)}
 </style>
+</head><body>
 <div class="wrap">
 <header class="top">
   <div>
@@ -305,6 +307,8 @@ td.code{font-family:var(--f-mono);white-space:nowrap}
           <g id="bikeG">
             <circle class="bk-wheel" cx="26" cy="47" r="14"/>
             <circle class="bk-wheel" cx="104" cy="47" r="14"/>
+            <path id="spkF" class="bk-line" style="stroke-width:1.2;stroke:var(--mute)" d="M90 47H118M97 34.9L111 59.1M97 59.1L111 34.9"/>
+            <path id="spkR" class="bk-line" style="stroke-width:1.2;stroke:var(--mute)" d="M12 47H40M19 34.9L33 59.1M19 59.1L33 34.9"/>
             <path class="bk-line" d="M26 47 L48 28 L74 28 L104 47 M74 28 L90 20 L100 24 M48 28 L38 22 L56 22"/>
             <circle cx="62" cy="14" r="6" fill="var(--mute)"/>
             <path id="bkStock" class="bk-stock" d="M58 41 L46 37 L45 41 L57 45 Z"/>
@@ -396,6 +400,13 @@ td.code{font-family:var(--f-mono);white-space:nowrap}
       <button id="cPlus" aria-label="เพิ่มค่า">+</button>
       <span class="ro" id="cInfo"></span>
     </div>
+    <h2 style="margin:12px 0 6px">ปรับรวมทั้งแผนที่ (ECU Trim)</h2>
+    <div class="gear-row"><label>ไทม์มิ่งรวม</label><input type="range" id="ecuIgn" min="-5" max="5" step=".5" value="0" aria-label="ปรับไทม์มิ่งรวมทั้งแผนที่"><output id="ecuIgnO">0°</output></div>
+    <div class="gear-row"><label>ปรับน้ำมัน</label><input type="range" id="ecuFc" min="-10" max="10" step="1" value="0" aria-label="ปรับปริมาณน้ำมันรวม บวกคือหนาขึ้น"><output id="ecuFcO">0%</output></div>
+    <h2 style="margin:12px 0 6px">นำเข้า / ส่งออกแผนที่ ECU</h2>
+    <textarea id="mapJson" rows="4" spellcheck="false" aria-label="ข้อมูลแผนที่ ECU แบบ JSON" style="width:100%;font:16px var(--f-mono);background:var(--panel2);color:var(--fg);border:1px solid var(--line2);border-radius:8px;padding:8px"></textarea>
+    <div class="toggles" style="margin-top:8px"><button id="mapExport">ส่งออก</button><button id="mapImport">นำเข้า</button></div>
+    <p class="note" id="mapIoStatus" style="margin:6px 0 0"></p>
     <p class="note">แถวคือโหลดเครื่อง (ตำแหน่งลิ้นเร่งที่ ECU ใช้) คอลัมน์คือรอบเครื่อง กรอบเส้นประคือช่องที่ ECU กำลังอ่านอยู่ตอนนี้ เลือกช่องแล้วกด + หรือ − ได้ ถ้าเร่งไทม์มิ่งเกินค่าที่เหมาะสม ECU จะตรวจพบการน็อคแล้วถอยไทม์มิ่งและกำลังตก ผลต่อกำลังดูได้ในแท็บกราฟและไดโน</p>
   </div>
 
@@ -408,7 +419,7 @@ td.code{font-family:var(--f-mono);white-space:nowrap}
           <label class="pwrIn"><span>PS · แรงม้าเมตริก</span><input id="tunePS" type="number" step="0.5" min="1" inputmode="decimal"><small id="pwrSubPS">กำลังสูงสุดที่ตั้งเป้า</small></label>
           <label class="pwrIn"><span>HP · แรงม้าอังกฤษ</span><input id="tuneHP" type="number" step="0.5" min="1" inputmode="decimal"><small>1 PS = 0.986 HP</small></label>
         </div>
-        <div class="seg" id="viewSeg" role="group" aria-label="แสดงกำลังที่"><button data-v="crank" aria-pressed="true">เพลาข้อเหวี่ยง (สเปกรถ/ECU)</button><button data-v="wheel" aria-pressed="false">ล้อหลัง (ไดโนจริง ≈ −15%)</button></div>
+        <div class="seg" id="viewSeg" role="group" aria-label="แสดงกำลังที่"><button data-v="crank" aria-pressed="true">เพลาข้อเหวี่ยง (สเปกรถ/ECU)</button><button data-v="wheel" aria-pressed="false">ล้อหลัง (ไดโนจริง หักสูญเสียราว 15–17%)</button></div>
         <div class="trimRow"><input id="tuneRange" type="range" aria-label="จูนกำลังสูงสุด (PS)"><output id="trimO">+0.0%</output></div>
         <div class="toggles" id="tunePresets">
           <button data-tp="base">ตามชิ้นส่วน (0%)</button>
@@ -422,6 +433,9 @@ td.code{font-family:var(--f-mono);white-space:nowrap}
         <div class="rows" id="loadBars"></div>
         <div class="ldRow"><label>ความเครียดสะสม</label><div class="track"><i id="stressBar"></i></div><output id="stressO">0%</output></div>
         <p class="note" style="margin:0">ตั้งกำลังสูงกว่าที่ชิ้นส่วนรองรับ ระบบไอดี/ไอเสียจะตีบ น้ำมันจะบางลง วาล์วจะลอยที่รอบสูง และภายในเครื่องจะเครียดสะสมจน ECU ลดกำลัง ตัวเลขกำลังเพิ่มของชิ้นส่วนอิงผลวัดที่ล้อหลังหรือที่ผู้ผลิตอ้างตามแท็ก "ที่มา" ในแต่ละชิ้น ส่วนกำลังที่แต่ละระบบรองรับเป็นค่าประมาณ ผลจริงของรถและไดโนแต่ละเครื่องต่างกันได้หลายเปอร์เซ็นต์ และโมเดลนี้ไม่ได้จำลองการรีแมปหัวฉีดหลังเปลี่ยนไอดี/ไอเสีย</p>
+        <h2 style="margin:6px 0 0">ค่าภายในเครื่องยนต์ (คำนวณจากโมเดล คันเร่งเต็ม)</h2>
+        <div style="overflow-x:auto"><table class="intT" id="intTable"></table></div>
+        <p class="note" id="intNote" style="margin:0"></p>
         <div class="toggles"><button id="partsReset">คืนค่าชิ้นส่วนเดิมทั้งหมด</button></div>
       </div>
       <div class="rows" id="sysCards"></div>
@@ -487,6 +501,12 @@ td.code{font-family:var(--f-mono);white-space:nowrap}
     <h2>ไดโนจำลอง (เปิดคันเร่งเต็ม)</h2>
     <canvas id="dynoC" height="260" aria-label="กราฟแรงบิดและกำลังตามรอบเครื่อง"></canvas>
     <div class="legend"><span><i style="background:var(--accent)"></i>แรงบิด Nm</span><span><i style="background:var(--warn)"></i>กำลัง PS</span><span><i style="background:var(--ok)"></i>กำลัง HP</span><span><i style="background:var(--dim)"></i>เส้นประคือค่าโรงงาน</span><span id="dynoTxt"></span></div>
+    <div class="gear-row"><label>อ่านค่าที่รอบ</label><input type="range" id="dynoRpm" min="2000" max="17000" step="250" value="10000" aria-label="เลือกรอบเครื่องเพื่ออ่านค่าไดโน"><output id="dynoRpmO">10,000</output></div>
+    <div style="overflow-x:auto"><table class="intT" id="dynoTable"></table></div>
+    <h2 style="margin:12px 0 6px">เปรียบเทียบก่อน / หลังจูน</h2>
+    <div class="toggles"><button id="dynoSnap">บันทึกค่าก่อนจูน</button><button id="dynoSnapClear">ล้างค่าที่บันทึก</button></div>
+    <div style="overflow-x:auto"><table class="intT" id="dynoCmp"></table></div>
+    <p class="note" id="dynoNote" style="margin:0">สูตร: kW = Nm × รอบ × 2π ÷ 60,000 · PS = kW × 1.35962 · HP = kW × 1.34102 · เส้นประจุดคือค่าก่อนจูนที่บันทึกไว้ (เก็บไว้ในเครื่อง ลบพร้อมปุ่มลบเซฟ) · กำลังที่ล้อหักสูญเสียระบบขับเคลื่อน = 8% ของกำลัง + แรงเสียดทานที่เพิ่มตามรอบ (ราว 6 kW ที่ 14,500 รอบ) ได้ราว 15% ที่กำลังสูงสุดของรถเดิม และสัดส่วนสูงขึ้นเล็กน้อยที่รอบต่ำ เป็นค่าประมาณ ยังไม่แยกตามเกียร์</p>
   </div>
 </section>
 </div>
@@ -537,6 +557,16 @@ const STOCK_FRONT=16, STOCK_REAR=45;
 let gearRatios=GR.slice(1), sprocketFront=STOCK_FRONT, sprocketRear=STOCK_REAR;
 let gearBaseline={ratios:gearRatios.slice(),front:sprocketFront,rear:sprocketRear};
 const CDA=.34, CRR=.015, G0=9.81, CGB=.60, CGH=.66, WB=1.37, TANK=17;
+/* ---- realism layer: rear wheel as its own body, tyre curve, tyre temperature, fuel mass ---- */
+const MASS_DRY=265-14*.74, FUEL_RHO=.74;   /* bike + rider without fuel; = 265 kg with the default 14 L, so the factory numbers are unchanged */
+const JWH=.75, MV_EXTRA=6, VMIN=2;          /* rear wheel + sprocket + disc inertia (kg·m²); front wheel as extra kg; low-speed floor for the slip ratio (m/s) */
+const SPEEDO=1.04;                          /* dashboards over-read: about +4% (legal rule: never under-read) */
+/* Longitudinal tyre, Magic-Formula shape: force / (mu·load) against slip ratio. Peak about 10% slip, then falls to ~0.9 when sliding */
+const TYB=29, TYC=1.26;
+function tyreF(k){const a=Math.abs(k),f=Math.sin(TYC*Math.atan(TYB*a));return k<0?-f:f;}
+function tyreK(k){const e=.004;return(tyreF(k+e)-tyreF(k-e))/(2*e);}
+/* grip against tyre temperature: ~70% when cold at 15°C, full from ~70°C, slowly lost once overheated */
+function tyreMu(T){return 1-.30*Math.pow(clamp((70-T)/55,0,1),1.3)-.004*Math.max(0,T-105);}
 let LIMIT=16000;   /* rev limit; the valve train raises it (see LIMIT0 in the parts catalog) */
 const TQ=[[0,15],[1000,29],[2000,39],[3000,45],[4000,49],[5000,52],[6000,54],[7000,56],[8000,58.5],[9000,61],[10000,62.5],[10500,63],[11000,62.9],[12000,62],[13000,60.5],[14000,59.5],[14500,58.4],[15000,55.5],[16000,47],[17000,36]];
 const MODES=[
@@ -544,7 +574,7 @@ const MODES=[
   {n:'ถนน',pw:.8,ex:1.2,tc:4,wc:2},
   {n:'สปอร์ต',pw:1,ex:1,tc:2,wc:2},
   {n:'สนาม',pw:1,ex:.85,tc:1,wc:1}];
-const SURF=[{mu:1.1},{mu:.55},{mu:.3}];
+const SURF=[{mu:1.25},{mu:.62},{mu:.3}];   /* peak tyre friction: warm sport tyre on dry asphalt, wet asphalt, sand / oil */
 
 /* ---------- ECU maps: rows = load %, columns = rpm ---------- */
 const RB=[1000,2500,4500,7000,9500,12000,14500,16000], LB=[5,15,30,50,75,100];
@@ -564,6 +594,7 @@ const FIGN=[
  [8,14,18,22,25,27,28,28]];
 const OPT=FIGN.map((r,i)=>r.map(v=>v+(i>=4?2:i>=3?1.5:1)));   /* hidden best-torque timing */
 let maps={afr:clone(FAFR),ign:clone(FIGN)};
+const ECUT={ign:0,fc:0};   /* player ECU trims on top of the maps: ignition advance (deg), fuel correction (%, + = richer) */
 function bin(b,x){
   const n=b.length; if(x<=b[0])return[0,0,0]; if(x>=b[n-1])return[n-1,n-1,0];
   let i=0; while(x>b[i+1])i++; return[i,i+1,(x-b[i])/(b[i+1]-b[i])];
@@ -578,7 +609,8 @@ function mapGet(m,rpm,load){
    plus side effects (rev limit, knock margin, injector flow, displacement, compression).
    The ECU power trim scales the whole stack. Where the tuned power passes a system's cap, that system is penalised:
    intake / exhaust choke, fuel runs lean, valves float, the engine builds up stress. */
-const PS2HP=.98632, MN=37, LIMIT0=16000;   /* HP = PS x 0.98632 ; multiplier grid every 500 rpm up to 18,000 */
+const PS2HP=.98632, MN=37, LIMIT0=16000;
+const KW2PS=1.35962,KW2HP=1.34102,kwOf=(T,r)=>T*r*2*Math.PI/60000;   /* P(kW) = T(Nm) x rpm x 2pi / 60000 ; PS = kW x 1.35962 ; HP = kW x 1.34102 */   /* HP = PS x 0.98632 ; multiplier grid every 500 rpm up to 18,000 */
 const GRADES=[
  {id:'91',n:'91',k:-1.5,d:'ออกเทนต่ำ ทนการน็อคได้น้อยกว่าเดิม ไม่เหมาะกับเครื่องที่กำลังอัดสูง'},
  {id:'95',n:'95',k:0,d:'เกรดมาตรฐานของรถ'},
@@ -638,13 +670,20 @@ const SYS=[
 const optOf=(sys,id)=>SYS.find(s=>s.id===sys).opts.find(o=>o.id===id);
 const STOCK_SEL={intake:'stock',fuel:'stock',exhaust:'stock',valve:'stock',engine:'stock'};
 const SEL={intake:'stock',fuel:'stock',exhaust:'akra',valve:'stock',engine:'stock'};   /* fitted parts (default: stock bike + Akrapovic) */
-const WHEEL=.85, vf=()=>VIEW==='wheel'?WHEEL:1;   /* rear-wheel power is roughly 15% below crank power (RideApart) */
+/* Drivetrain loss (gearbox, chain, sprocket, wheel bearings): a part that scales with power (sliding / meshing, ~8%) plus a part that scales with rpm (oil churning, bearing drag).
+   DT_B is set so the stock bike loses ~15% at its power peak (rear-wheel dyno vs crank, RideApart), which is also why the loss is a bigger share at low revs. EST: not split by gear. */
+const DT_A=.08, DT_B=4.2e-4;   /* -, kW per rpm */
+const dtLossKW=(kw,rpm)=>DT_A*kw+DT_B*rpm, wheelKW=(kw,rpm)=>Math.max(0,kw-dtLossKW(kw,rpm));
+const wheelPS=(ps,rpm)=>wheelKW(ps/KW2PS,rpm)*KW2PS, crankPS=(pw,rpm)=>(pw/KW2PS+DT_B*rpm)/(1-DT_A)*KW2PS;
+const wf=(kw,rpm)=>kw>0?wheelKW(kw,rpm)/kw:1;   /* wheel / crank ratio at one point of the curve */
+const vc=a=>VIEW==='wheel'?a.map(p=>{const w=wf(p[2]/KW2PS,p[0]);return[p[0],p[1]*w,p[2]*w];}):a;   /* crank curve [rpm,Nm,PS] -> what the chosen view shows */
+let REFV=null;   /* stock fuel flow reference, filled in once the internals layer exists */
 let VIEW='crank', GRADE='95', TRIM=1;                                                              /* fuel grade, ECU power trim (1 = whatever the parts give) */
 
 function mulAt(su,rpm){const x=clamp(rpm/500,0,MN-1.001),i=x|0;return su.m[i]+(su.m[i+1]-su.m[i])*(x-i);}
 function setupBase(sel,grade,trim){
   const gr=GRADES.find(g=>g.id===grade)||GRADES[1], os=SYS.map(s=>optOf(s.id,sel[s.id]));
-  const su={sel:{...sel},grade,trim,m:new Float32Array(MN),cap:{},ov:{},kmargin:gr.k,optShift:0,lean:0,stressK:0,
+  const su={sel:{...sel},grade,trim,m:new Float32Array(MN),cap:{},ov:{},kmargin:gr.k,optShift:0,lf:null,stressK:0,
     inj:os[1].inj,rev:os[3].rev,disp:os[4].disp,cr:os[4].cr,snd:os[0].snd,air:1,pot:0,P1:0,worst:null,act:null};
   SYS.forEach((s,k)=>{su.cap[s.id]=os[k].cap;su.kmargin+=os[k].knock||0;su.optShift+=os[k].optShift||0;});
   /* intake, exhaust and valve train share one airflow path, so their gains overlap: each extra upgraded system costs 12% of the combined gain */
@@ -659,7 +698,7 @@ function setupBase(sel,grade,trim){
 function peakOf(su,m){
   let ps=0,pr=0,nm=0,nr=0;
   for(let r=2000;r<=LIMIT0+su.rev;r+=250){
-    const c=calcTorque(r,1,m,{F:{},ect:90,iat:34,vb:13.8,mode:{pw:1},derate:1,su}),p=c.T*r*.10472/1000*1.3596;
+    const c=calcTorque(r,1,m,{F:{},ect:90,iat:34,vb:13.8,mode:{pw:1},derate:1,su}),p=kwOf(c.T,r)*KW2PS;
     if(p>ps){ps=p;pr=r;} if(c.T>nm){nm=c.T;nr=r;}
   }
   return{ps,pr,nm,nr};
@@ -667,7 +706,7 @@ function peakOf(su,m){
 function makeSetup(sel,grade,trim,m){
   m=m||maps;
   const su=setupBase(sel,grade,trim), pk=peakOf(su,m);
-  su.pot=pk.ps; su.P1=pk.ps/trim;           /* potential power: linear in trim, so P1 is the peak at trim = 1 */
+  su.pot=pk.ps; su.potR=pk.pr; su.P1=pk.ps/trim;           /* potential power: linear in trim, so P1 is the peak at trim = 1 */
   let worst=null;
   SYS.forEach(s=>{const ov=Math.max(0,su.pot/su.cap[s.id]-1);su.ov[s.id]=ov;if(ov>.02&&(!worst||ov>worst.ov))worst={id:s.id,th:s.th,ov};});
   su.worst=worst;
@@ -676,9 +715,16 @@ function makeSetup(sel,grade,trim,m){
     const r=i*500, w=clamp(.4+.6*r/16000,0,1);
     su.m[i]*=(1-ci*w)*(1-ce*w)*(1-cv*clamp((r-9000)/6000,0,1));
   }
-  su.lean=Math.min(3,su.ov.fuel*6);
   su.kmargin-=su.ov.engine*8;
   su.stressK=su.ov.engine>0?su.ov.engine*40:0;
+  /* piston speed: a higher rev limit (valve train) pushes mean piston speed past ~23.5 m/s, which stresses the bottom end unless the internals are upgraded */
+  su.stressK+=Math.max(0,2*.0425*(LIMIT0+su.rev)/60-23.5)*12*({stock:1,forged:.5,big:.8,head:.8}[su.sel.engine]||1);
+  /* fuel delivery: the ECU asks for air / target AFR; the injectors can flow at most their 100%-duty rate. Past that the delivered fuel stays at capacity, so AFR rises by the
+     demand ratio (capped at +4 where the engine misfires). The same ratio is the duty readout, so duty and lean-out can no longer disagree. */
+  su.lf=null;
+  if(REFV){const tmp={...su},lf=new Float32Array(MN);let any=false;
+    for(let i=0;i<MN;i++){const r=i*500;let d=1;if(r>=2000&&r<=LIMIT0+su.rev+500)d=internRaw(tmp,r,null,null,m).fuel*.75/(REFV.fuel*su.inj);lf[i]=Math.max(1,d);if(d>1)any=true;}
+    if(any)su.lf=lf;}
   let a=0;for(let i=6;i<=29;i++)a+=su.m[i];
   su.air=su.disp/599*a/24;                    /* air flow scale for the injector / fuel-use readouts */
   su.act=peakOf(su,m);
@@ -687,19 +733,85 @@ function makeSetup(sel,grade,trim,m){
 const FSETUP=makeSetup(STOCK_SEL,'95',1,{afr:FAFR,ign:FIGN});   /* factory reference for the dyno */
 let SETUP=makeSetup(SEL,GRADE,TRIM);
 
+/* ---------- Phase 2: engine internals, derived from the torque model ----------
+   Torque still comes from the sourced part tables above (measured gains), so nothing is counted twice. This layer works backwards with standard
+   engine formulas so every part change shows up in airflow, VE, fuel, backpressure and friction consistently.
+   Values marked EST are my estimates (not factory specs): filter / backpressure coefficients, throttle body, valve lift / duration, fuel pressure. */
+const INTL={
+ intake:{stock:{fk:1.5,tb:44},filter:{fk:.9,tb:44},ram:{fk:.8,tb:44},race:{fk:.5,tb:46}},            /* fk = filter restriction kPa at stock peak flow (EST) */
+ fuel:{stock:{bar:3},inj:{bar:3},pump:{bar:3.5},race:{bar:4}},                                         /* fuel pressure bar (EST) */
+ exhaust:{stock:{k:12,h:34,p:50},akra:{k:9,h:34,p:50},full:{k:7,h:36,p:52},race:{k:4,h:38,p:54}},      /* k = backpressure kPa at stock peak flow; header / pipe diameter mm (EST) */
+ valve:{stock:{lift:9.5,dur:250,sp:0,mg:800},spring:{lift:9.5,dur:250,sp:15,mg:700},cam:{lift:10,dur:258,sp:20,mg:700},race:{lift:10.4,dur:264,sp:30,mg:700}}, /* lift mm, duration deg, spring pressure +% over stock, float margin above limiter rpm (EST) */
+ engine:{stock:{b:67},forged:{b:67},big:{b:69},head:{b:69}}                                            /* bore mm; stroke 42.5 mm, 4 cylinders (factory 599 cc) */
+};
+const STROKE=42.5,NCYL=4,LHV=43.5e6,RHO_F=745;
+function internRaw(su,rpm,FF,mode,m){
+  const c=calcTorque(rpm,1,m||maps,{F:FF||{},ect:90,iat:34,vb:13.8,mode:mode||{pw:1},derate:1,su});
+  const I=s=>INTL[s][su.sel[s]],b=I('engine').b,Vd=Math.PI/4*b*b*STROKE*NCYL/1e6;   /* L */
+  const sp=2*STROKE/1000*rpm/60, bmep=4*Math.PI*c.T/(Vd/1000)/1e5;                   /* m/s, bar */
+  let fm=0,im=bmep;for(let n=0;n<3;n++){fm=.4+.004*5.5*im+.09*sp+.0009*sp*sp;im=bmep+fm;}   /* Chen-Flynn friction, 3 passes */
+  const ei=.7*(1-Math.pow(su.cr,-.3)), rho=101325/(287*(273.15+34));
+  const ve=im*1e5*c.afr/(ei*rho*LHV), air=rho*ve*Vd/1000*rpm/120*1000, fuel=air/c.afr;   /* g/s */
+  return{c,b,Vd,sp,bmep,fm,im,ve,air,fuel,exh:air+fuel,mech:bmep/im,kw:kwOf(c.T,rpm),fr:fm*1e5*Vd/1000*rpm/120/1000,rho};
+}
+const REF=(()=>{const a=FSETUP.act,r=internRaw(FSETUP,a.pr);return{air:r.air,fuel:r.fuel,exh:r.exh};})();
+function intern(su,rpm){
+  const r=internRaw(su,rpm),I=s=>INTL[s][su.sel[s]];
+  const qInj=REF.fuel/(NCYL*.75)*su.inj;                       /* stock injector sized so it is 75% open at stock peak (see catalogue note) */
+  const r0=su.lf?internRaw({...su,lf:null},rpm):r;   /* fuel the ECU asks for at the TARGET AFR with the full air charge: a too-small injector tops out at 100% and the mixture goes lean instead */
+  const dem=r0.fuel/(NCYL*qInj)*100;r.duty=Math.min(100,dem);r.satd=dem>100;r.inj=qInj/RHO_F*1000*60;      /* %, cc/min per injector */
+  r.dpf=I('intake').fk*Math.pow(r.air/REF.air,2);r.dpe=I('exhaust').k*Math.pow(r.exh/REF.exh,2);
+  r.eff=(1-r.dpe/101.3)*100;
+  return r;
+}
+const VE_MAX=1.25;let veCapped=false;   /* naturally aspirated ceiling (EST): the ECU power trim cannot push volumetric efficiency past this */
+function peakVE(su){let v=0;for(let r=3000;r<=LIMIT0+su.rev;r+=500)v=Math.max(v,internRaw(su,r).ve);return v;}
+function capTrim(sel,grade,trim){
+  let t=trim,su=makeSetup(sel,grade,t),capped=false;
+  for(let n=0;n<4;n++){const v=peakVE(su);if(v<=VE_MAX*1.002)break;t*=VE_MAX/v;su=makeSetup(sel,grade,t);capped=true;}
+  return{su,trim:t,capped};
+}
+REFV=REF;{const ct=capTrim(SEL,GRADE,TRIM);SETUP=ct.su;TRIM=ct.trim;veCapped=ct.capped;}   /* rebuild the live setup now that the stock fuel reference exists */
+function renderInternals(){
+  const t=$('#intTable');if(!t)return;
+  const su=SETUP,a=su.act,q=intern(su,a.nr),p=intern(su,a.pr),I=s=>INTL[s][su.sel[s]],lim=LIMIT0+su.rev;
+  const rows=[['ระบบไอดี'],
+   ['อากาศเข้า (Intake Airflow)','g/s',x=>x.air,1],['ประสิทธิภาพการเติมอากาศ (VE)','%',x=>x.ve*100,0],['แรงตกคร่อมไส้กรอง (ประมาณ)','kPa',x=>x.dpf,2],
+   ['ลิ้นเร่ง (ประมาณ)','mm',()=>I('intake').tb,0],['อุณหภูมิอากาศเข้า (IAT)','°C',()=>(typeof S==='object'&&S.iat!==undefined?S.iat:34),0],
+   ['ระบบน้ำมัน'],['น้ำมันที่ใช้ (Fuel Delivery)','g/s',x=>x.fuel,2],['อัตราไหลหัวฉีด/หัว','cc/min',x=>x.inj,0],['Duty หัวฉีด','%',x=>x.duty,0],
+   ['แรงดันน้ำมัน (ประมาณ)','bar',()=>I('fuel').bar,1],['AFR','',x=>x.c.afr,1],
+   ['ระบบไอเสีย'],['ไอเสียไหล (Exhaust Flow)','g/s',x=>x.exh,1],['แรงดันย้อนกลับ (ประมาณ)','kPa',x=>x.dpe,1],
+   ['ท่อร่วม / ท่อหลัก (ประมาณ)','mm',()=>I('exhaust').h+' / '+I('exhaust').p,0],['ประสิทธิภาพการระบาย','%',x=>x.eff,1],
+   ['วาล์วและแคม'],['ลิฟต์ / ดูเรชัน (ประมาณ)','mm / °',()=>I('valve').lift+' / '+I('valve').dur,0],['สปริงเทียบของเดิม (ประมาณ)','%',()=>'+'+I('valve').sp,0],
+   ['รอบตัด → รอบวาล์วลอย (ประมาณ)','rpm',()=>lim.toLocaleString()+' → '+(lim+I('valve').mg).toLocaleString(),0],
+   ['ภายในเครื่อง'],['กระบอก × ช่วงชัก','mm',x=>x.b+' × '+STROKE,0],['ความจุ (คำนวณ)','cc',x=>x.Vd*1000,0],['กำลังอัด','',()=>su.cr,1],
+   ['ความเร็วลูกสูบเฉลี่ย','m/s',x=>x.sp,1],['BMEP','bar',x=>x.bmep,1],['FMEP (แรงเสียดทาน)','bar',x=>x.fm,2],
+   ['กำลังสูญเสียจากแรงเสียดทาน','kW',x=>x.fr,1],['ประสิทธิภาพเชิงกล','%',x=>x.mech*100,0],
+   ['ECU และการจุดระเบิด'],['ไทม์มิ่งที่ใช้จริง','°',x=>x.c.adv,1],['การน็อค (เกินขอบ)','°',x=>x.c.sev,1],['การใช้น้ำมันจำเพาะ (BSFC)','g/kWh',x=>x.fuel*3600/x.kw,0]];
+  const f=(v,d)=>typeof v==='string'?v:Number.isFinite(v)?v.toFixed(d):'–';
+  t.innerHTML=`<tr><th></th><th>แรงบิดสูงสุด<br><small>${a.nr.toLocaleString()} rpm</small></th><th>กำลังสูงสุด<br><small>${a.pr.toLocaleString()} rpm</small></th></tr>`+
+   rows.map(r=>r.length===1?`<tr class="g"><td colspan="3">${r[0]}</td></tr>`:`<tr><td>${r[0]} <small>${r[1]}</small></td><td>${f(r[2](q),r[3])}</td><td>${f(r[2](p),r[3])}</td></tr>`).join('');
+  const w=[];if(p.satd)w.push('หัวฉีดเปิดเต็ม 100% แล้วยังจ่ายน้ำมันไม่พอ ส่วนผสมบางลงที่รอบสูงและแรงบิดตก');else if(p.duty>85)w.push(`หัวฉีดเปิดถึง ${p.duty.toFixed(0)}% เกินเพดานแนะนำ 85% เหลือที่ว่างน้อย`);
+  const spl=2*STROKE/1000*lim/60;if(spl>23.5)w.push(`ความเร็วลูกสูบที่รอบตัด ${spl.toFixed(1)} m/s เกิน 23.5 ทำให้ภายในเครื่องเครียดสะสม ลูกสูบฟอร์จช่วยลดได้`);
+  if(veCapped)w.push('ตัวคูณกำลัง ECU ถูกจำกัดแล้วที่ VE 125% เพราะเครื่องดูดอากาศธรรมชาติเติมอากาศเกินนี้ไม่ได้ ตัวเลขกำลังที่ตั้งไว้จึงถูกลดลงให้เท่าที่ฟิสิกส์รองรับ');
+  $('#intNote').textContent='VE อากาศ น้ำมัน และแรงดันย้อนกลับ คำนวณย้อนจากแรงบิดของโมเดลด้วยสูตรมาตรฐาน (BMEP, Chen-Flynn, ประสิทธิภาพ Otto × 0.7) ค่าที่มีคำว่า "ประมาณ" เป็นค่าประมาณของผม ไม่ใช่สเปกโรงงาน'+(w.length?' ⚠ '+w.join(' · '):'');
+}
+
 /* Torque from the map set. Shared by the live engine and the dyno. */
 function calcTorque(rpm,load,m,c){
   const tw=interp(TQ,rpm), ld=load*100, F=c.F, su=c.su||SETUP;
   let afr=mapGet(m.afr,rpm,ld), adv=mapGet(m.ign,rpm,ld);
+  if(m===maps){adv+=ECUT.ign;afr/=1+ECUT.fc/100;}   /* player's trims only; the factory reference uses its own maps and stays untouched */
+  if(F.ksn)adv-=4;   /* knock sensor circuit fault: ECU falls back to a fixed 4° retard */
   const opt=mapGet(OPT,rpm,ld)-su.optShift, ref=14.2-1.4*load;
   if(F.o2)afr+=.9;
   if(F.fuelp&&rpm>8000)afr+=(rpm-8000)/6000*1.8;
-  if(su.lean)afr+=su.lean*clamp((rpm-5000)/8000,0,1);   /* fuel system out of its depth: runs lean up top */
+  if(su.lf){const x=clamp(rpm/500,0,MN-1.001),i=x|0;afr=Math.min(afr*(su.lf[i]+(su.lf[i+1]-su.lf[i])*(x-i)),afr+4);}   /* fuel system out of its depth: runs lean up top */
   const d=afr-ref, mA=Math.max(.55,1-(d>0?.03:.02)*d*d);
   const heat=Math.max(0,c.ect-105)*.25+Math.max(0,c.iat-48)*.12;
   const e=adv-opt;
   const sev=load>.4?Math.max(0,e-3-su.kmargin+heat+(load>.65&&afr>13.9?(afr-13.9)*1.1:0)):0;
-  const advAct=adv-sev*.8, e2=advAct-opt;
+  const advAct=F.ksn?adv:adv-sev*.8, e2=advAct-opt;
   const mI=Math.max(.5,1-.004*e2*e2-sev*.01);
   let f=1;
   if(F.miss)f*=.76;
@@ -707,11 +819,13 @@ function calcTorque(rpm,load,m,c){
   if(c.vb<10.8)f*=.93;
   /* fitted parts (intake / fuel / exhaust / valve train / engine) x ECU power trim, with overload penalties baked in */
   f*=mulAt(su,rpm);
+  /* hotter intake air is thinner: about -0.17% power per °C (dyno reference 34°C), ram air adds back a little at speed */
+  f*=Math.sqrt((273.15+34)/(273.15+(c.iat===undefined?34:c.iat)))*(1+.6*(c.ram||0)/101325);
   return{T:tw*mA*mI*f*c.mode.pw*(c.derate||1),afr,adv:advAct,sev,tw};
 }
 
 /* ---------- state ---------- */
-const F={tps:0,ect:0,o2:0,miss:0,fuelp:0,chg:0,fan:0};
+const F={tps:0,ect:0,o2:0,miss:0,fuelp:0,chg:0,fan:0,ksn:0};
 const FDEF=[
  ['tps','ตัวรับรู้ลิ้นเร่ง (TPS) เสีย','ECU เข้าโหมดสำรอง จำกัดคันเร่งไว้ราว 35%'],
  ['ect','ตัวรับรู้อุณหภูมิน้ำ (ECT) เสีย','ECU ใช้ค่าสำรอง 95° เปิดพัดลมตลอด และบอกอุณหภูมิจริงไม่ได้'],
@@ -719,12 +833,14 @@ const FDEF=[
  ['miss','จุดระเบิดพลาดสูบที่ 3','กำลังตกประมาณ 24% และรอบเครื่องสั่น'],
  ['fuelp','ความดันน้ำมันต่ำ','รอบสูงน้ำมันไม่พอ ส่วนผสมบางและกำลังตก'],
  ['chg','ระบบชาร์จเสีย','แบตเตอรี่ค่อยๆ หมดขณะเครื่องวิ่ง เครื่องจะดับเมื่อแรงดันต่ำมาก'],
- ['fan','พัดลมหม้อน้ำเสีย','ลองจอดติดเครื่องในวันร้อน เครื่องจะร้อนเกินและ ECU ลดกำลัง']];
+ ['fan','พัดลมหม้อน้ำเสีย','ลองจอดติดเครื่องในวันร้อน เครื่องจะร้อนเกินและ ECU ลดกำลัง'],
+ ['ksn','ตัวรับรู้น็อค (Knock Sensor) วงจรขัดข้อง','ECU ไม่ได้ยินการน็อค จึงถอยไทม์มิ่งตายตัว 4° เพื่อความปลอดภัย และถอยเพิ่มเมื่อน็อคจริงไม่ได้']];
 const DTCDEF={
  tps:['P0122','ตัวรับรู้ลิ้นเร่ง (TPS) แรงดันต่ำ'],ect:['P0117','ตัวรับรู้อุณหภูมิน้ำ (ECT) สัญญาณผิดปกติ'],
  o2:['P0135','ฮีตเตอร์ตัวรับรู้ O₂ ขัดข้อง'],miss:['P0303','จุดระเบิดพลาดสูบที่ 3'],
- fuelp:['P0087','ความดันรางน้ำมันต่ำเกินไป'],chg:['P0562','แรงดันระบบไฟต่ำ'],fan:['P0480','วงจรควบคุมพัดลมระบายความร้อนขัดข้อง'],
- heat:['P0217','เครื่องยนต์ร้อนเกินกำหนด'],knock:['P0325','ตรวจพบการน็อค ECU ถอยไทม์มิ่ง'],lowv:['P0563','แรงดันแบตเตอรี่ต่ำจนเครื่องดับ'],
+ fuelp:['P0087','ความดันรางน้ำมันต่ำเกินไป'],chg:['P0562','System Voltage Low · แรงดันระบบไฟต่ำ (ระบบชาร์จไม่จ่ายไฟ)','fault'],fan:['P0480','วงจรควบคุมพัดลมระบายความร้อนขัดข้อง'],
+ heat:['P0217','เครื่องยนต์ร้อนเกินกำหนด'],knock:['EVT','ตรวจพบการน็อคจริง ECU ถอยไทม์มิ่ง (เหตุการณ์ขณะใช้งาน ไม่ใช่รหัสวงจรเซนเซอร์)','event'],ksn:['P0325','Knock Sensor Circuit Malfunction · วงจรตัวรับรู้น็อคขัดข้อง ECU ถอยไทม์มิ่งตายตัว','fault'],lowv:['P0562','System Voltage Low · แรงดันต่ำวิกฤต (<9 V) จนเครื่องดับ','fault'],highv:['P0563','System Voltage High · แรงดันระบบไฟสูงเกินกำหนด (>15 V)','fault'],
+ oilp:['P0524','แรงดันน้ำมันเครื่องต่ำเกินไป (Engine Oil Pressure Too Low)'],
  stress:['P1650','เครื่องยนต์รับภาระเกินพิกัด ชิ้นส่วนภายในเสี่ยงเสียหาย']};
 const dtcLog={};
 function setDtc(k,active){
@@ -737,7 +853,8 @@ let dtcDirty=true;
 const S={key:false,run:false,starting:false,crankT:0,selfT:0,w:0,v:0,gear:0,s:0,th:0,thv:0,acc:0,accS:0,
   ect:33,iat:33,vb:12.6,fuel:14,odo:0,iscI:0,lim:false,cutT:1,cutW:1,qsT:0,pendT:0,pendGear:0,blipT:0,fan:false,
   sh:0,map:101,afr:14.7,adv:0,sev:0,pw:0,duty:0,ff:0,Te:0,absAct:0,lockAct:0,knockHold:0,ecuEct:33,tpsRead:0,
-  mode:2,surf:0,amb:33,tscale:1,time:0,derate:1,stall:false,interlock:false,lcOn:false,limRpm:LIMIT,stress:0};
+  mode:2,surf:0,amb:33,tscale:1,time:0,derate:1,stall:false,interlock:false,lcOn:false,limRpm:LIMIT,stress:0,eot:33,eop:0,opT:0,thS:0,prot:0,load:0,cEff:0,lowOil:false,
+  ld:0,ww:0,tyT:33,Tcp:0,sus:0,rotF:0,rotR:0,Fx:0};
 const U={tps:0,clutch:0,brake:0};
 const opts={qs:true,lc:false,abs:true,tc:2,wc:2};
 let EXH='akra';   /* exhaust sound class for the audio engine: 'stock' or 'akra' (any aftermarket exhaust). The fitted exhaust is SEL.exhaust */
@@ -760,16 +877,24 @@ function step(dt){
   /* throttle path: sensor fault -> limp, blipper, ride-mode shaping */
   let raw=U.tps; if(F.tps)raw=Math.min(raw,.35);
   if(S.blipT>0)raw=Math.max(raw,.3);
-  const sh=Math.pow(raw,mode.ex); S.sh=sh;
+  /* ride-by-wire: the throttle motor needs ~30 ms to open and ~45 ms to close, then the cylinders fill with a lag
+     that is longest at low rpm (about two engine cycles) */
+  const shT=Math.pow(raw,mode.ex);
+  S.sh+=(shT-S.sh)*(1-Math.exp(-dt/(shT>S.sh?.03:.045)));
+  const sh=S.sh;
+  S.ld+=(sh-S.ld)*(1-Math.exp(-dt/clamp(90/Math.max(rpm,500),.008,.06)));
+  /* air: density from the ambient temperature, plus ram-air pressure at speed */
+  const rho=101325/(287.05*(amb+273.15)), M=MASS_DRY+S.fuel*FUEL_RHO, grav=M*G0;
 
   /* launch control */
   S.lcOn=opts.lc&&S.run&&S.gear===1&&kmh<10&&U.tps>.85;
-  S.limRpm=S.lcOn?9000:LIMIT;
+  S.limRpm=S.lcOn?9000:S.prot===2?Math.min(LIMIT,9500):LIMIT;   /* engine protection mode caps the revs */
   if(rpm>S.limRpm)S.lim=true; else if(rpm<S.limRpm-300)S.lim=false;
 
   /* traction + wheelie control */
   let cT=1,cW=1;
-  if(opts.tc>0){const thr=[0,.2,.14,.09,.06,.035][opts.tc]; if(S.s>thr)cT=clamp(1-(S.s-thr)*9,.12,1);}
+  /* TC works on the real slip ratio of the rear tyre (peak grip is ~10%): level 1 lets it slide, level 5 holds it just under the peak */
+  if(opts.tc>0){const thr=[0,.30,.20,.13,.09,.06][opts.tc]; if(S.s>thr)cT=clamp(1-(S.s-thr)*5,.4,1);}
   if(opts.wc>0){const thr=[0,10,5,1.5][opts.wc]; if(S.th>thr)cW=clamp(1-(S.th-thr)*.07,.12,1);}
   const k=Math.min(1,dt*40); S.cutT+=(cT-S.cutT)*k; S.cutW+=(cW-S.cutW)*k;
 
@@ -779,17 +904,18 @@ function step(dt){
   if(S.run&&SETUP.stressK>0&&S.sh>.6&&rpm>6000)S.stress=Math.min(100,S.stress+dt*SETUP.stressK*S.sh*Math.pow(clamp(rpm/16000,0,1.2),2));
   else S.stress=Math.max(0,S.stress-dt*1.5);
   if(S.stress>80)S.derate*=1-clamp((S.stress-80)/20,0,1)*.45;
+  if(S.prot===2)S.derate*=.75;   /* protection mode: ECU also pulls 25% of the torque */
   if(S.run&&S.ect>122){S.run=false;S.stall=true;}
 
   /* engine torque */
   const Tb=-(3+.0017*rpm);
-  const calc=calcTorque(rpm,sh,maps,{F,ect:S.ect,iat:S.iat,vb:S.vb,mode,derate:S.derate,su:SETUP});
+  const calc=calcTorque(rpm,sh,maps,{F,ect:S.ect,iat:S.iat,vb:S.vb,mode,derate:S.derate,su:SETUP,ram:.5*rho*S.v*S.v});
   S.afr=calc.afr;S.adv=calc.adv;S.sev=calc.sev;
   let Te;
   if(!S.run){Te=S.starting&&S.key&&!S.interlock?(28-S.w)*3:Tb;}
   else if(S.lim||S.qsT>0){Te=Tb*.9;}
   else{
-    const eff=sh*S.cutT*S.cutW;
+    const eff=S.ld*S.cutT*S.cutW;
     Te=Tb+(calc.T-Tb)*eff;
     if(U.tps<.03){
       const idle=1350+550*(1-clamp((S.ecuEct-35)/55,0,1)), err=idle-rpm;
@@ -800,39 +926,60 @@ function step(dt){
   }
   S.Te=Te;
 
-  /* resistive forces and brakes */
-  const grav=MASS*G0;
-  let Fres=S.v>.01?.5*1.2*CDA*S.v*S.v+CRR*grav:0;
-  const dem=U.brake*1.15*grav, lim=mu*grav;
-  let Fb=dem; S.absAct=0;S.lockAct=0;
-  if(dem>lim*.97){ if(opts.abs){Fb=lim*.97;S.absAct=1;} else {Fb=lim*.72;S.lockAct=1;} }
+  /* resistive forces: air drag (density from the weather, bigger frontal area when the rider is sat up in a wheelie),
+     rolling resistance that grows with speed (tyre heating / standing waves) */
+  const crr=.0125+.0012*(kmh/100)*(kmh/100);
+  const cda=CDA*(1+.35*clamp(S.th/45,0,1));
+  const Fres=S.v>.01?.5*rho*cda*S.v*S.v+crr*grav:0;
 
-  /* rear tyre load (weight transfer) */
+  /* tyre loads (weight transfer) and grip: surface x tyre temperature x a little load sensitivity */
   const aLift=G0*CGB/CGH;
-  const Nf=Math.max(0,MASS*(G0*CGB-S.accS*CGH)/WB);
-  const Nr=Math.max(.35*grav,grav-Nf);
+  const Nf=clamp(M*(G0*CGB-S.accS*CGH)/WB,0,grav);
+  const Nr=Math.max(.02*grav,grav-Nf);
+  const muT=mu*tyreMu(S.tyT);
+  const muR=Math.max(.1,muT*(1-.045*(Nr/(grav*.55)-1))), muF=Math.max(.1,muT*(1-.045*(Nf/(grav*.45)-1)));
 
-  /* clutch + gearbox */
-  const G=S.gear>0?gearRatios[S.gear-1]*(sprocketRear/sprocketFront)/(STOCK_REAR/STOCK_FRONT):0, Meff=MASS*1.06;
-  let Tc=0, sT=0;
+  /* brakes: the lever sends 80% to the front caliper and 20% to the rear. Each end can only use the grip its own tyre has
+     (the front gains load under braking, the rear loses it), ABS keeps each just under its limit, without ABS the front locks */
+  const dem=U.brake*1.45*grav, demF=dem*.8;
+  let Fbf=demF, Tbr=dem*.2*R; S.absAct=0;S.lockAct=0;
+  const limF=muF*Nf, limR=muR*Nr*R;
+  if(demF>limF*.97){ if(opts.abs){Fbf=limF*.97;S.absAct=1;} else {Fbf=limF*.72;S.lockAct=1;} }
+  if(opts.abs&&Tbr>limR*.9){Tbr=limR*.9;S.absAct=1;}
+
+  /* engine - clutch - rear wheel - bike, solved together (semi-implicit, stable at any step):
+       engine      JE dwe/dt  = Te - Tc
+       rear wheel  JWH dww/dt = Kt*Tc - Fx*R - Tbrake
+       bike        Mv dv/dt   = Fx - Fres - Fbrake_front
+     Fx comes from the tyre curve at slip k = (ww*R - v) / max(v, VMIN), so wheelspin and TC act on real slip */
+  const G=S.gear>0?gearRatios[S.gear-1]*(sprocketRear/sprocketFront)/(STOCK_REAR/STOCK_FRONT):0, Mv=M+MV_EXTRA;
+  const e=clamp(1-U.clutch,0,1), cap=G>0?150*Math.pow(clamp((e-.12)/.7,0,1),1.5):0;
+  const Kt=G>0?G*(S.Tcp>=0?ETA:1/ETA):0;
+  const vs=Math.max(S.v,VMIN), k0=(S.ww*R-S.v)/vs, Fz=Math.max(muR*Nr,1);
+  const F0=Fz*tyreF(k0), Cs=Math.max(Fz*tyreK(k0),Fz*.8), bF=F0-Cs*k0, qs=Cs/vs;
+  const mc=KC/(JE+dt*KC), Tc0=mc*(JE*S.w+dt*Te), Tc1=mc*JE*G;      /* viscous clutch: Tc = Tc0 - Tc1*ww' */
+  const c1=Fres+Fbf, rv=Mv*S.v-dt*c1+dt*bF, bq=-dt*R*qs, Dv=Mv+dt*qs;
+  const solve=(Aw,rw)=>{const det=Aw*Dv-bq*bq;return[(rw*Dv-bq*rv)/det,(Aw*rv-bq*rw)/det];};
+  const rw0=JWH*S.ww-dt*Tbr-dt*R*bF, Aq=JWH+dt*R*R*qs;
+  let Tc=0, sol;
   if(G>0){
-    const Jw=Meff*R*R/(G*G), wW=G*(S.v/R);
-    const e=clamp(1-U.clutch,0,1), cap=150*Math.pow(clamp((e-.12)/.7,0,1),1.5);
-    const Tl=(Fres+Fb)*R/G, d=S.w-wW;
-    const dN=(d+dt*(Te/JE+Tl/Jw))/(1+dt*KC*(1/JE+1/Jw));
-    Tc=clamp(KC*dN,-cap,cap);
-    const Tt=mu*Nr*R/(G*ETA);
-    if(Tc>Tt){sT=Math.min(.7,(Tc/Tt-1)*.9);Tc=Tt*.96;}
-  }
-  S.s+=(sT-S.s)*Math.min(1,dt/.06);
-  if(G===0)S.s*=Math.max(0,1-dt*10);
-  const Fd=G>0?(Tc>0?Tc*ETA:Tc/ETA)*G/R:0;
-  let net=Fd-Fres-Fb;
-  if(S.v<=.01&&net<0)net=0;
-  const a=net/Meff;
-  S.v=Math.max(0,S.v+a*dt);
+    sol=solve(Aq+dt*Kt*Tc1,rw0+dt*Kt*Tc0);
+    Tc=Tc0-Tc1*sol[0];
+    if(Math.abs(Tc)>cap){Tc=clamp(Tc,-cap,cap);sol=solve(Aq,rw0+dt*Kt*Tc);}
+  }else sol=solve(Aq,rw0);
+  S.Tcp=Tc;
+  const vOld=S.v;
+  S.ww=Math.max(0,sol[0]); S.v=Math.max(0,sol[1]);
+  const a=(S.v-vOld)/dt;
   S.w=Math.max(0,S.w+dt*(Te-Tc)/JE);
   S.acc=a; S.accS+=(a-S.accS)*Math.min(1,dt*15);
+  /* slip ratio, tyre force and rear tyre temperature (rolling heat + sliding heat, cooled by the air stream) */
+  const kN=(S.ww*R-S.v)/Math.max(S.v,VMIN), Fx=F0+Cs*(kN-k0);
+  S.s+=(clamp(kN,0,1)-S.s)*Math.min(1,dt/.02);
+  S.Fx=Fx;
+  if(!opts.abs&&U.brake>.3&&S.v>3&&S.ww*R<.3*S.v)S.lockAct=1;      /* rear wheel locked */
+  S.tyT=clamp(S.tyT+dt*(.5*Math.abs(Fx*(S.ww*R-S.v))+.7*crr*grav*S.v-(5+.5*S.v)*(S.tyT-amb))/2500,amb-5,160);
+  S.rotF+=S.v/R*dt; S.rotR+=S.ww*dt;
 
   /* pitch (front lift) */
   const thT=clamp((S.accS/aLift-.97)*140,0,70);
@@ -855,8 +1002,22 @@ function step(dt){
   const Psh=Math.max(0,S.Te*S.w/1000), q=S.run?2.5+.14*Psh:0;
   const therm=clamp((S.ect-76)/14,.12,1);
   const kc=(.028+.0032*kmh+(S.fan?.055:0))*therm;
-  S.ect+=dt*(q-kc*(S.ect-amb))/3.5;
+  S.ect+=dt*(q-kc*(S.ect-amb))/7;      /* engine + coolant thermal mass: a cold engine needs minutes, not seconds, to warm up */
   S.iat=amb+(S.ect-amb)*.18*(1-clamp(kmh/70,0,1));
+
+  /* Phase 5: oil circuit, cooling capacity, thermal stress, engine protection. The ECU reacts to the SENSED coolant temperature (ecuEct), so a dead ECT sensor leaves it blind while the real engine still overheats. */
+  const rp=RPMW(S.w),ldF=S.run?clamp((S.map-30)/70,0,1):0,rpF=clamp(rp/16000,0,1.1);
+  S.load=ldF*100;
+  S.eot+=dt*((S.run?S.ect+4+26*ldF*(.4+.6*rpF):S.ect)-S.eot)/(S.run?28:60);   /* oil runs hotter than coolant under load, slow thermal mass */
+  const vis=clamp(1.15-.0075*(S.eot-40),.55,1.5);                              /* thick cold oil, thin hot oil */
+  S.opT=S.run?S.opT+dt:0;
+  S.eop=S.run?S.eop+(clamp((.9+.00032*rp)*vis,0,5.5)-S.eop)*Math.min(1,dt*3):Math.max(0,S.eop-dt*4);   /* bar, relief valve ~5.5 */
+  S.cEff=clamp(kc/therm*(110-amb)/(2.5+.14*SETUP.act.ps/KW2PS)*100,0,150);   /* radiator + fan capacity with the thermostat open; 100% = can hold 110°C at full power */
+  const hot=Math.max(0,S.ecuEct-105)/10+Math.max(0,S.eot-125)/15;
+  S.thS=S.run&&hot>0?Math.min(100,S.thS+dt*hot*3):Math.max(0,S.thS-dt*1.2);
+  S.lowOil=S.run&&S.opT>2&&S.eop<.6+.00012*rp;
+  const pHold=S.ecuEct<106&&S.eot<132&&S.thS<30&&!S.lowOil;
+  S.prot=S.run&&(S.ecuEct>112||S.eot>140||S.thS>75||S.lowOil||(S.prot===2&&!pHold))?2:(S.run&&(S.ecuEct>105||S.eot>128||S.thS>35)?1:0);
 
   /* battery and charging */
   if(!S.key)S.vb=Math.min(12.6,S.vb+dt*.002);
@@ -869,7 +1030,7 @@ function step(dt){
 /* derived values for the sensor panel, once per frame */
 function derive(){
   const rpm=RPMW(S.w), run=S.run;
-  S.map=run?clamp(lerp(30,100,Math.pow(S.sh,.85)),25,100):101;
+  S.map=run?clamp(lerp(30,100,Math.pow(S.ld,.85)),25,100):101;   /* manifold pressure follows the cylinder-filling lag, not the TPS directly */
   const tw=interp(TQ,rpm), ve=.55+.35*tw/62;
   const rho=1.2*293/(273+S.iat);
   const cold=S.ecuEct<60?(60-S.ecuEct)/60*1.6:0;
@@ -881,7 +1042,7 @@ function derive(){
   S.duty=rpm>0?Math.min(100,S.pw/(120000/Math.max(rpm,1))*100):0;
   S.ff=cut?0:fc*4*rpm/120/.74*3.6;
   S.afrShow=cut?0:afrA;
-  S.PS=Math.max(0,S.Te*S.w/1000)*1.3596;
+  S.PS=Math.max(0,S.Te*S.w/1000)*KW2PS;
   S.tpsRead=F.tps?clamp(S.sh*.35+(Math.random()-.5)*.1,0,1):U.tps;
 }
 
@@ -1088,7 +1249,7 @@ function tachDraw(shown,flash){
 /* shift lights + lamps */
 const shiftEl=$('#shift');
 SHL.forEach((_,i)=>{const e=document.createElement('i');e.dataset.c=i>=8?'r':i>=5?'a':'';shiftEl.appendChild(e);});
-const LAMPS=[['mil','ตรวจเครื่อง','warn'],['heat','ร้อนเกิน','crit'],['batt','แบตเตอรี่','crit'],['fuel','น้ำมันต่ำ','warn'],['tc','TC','warn'],['wc','WHEELIE','warn'],
+const LAMPS=[['mil','ตรวจเครื่อง','warn'],['heat','ร้อนเกิน','crit'],['prot','ป้องกันเครื่อง','crit'],['batt','แบตเตอรี่','crit'],['fuel','น้ำมันต่ำ','warn'],['tc','TC','warn'],['wc','WHEELIE','warn'],
  ['abs','ABS','warn'],['knock','น็อค','warn'],['lim','ตัดรอบ','crit'],['qs','QS','info'],['lc','LAUNCH','info'],['fan','พัดลม','info']];
 const lampEl={};
 LAMPS.forEach(([id,t,c])=>{const e=document.createElement('span');e.className='lamp '+c;e.textContent=t;$('#lamps').appendChild(e);lampEl[id]=e;});
@@ -1104,8 +1265,11 @@ const TILES=[
  ['eco','ประหยัดน้ำมัน','L/100กม.',0,20,v=>v?v.toFixed(1):'--'],['pwr','กำลังเครื่อง','PS',0,200,v=>v.toFixed(0)],['hp','กำลังเครื่อง','HP',0,200,v=>v.toFixed(0)],
  ['tq','แรงบิดเครื่อง','Nm',-30,90,v=>v.toFixed(0)],['slip','ล้อหลังลื่นไถล','%',0,70,v=>v.toFixed(0)],
  ['pitch','มุมยกล้อหน้า','°',0,70,v=>v.toFixed(0)],['g','แรง G ตามยาว','G',-1.2,1.2,v=>v.toFixed(2)],
- ['fuel','น้ำมันคงเหลือ','L',0,17,v=>v.toFixed(1)],['odo','ระยะทางสะสม','กม.',0,50,v=>v.toFixed(2)],['stress','ภาระชิ้นส่วนภายใน','%',0,100,v=>v.toFixed(0)]];
-const HI={ect:[105,115],ectr:[105,115],iat:[55,65],slip:[15,30],pitch:[35,55],stress:[60,85]}, LO={vb:[11.5,10],fuel:[3,1]};
+ ['gps','ความเร็วจริง (GPS)','กม./ชม.',0,300,v=>v.toFixed(0)],['tyre','อุณหภูมิยางหลัง','°C',10,130,v=>v.toFixed(0)],
+ ['fuel','น้ำมันคงเหลือ','L',0,17,v=>v.toFixed(1)],['odo','ระยะทางสะสม','กม.',0,50,v=>v.toFixed(2)],['stress','ภาระชิ้นส่วนภายใน','%',0,100,v=>v.toFixed(0)],
+ ['eot','อุณหภูมิน้ำมันเครื่อง','°C',30,160,v=>v.toFixed(0)],['eop','แรงดันน้ำมันเครื่อง','bar',0,6,v=>v.toFixed(1)],['load','โหลดเครื่องยนต์','%',0,100,v=>v.toFixed(0)],
+ ['thS','ความเครียดจากความร้อน','%',0,100,v=>v.toFixed(0)],['cEff','ประสิทธิภาพระบายความร้อน','%',0,150,v=>v.toFixed(0)]];
+const HI={ect:[105,115],ectr:[105,115],iat:[55,65],slip:[15,30],pitch:[35,55],stress:[60,85],eot:[125,140],thS:[35,75],tyre:[105,120]}, LO={vb:[11.5,10],fuel:[3,1]};
 const tileEl={};
 TILES.forEach(t=>{
   const d=document.createElement('div');d.className='tile';
@@ -1315,7 +1479,7 @@ $('#hExh').addEventListener('click',()=>{
 });
 
 function refreshParts(){
-  const su=SETUP, a=su.act, f=FSETUP.act, k=vf(), vw=VIEW==='wheel'?'ที่ล้อหลัง':'ที่เพลาข้อเหวี่ยง';
+  const su=SETUP, a=su.act, f=FSETUP.act, V=(ps,r)=>VIEW==='wheel'?wheelPS(ps,r):ps, W=p=>V(p.ps,p.pr), vw=VIEW==='wheel'?'ที่ล้อหลัง':'ที่เพลาข้อเหวี่ยง';
   SYS.forEach(s=>{
     const o=optOf(s.id,SEL[s.id]),e=sysEls[s.id],ld=su.pot/su.cap[s.id]*100,L=ldEls[s.id];
     sysBtns[s.id].forEach((b,i)=>b.setAttribute('aria-pressed',s.opts[i].id===SEL[s.id]));
@@ -1329,28 +1493,29 @@ function refreshParts(){
   $$('#viewSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===VIEW));
   $('#pwrSubPS').textContent='กำลังสูงสุดที่ตั้งเป้า '+vw;
   /* power tuning controls, shown in the chosen view (skip the field being typed in) */
-  tuneRange.min=Math.ceil(su.P1*.6*k);tuneRange.max=Math.floor(su.P1*1.5*k);tuneRange.step=.5;tuneRange.value=(su.pot*k).toFixed(1);
-  if(document.activeElement!==tunePS)tunePS.value=(su.pot*k).toFixed(1);
-  if(document.activeElement!==tuneHP)tuneHP.value=(su.pot*k*PS2HP).toFixed(1);
+  tuneRange.min=Math.ceil(V(su.P1*.6,su.potR));tuneRange.max=Math.floor(V(su.P1*1.5,su.potR));tuneRange.step=.5;tuneRange.value=V(su.pot,su.potR).toFixed(1);
+  if(document.activeElement!==tunePS)tunePS.value=V(su.pot,su.potR).toFixed(1);
+  if(document.activeElement!==tuneHP)tuneHP.value=(V(su.pot,su.potR)*PS2HP).toFixed(1);
   const tp=(TRIM-1)*100;$('#trimO').textContent=(tp>=0?'+':'')+tp.toFixed(1)+'%';
   const caps=SYS.map(s=>su.cap[s.id]),minCap=Math.min(...caps),minSys=SYS[caps.indexOf(minCap)],note=$('#pwrNote');
   if(su.worst){
     note.className='note warn';
-    note.textContent=`${su.worst.th}รับกำลังได้ราว ${(su.cap[su.worst.id]*k).toFixed(0)} PS แต่ตั้งไว้ ${(su.pot*k).toFixed(0)} PS (${vw}) กำลังจริงจึงเสียไปเหลือ ${(a.ps*k).toFixed(0)} PS และเสี่ยงต่อเครื่อง ลองอัปเกรดชิ้นส่วนระบบนี้หรือลดกำลังที่จูน`;
+    note.textContent=`${su.worst.th}รับกำลังได้ราว ${V(su.cap[su.worst.id],su.potR).toFixed(0)} PS แต่ตั้งไว้ ${V(su.pot,su.potR).toFixed(0)} PS (${vw}) กำลังจริงจึงเสียไปเหลือ ${W(a).toFixed(0)} PS และเสี่ยงต่อเครื่อง ลองอัปเกรดชิ้นส่วนระบบนี้หรือลดกำลังที่จูน`;
   }else{
     note.className='note';
-    note.textContent=`ชิ้นส่วนรับกำลังที่จูนไว้ได้ทุกระบบ คอขวดคือ${minSys.th} (รับได้ราว ${(minCap*k).toFixed(0)} PS ${vw}) จูนเพิ่มได้อีกราว ${(Math.max(0,minCap-su.pot)*k).toFixed(0)} PS`;
+    note.textContent=`ชิ้นส่วนรับกำลังที่จูนไว้ได้ทุกระบบ คอขวดคือ${minSys.th} (รับได้ราว ${V(minCap,su.potR).toFixed(0)} PS ${vw}) จูนเพิ่มได้อีกราว ${Math.max(0,V(minCap,su.potR)-V(su.pot,su.potR)).toFixed(0)} PS`;
   }
-  const d=(a.ps-f.ps)*k;
+  const d=W(a)-W(f);
   $('#pwrTiles').innerHTML=[
-    ['กำลังสูงสุดที่ได้จริง',(a.ps*k).toFixed(1),'PS'],['เทียบเป็น HP',(a.ps*k*PS2HP).toFixed(1),'HP'],
-    ['รอบที่กำลังสูงสุด',a.pr.toLocaleString(),'rpm'],['แรงบิดสูงสุด',(a.nm*k).toFixed(1),'Nm'],
+    ['กำลังสูงสุดที่ได้จริง',W(a).toFixed(1),'PS'],['เทียบเป็น HP',(W(a)*PS2HP).toFixed(1),'HP'],
+    ['รอบที่กำลังสูงสุด',a.pr.toLocaleString(),'rpm'],['แรงบิดสูงสุด',(VIEW==='wheel'?a.nm*wf(kwOf(a.nm,a.nr),a.nr):a.nm).toFixed(1),'Nm'],
     ['เทียบค่าโรงงาน',(d>=0?'+':'')+d.toFixed(1),'PS'],['รอบตัด (Rev Limit)',LIMIT.toLocaleString(),'rpm'],
     ['ความจุเครื่อง',String(su.disp),'cc'],['กำลังอัด',String(su.cr),':1']
   ].map(t=>`<div class="tile"><span>${t[0]}</span><strong>${t[1]}<small>${t[2]}</small></strong></div>`).join('');
+  renderInternals();
 }
 function applySetup(){
-  SETUP=makeSetup(SEL,GRADE,TRIM);
+  const ct=capTrim(SEL,GRADE,TRIM);SETUP=ct.su;TRIM=ct.trim;veCapped=ct.capped;
   if(LIMIT!==LIMIT0+SETUP.rev){LIMIT=LIMIT0+SETUP.rev;buildTach();}
   const ex=SEL.exhaust==='stock'?'stock':'akra';
   if(ex!==EXH){EXH=ex;if(AU)AU.api.setExhaust(EXH,AU.ctx.currentTime);}
@@ -1359,7 +1524,7 @@ function applySetup(){
 }
 function setPart(sys,id){if(!optOf(sys,id))return;SEL[sys]=id;S.stress=0;applySetup();}
 function setGrade(id){GRADE=id;applySetup();}
-function setTargetPS(ps){TRIM=clamp(ps/vf()/SETUP.P1,.6,1.5);applySetup();}
+function setTargetPS(ps){const c=VIEW==='wheel'?crankPS(ps,SETUP.potR):ps;TRIM=clamp(c/SETUP.P1,.6,1.5);applySetup();}   /* a wheel-power target is converted back to crank power at the peak rpm */
 function setView(v){VIEW=v==='wheel'?'wheel':'crank';refreshParts();drawDyno();}
 function validParts(p){
   return !!(p&&p.sel&&SYS.every(s=>optOf(s.id,p.sel[s.id]))&&GRADES.some(g=>g.id===p.grade)&&Number.isFinite(+p.trim));
@@ -1386,6 +1551,7 @@ $$('#tabs button').forEach(b=>b.addEventListener('click',()=>{
   $$('#tabs button').forEach(x=>{const on=x===b;x.setAttribute('aria-pressed',on);$('#tab-'+x.dataset.tab).hidden=!on;});
   if(b.dataset.tab==='map')paintMap();
   if(b.dataset.tab==='parts')refreshParts();
+  if(b.dataset.tab==='log')drawDyno();
 }));
 
 
@@ -1427,8 +1593,40 @@ function renderGearResults(){
     const d=document.createElement('div');d.className='tile';d.innerHTML=`<span>${label}</span><strong>${val.toFixed(1)}<small>km/h</small></strong>`;cmp.appendChild(d);
   });
 }
+const GEAR_PRESET_KEYS=['custom','accel','balanced','top'];
+let gearDeleted=false,gearTouched=false,lastGearJson='',saveTimer=0;
+/* B3 ECU map validation: exact LB x RB size, real finite numbers only (no strings / NaN / Infinity), inside the map editor limits */
+function validateMaps(m){
+  const ok=(t,lo,hi)=>Array.isArray(t)&&t.length===LB.length&&t.every(r=>Array.isArray(r)&&r.length===RB.length&&r.every(v=>typeof v==='number'&&Number.isFinite(v)&&v>=lo&&v<=hi));
+  if(!m||typeof m!=='object'||!ok(m.afr,10.5,16.5)||!ok(m.ign,0,45))return null;
+  return{afr:m.afr.map(r=>r.slice()),ign:m.ign.map(r=>r.slice())};
+}
+/* Phase 3: ECU map import. Everything is checked first; on any problem nothing is written. */
+function parseMapImport(text){
+  if(typeof text!=='string'||!text.trim()||text.length>20000)return{ok:false,err:'ข้อมูลว่างหรือยาวเกินไป'};
+  let d;try{d=JSON.parse(text);}catch(e){return{ok:false,err:'JSON เสียหาย อ่านไม่ได้'};}
+  const vm=validateMaps(d);
+  if(!vm)return{ok:false,err:'แผนที่ไม่ถูกต้อง ต้องมี afr และ ign ขนาด '+LB.length+'×'+RB.length+' เป็นตัวเลขจริง และอยู่ในช่วง (AFR 10.5–16.5, ไทม์มิ่ง 0–45°)'};
+  let ecu=null;
+  if(d.ecu!==undefined){const e=d.ecu;
+    if(!e||typeof e!=='object'||typeof e.ign!=='number'||typeof e.fc!=='number'||!Number.isFinite(e.ign)||!Number.isFinite(e.fc)||Math.abs(e.ign)>5||Math.abs(e.fc)>10)return{ok:false,err:'ค่าปรับรวมของ ECU ไม่ถูกต้อง (ไทม์มิ่ง ±5°, น้ำมัน ±10%)'};
+    ecu={ign:e.ign,fc:e.fc};}
+  return{ok:true,maps:vm,ecu};
+}
+function gearPayload(){
+  const p=$('#gearPreset').value;
+  return{version:3,...gearSnapshot(),preset:GEAR_PRESET_KEYS.includes(p)?p:'custom',maps,parts:{sel:{...SEL},grade:GRADE,trim:TRIM,view:VIEW},ecu:{ign:ECUT.ign,fc:ECUT.fc}};
+}
+function hasGearSave(){try{return localStorage.getItem(GEAR_SAVE_KEY)!==null;}catch(e){return false;}}
 function saveGearTune(manual=false){
-  try{localStorage.setItem(GEAR_SAVE_KEY,JSON.stringify({version:2,...gearSnapshot(),maps,parts:{sel:{...SEL},grade:GRADE,trim:TRIM,view:VIEW},updatedAt:Date.now()}));
+  if(gearDeleted&&!manual)return false;   /* B1: after Delete Save nothing may recreate the save until the player edits or saves by hand */
+  try{
+    const p=gearPayload();
+    if(!validGearData(p)||!validateMaps(p.maps)){$('#saveStatus').textContent='ข้อมูลจูนไม่ถูกต้อง จึงไม่บันทึก';return false;}
+    const json=JSON.stringify(p);
+    if(!manual&&json===lastGearJson&&hasGearSave())return true;   /* B2: identical data -> no duplicate write */
+    localStorage.setItem(GEAR_SAVE_KEY,JSON.stringify({...p,updatedAt:Date.now()}));
+    lastGearJson=json;gearDeleted=false;gearTouched=true;
     $('#saveStatus').textContent=manual?'บันทึกการจูนแล้ว':'บันทึกอัตโนมัติแล้ว';return true;
   }catch(e){$('#saveStatus').textContent='บันทึกไม่สำเร็จ: พื้นที่จัดเก็บไม่พร้อมใช้งาน';return false;}
 }
@@ -1436,40 +1634,55 @@ function loadGearTune(){
   try{const raw=localStorage.getItem(GEAR_SAVE_KEY);if(!raw)return false;const d=JSON.parse(raw);
     if(!validGearData(d))return false;
     gearRatios=d.ratios.map(Number);sprocketFront=+d.front;sprocketRear=+d.rear;
-    if(d.maps&&d.maps.afr&&d.maps.ign)maps=d.maps;
+    let note='โหลดเซฟล่าสุดแล้ว';const vm=validateMaps(d.maps);
+    const ec=d.ecu;if(ec&&Number.isFinite(ec.ign)&&Number.isFinite(ec.fc)){ECUT.ign=clamp(ec.ign,-5,5);ECUT.fc=clamp(ec.fc,-10,10);}syncEcuUI();
+    if(vm)maps=vm;else if(d.maps)note='โหลดอัตราทดแล้ว แต่แผนที่ ECU ในเซฟไม่ถูกต้อง จึงใช้แผนที่เดิมต่อ';
     if(validParts(d.parts)){Object.assign(SEL,d.parts.sel);GRADE=d.parts.grade;TRIM=clamp(+d.parts.trim,.6,1.5);VIEW=d.parts.view==='wheel'?'wheel':'crank';}
-    updateGearUI();applySetup();$('#saveStatus').textContent='โหลดเซฟล่าสุดแล้ว';return true;
+    $('#gearPreset').value=GEAR_PRESET_KEYS.includes(d.preset)?d.preset:'custom';
+    gearDeleted=false;gearTouched=true;updateGearUI();applySetup();
+    lastGearJson=JSON.stringify(gearPayload());$('#saveStatus').textContent=note;return true;
   }catch(e){return false;}
 }
+/* B1: Reset only restores the factory ratios. It refreshes an existing save but never creates one, and never touches a deleted save. */
 function resetGearTune(){
-  gearRatios=GR.slice(1);sprocketFront=STOCK_FRONT;sprocketRear=STOCK_REAR;
-  gearBaseline=gearSnapshot();updateGearUI();saveGearTune(false);drawDyno();
+  clearTimeout(saveTimer);
+  gearRatios=GR.slice(1);sprocketFront=STOCK_FRONT;sprocketRear=STOCK_REAR;$('#gearPreset').value='balanced';
+  gearBaseline=gearSnapshot();updateGearUI();drawDyno();
+  if(!gearDeleted&&hasGearSave())saveGearTune(false);
+  $('#saveStatus').textContent='คืนค่าอัตราทดมาตรฐานแล้ว';
+}
+/* B1: Delete Save removes the stored data for real, then resets in memory only (autosave stays blocked until the next edit). */
+function deleteGearSave(){
+  clearTimeout(saveTimer);gearDeleted=true;gearTouched=false;lastGearJson='';
+  try{localStorage.removeItem(GEAR_SAVE_KEY);}catch(e){}
+  SNAP=null;storeSnap();   /* Delete Save also removes the saved dyno snapshot */
+  resetGearTune();
+  $('#saveStatus').textContent='ลบเซฟแล้ว และคืนค่าอัตราทดมาตรฐาน';
 }
 $('#sprocketFront').addEventListener('change',e=>{sprocketFront=clamp(+e.target.value,10,25);e.target.value=sprocketFront;renderGearResults();});
 $('#sprocketRear').addEventListener('change',e=>{sprocketRear=clamp(+e.target.value,30,60);e.target.value=sprocketRear;renderGearResults();});
 $('#applyGearPreset').addEventListener('click',()=>{
-  const k=$('#gearPreset').value,base=GR.slice(1);
-  const factors={accel:1.055,balanced:1,top:.955};
-  if(k==='custom')return;
+  const k=$('#gearPreset').value,base=GR.slice(1),factors={accel:1.055,balanced:1,top:.955};
+  if(!Object.prototype.hasOwnProperty.call(factors,k))return;
   gearRatios=base.map(v=>v*factors[k]);
   if(k==='accel'){sprocketFront=STOCK_FRONT;sprocketRear=STOCK_REAR+2;}
   if(k==='top'){sprocketFront=STOCK_FRONT+1;sprocketRear=STOCK_REAR;}
   if(k==='balanced'){sprocketFront=STOCK_FRONT;sprocketRear=STOCK_REAR;}
   updateGearUI();
+  clearTimeout(saveTimer);gearDeleted=false;gearTouched=true;saveGearTune(false);   /* B2: choosing a preset saves it immediately */
 });
 $('#gearReset').addEventListener('click',resetGearTune);
 $('#gearSave').addEventListener('click',()=>saveGearTune(true));
 $('#gearLoad').addEventListener('click',()=>{if(!loadGearTune())$('#saveStatus').textContent='ไม่พบเซฟที่ถูกต้อง';});
-$('#gearClearSave').addEventListener('click',()=>{localStorage.removeItem(GEAR_SAVE_KEY);resetGearTune();$('#saveStatus').textContent='ลบเซฟแล้ว และคืนค่าอัตราทดมาตรฐาน';});
+$('#gearClearSave').addEventListener('click',deleteGearSave);
 updateGearUI();
 loadGearTune();
-let saveTimer=0;
-function scheduleAutoSave(){clearTimeout(saveTimer);saveTimer=setTimeout(()=>saveGearTune(false),450);}
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')saveGearTune(false);});
-window.addEventListener('pagehide',()=>saveGearTune(false));
-window.addEventListener('beforeunload',()=>saveGearTune(false));
-document.querySelector('#gearInputs').addEventListener('input',scheduleAutoSave);
-$('#sprocketFront').addEventListener('change',scheduleAutoSave);$('#sprocketRear').addEventListener('change',scheduleAutoSave);
+function scheduleAutoSave(){gearDeleted=false;gearTouched=true;clearTimeout(saveTimer);saveTimer=setTimeout(()=>saveGearTune(false),450);}
+function flushGearSave(){if(gearTouched)saveGearTune(false);}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flushGearSave();});
+window.addEventListener('pagehide',flushGearSave);   /* beforeunload removed: redundant with pagehide and unreliable on iOS/Android */
+$('#gearInputs').addEventListener('input',()=>{$('#gearPreset').value='custom';scheduleAutoSave();});
+['#sprocketFront','#sprocketRear'].forEach(s=>$(s).addEventListener('change',()=>{$('#gearPreset').value='custom';scheduleAutoSave();}));
 
 /* ---------- map editor ---------- */
 const cells=[];let mapSel='ign',cR=3,cC=5,lR=-1,lC=-1;
@@ -1508,6 +1721,24 @@ $$('[data-preset]').forEach(b=>b.addEventListener('click',()=>{
   paintMap();applySetup();scheduleAutoSave();
 }));
 renderMap();
+/* Phase 3: global ECU trims + map import / export */
+function syncEcuUI(){
+  $('#ecuIgn').value=ECUT.ign;$('#ecuIgnO').textContent=(ECUT.ign>0?'+':'')+ECUT.ign.toFixed(1)+'°';
+  $('#ecuFc').value=ECUT.fc;$('#ecuFcO').textContent=(ECUT.fc>0?'+':'')+ECUT.fc.toFixed(0)+'%';
+}
+$('#ecuIgn').addEventListener('input',e=>{ECUT.ign=clamp(+e.target.value,-5,5);syncEcuUI();applySetup();scheduleAutoSave();});
+$('#ecuFc').addEventListener('input',e=>{ECUT.fc=clamp(+e.target.value,-10,10);syncEcuUI();applySetup();scheduleAutoSave();});
+$('#mapExport').addEventListener('click',()=>{
+  const t=JSON.stringify({type:'ecuMap',version:1,afr:maps.afr,ign:maps.ign,ecu:{ign:ECUT.ign,fc:ECUT.fc}});
+  $('#mapJson').value=t;$('#mapIoStatus').textContent='ส่งออกแล้ว คัดลอกข้อความในช่องไปเก็บได้';
+  try{navigator.clipboard.writeText(t).then(()=>{$('#mapIoStatus').textContent='ส่งออกแล้ว และคัดลอกลงคลิปบอร์ดแล้ว';},()=>{});}catch(e){}
+});
+$('#mapImport').addEventListener('click',()=>{
+  const r=parseMapImport($('#mapJson').value);
+  if(!r.ok){$('#mapIoStatus').textContent='นำเข้าไม่สำเร็จ: '+r.err+' (แผนที่เดิมไม่ถูกเขียนทับ)';return;}
+  maps=r.maps;if(r.ecu){ECUT.ign=r.ecu.ign;ECUT.fc=r.ecu.fc;}
+  syncEcuUI();paintMap();applySetup();scheduleAutoSave();$('#mapIoStatus').textContent='นำเข้าแผนที่สำเร็จ';
+});
 
 /* ---------- faults + DTC ---------- */
 FDEF.forEach(([k,t,d])=>{
@@ -1519,8 +1750,8 @@ $('#dtcClear').addEventListener('click',()=>{for(const k in dtcLog)delete dtcLog
 function renderDtc(){
   const ks=Object.keys(dtcLog),b=$('#dtcBody');
   if(!ks.length){b.innerHTML='<tr><td colspan="4" class="empty">ยังไม่มีรหัสข้อผิดพลาด ลองเปิดสวิตช์จำลองความเสียหายด้านซ้าย</td></tr>';return;}
-  b.innerHTML=ks.map(k=>{const r=dtcLog[k],d=DTCDEF[k];
-    return`<tr><td class="code">${d[0]}</td><td>${d[1]}</td><td><span class="st ${r.active?'act':''}">${r.active?'กำลังเกิด':'บันทึกไว้'}</span></td><td class="code">${r.count}</td></tr>`;}).join('');
+  b.innerHTML=ks.map(k=>{const r=dtcLog[k],d=DTCDEF[k],ev=d[2]==='event';
+    return`<tr><td class="code">${d[0]}</td><td>${d[1]}<br><small style="color:var(--mute)">${ev?'เหตุการณ์ (ไม่ใช่ DTC)':'ความผิดปกติของวงจร/ระบบ'}</small></td><td><span class="st ${r.active?'act':''}">${r.active?(ev?'ตรวจพบ':'กำลังเกิด'):'บันทึกไว้'}</span></td><td class="code">${r.count}</td></tr>`;}).join('');
 }
 
 /* ---------- charts ---------- */
@@ -1544,19 +1775,65 @@ function drawLog(){
   x.fillStyle=col('--crit');
   logBuf.forEach((p,i)=>{if(p[3]){const X=pl+iw*(i+LOGN-logBuf.length)/(LOGN-1);x.fillRect(X,pt+ih-5,Math.max(1.5,iw/LOGN),5);}});
 }
+/* ---------- Phase 4: dyno readouts, crank vs wheel, before / after comparison ---------- */
+let DRM=16500,DW=0;   /* chart rev range + width, shared with the touch scrubber */
+const SNAP_KEY='ecuLab.r6.dynoSnap.v1';
+function validSnap(d){return!!d&&typeof d==='object'&&Number.isFinite(d.t)&&Array.isArray(d.pts)&&d.pts.length>=10&&d.pts.length<=100&&
+  d.pts.every((p,i)=>Array.isArray(p)&&p.length===3&&p[0]===2000+250*i&&p.every(Number.isFinite)&&p[1]>=0&&p[1]<=300&&p[2]>=0&&p[2]<=600);}
+function loadSnap(){try{const d=JSON.parse(localStorage.getItem(SNAP_KEY)||'null');return validSnap(d)?{pts:d.pts.map(p=>p.slice()),t:d.t}:null;}catch(e){return null;}}
+function storeSnap(){try{if(SNAP)localStorage.setItem(SNAP_KEY,JSON.stringify({pts:SNAP.pts.map(p=>p.map(v=>+v.toFixed(4))),t:SNAP.t}));else localStorage.removeItem(SNAP_KEY);}catch(e){}}
+let SNAP=loadSnap();   /* saved "before tuning" crank curve, kept in LocalStorage; a corrupt entry is ignored */
+function dynoPt(su,m,FF,mode,rpm){
+  const r=internRaw(su,rpm,FF,mode,m);
+  return{rpm,T:r.c.T,kW:r.kw,PS:r.kw*KW2PS,HP:r.kw*KW2HP,afr:r.c.afr,Lh:r.fuel*3600/RHO_F,bsfc:r.fuel*3600/r.kw};
+}
+function renderDynoPanel(){
+  const t=$('#dynoTable');if(!t)return;
+  const mode=MODES[S.mode],su=SETUP,top=Math.max(16500,LIMIT0+su.rev+500),sl=$('#dynoRpm');
+  sl.max=top;const rs=clamp(+sl.value||10000,2000,top);sl.value=rs;$('#dynoRpmO').textContent=rs.toLocaleString();
+  const cur=curve(maps,F,mode,su),pk=i=>cur.reduce((b,p)=>p[i]>b[i]?p:b,cur[0]);
+  const cols=[['แรงบิดสูงสุด',pk(1)[0]],['กำลังสูงสุด',pk(2)[0]],['รอบที่เลือก',rs]].map(([n,r])=>[n,dynoPt(su,maps,F,mode,r)]);
+  const R=[['รอบเครื่อง','rpm',p=>p.rpm,0],['แรงบิดที่เพลาข้อเหวี่ยง','Nm',p=>p.T,1],['แรงบิดที่ล้อ (หลังหักสูญเสีย)','Nm',p=>p.T*wf(p.kW,p.rpm),1],
+   ['กำลังที่เพลาข้อเหวี่ยง','kW',p=>p.kW,1],['กำลังที่เพลาข้อเหวี่ยง','PS',p=>p.PS,1],['กำลังที่เพลาข้อเหวี่ยง','HP',p=>p.HP,1],
+   ['กำลังที่ล้อหลัง','PS',p=>wheelPS(p.PS,p.rpm),1],['กำลังที่ล้อหลัง','HP',p=>wheelKW(p.kW,p.rpm)*KW2HP,1],['สูญเสียในระบบขับเคลื่อน','PS',p=>p.PS-wheelPS(p.PS,p.rpm),1],['สูญเสียในระบบขับเคลื่อน','kW',p=>dtLossKW(p.kW,p.rpm),1],['ประสิทธิภาพระบบขับเคลื่อน','%',p=>wf(p.kW,p.rpm)*100,0],
+   ['AFR','',p=>p.afr,1],['อุณหภูมิน้ำตอนวัดไดโน','°C',()=>90,0],['อัตราสิ้นเปลือง','L/h',p=>p.Lh,1],['BSFC','g/kWh',p=>p.bsfc,0]];
+  t.innerHTML='<tr><th></th>'+cols.map(c=>`<th>${c[0]}</th>`).join('')+'</tr>'+R.map(r=>`<tr><td>${r[0]} <small>${r[1]}</small></td>`+cols.map(c=>`<td>${Number.isFinite(r[2](c[1]))?r[2](c[1]).toFixed(r[3]):'–'}</td>`).join('')+'</tr>').join('');
+}
+function renderDynoCmp(){
+  const t=$('#dynoCmp');if(!t)return;
+  if(!SNAP){t.innerHTML='<tr><td>ยังไม่มีค่าก่อนจูน กด "บันทึกค่าก่อนจูน" แล้วเปลี่ยนชิ้นส่วนหรือแผนที่ ECU เพื่อเทียบผล</td></tr>';return;}
+  const now=vc(curve(maps,F,MODES[S.mode],SETUP)),pre=vc(SNAP.pts);
+  const pk=(a,i)=>a.reduce((b,p)=>p[i]>b[i]?p:b,a[0]),at=(a,r,i)=>a[Math.round((r-2000)/250)]?a[Math.round((r-2000)/250)][i]:NaN;
+  const R=[['แรงบิดสูงสุด','Nm',a=>pk(a,1)[1],1],['รอบแรงบิดสูงสุด','rpm',a=>pk(a,1)[0],0],['กำลังสูงสุด','PS',a=>pk(a,2)[2],1],['กำลังสูงสุด','HP',a=>pk(a,2)[2]*PS2HP,1],['รอบกำลังสูงสุด','rpm',a=>pk(a,2)[0],0]]
+   .concat([6000,9000,12000,14000].map(r=>['แรงบิดที่ '+r.toLocaleString()+' รอบ','Nm',a=>at(a,r,1),1]));
+  const f=(v,d,sg)=>Number.isFinite(v)?(sg&&v>0?'+':'')+v.toFixed(d):'–';
+  t.innerHTML=`<tr><th>${VIEW==='wheel'?'ที่ล้อหลัง':'ที่เพลาข้อเหวี่ยง'}</th><th>ก่อนจูน<br><small>${new Date(SNAP.t).toLocaleTimeString()}</small></th><th>ตอนนี้</th><th>ต่าง</th></tr>`+
+   R.map(r=>{const b=r[2](pre),a=r[2](now);return`<tr><td>${r[0]} <small>${r[1]}</small></td><td>${f(b,r[3])}</td><td>${f(a,r[3])}</td><td>${f(a-b,r[3],true)}</td></tr>`;}).join('');
+}
+$('#dynoRpm').addEventListener('input',()=>drawDyno());
+$('#dynoSnap').addEventListener('click',()=>{SNAP={pts:curve(maps,F,MODES[S.mode],SETUP),t:Date.now()};storeSnap();drawDyno();});
+$('#dynoSnapClear').addEventListener('click',()=>{SNAP=null;storeSnap();drawDyno();});
+/* touch / mouse scrub: drag across the dyno chart to read any rpm (vertical swipes still scroll the page) */
+(()=>{const cv=$('#dynoC'),sl=$('#dynoRpm');cv.style.touchAction='pan-y';
+  const set=e=>{const b=cv.getBoundingClientRect(),iw=(DW||b.width)-80;if(iw<=0)return;
+    sl.value=Math.round((2000+(DRM-2000)*clamp((e.clientX-b.left-40)/iw,0,1))/250)*250;drawDyno();};
+  cv.addEventListener('pointerdown',set);cv.addEventListener('pointermove',e=>{if(e.buttons)set(e);});})();
 function curve(m,FF,mode,su){
   const pts=[],top=Math.max(16500,LIMIT0+su.rev+500);
-  for(let r=2000;r<=top;r+=250){const c=calcTorque(r,1,m,{F:FF,ect:90,iat:34,vb:13.8,mode,derate:1,su});pts.push([r,c.T,c.T*r*.10472/1000*1.3596]);}
+  for(let r=2000;r<=top;r+=250){const c=calcTorque(r,1,m,{F:FF,ect:90,iat:34,vb:13.8,mode,derate:1,su});pts.push([r,c.T,kwOf(c.T,r)*KW2PS]);}
   return pts;
 }
 function drawDyno(){
+  renderDynoPanel();renderDynoCmp();
   const cv=$('#dynoC'),f=fit(cv);if(!f)return;const[x,w,h]=f;
-  const pl=40,pr=40,pt=12,pb=26,iw=w-pl-pr,ih=h-pt-pb,mode=MODES[S.mode],k=vf();
-  const sc=a=>a.map(p=>[p[0],p[1]*k,p[2]*k]);   /* crank curve scaled to what a rear-wheel dyno would read */
+  const pl=40,pr=40,pt=12,pb=26,iw=w-pl-pr,ih=h-pt-pb,mode=MODES[S.mode];
+  const sc=vc;   /* crank curve converted to what a rear-wheel dyno would read (loss depends on rpm and power) */
   const cur=sc(curve(maps,F,mode,SETUP)),fac=sc(curve({afr:FAFR,ign:FIGN},{},mode,FSETUP));
   const pk=(a,i)=>a.reduce((b,p)=>p[i]>b[i]?p:b,a[0]),pP=pk(cur,2),pT=pk(cur,1),fP=pk(fac,2);
-  const RM=Math.max(16500,LIMIT0+SETUP.rev+500);
-  const TM=Math.ceil(Math.max(80,pT[1]*1.05)/40)*40, PM=Math.ceil(Math.max(160,pP[2]*1.05)/40)*40;
+  const sn=SNAP?sc(SNAP.pts):null,sT=sn?pk(sn,1)[1]:0,sP=sn?pk(sn,2)[2]:0;
+  const RM=Math.max(16500,LIMIT0+SETUP.rev+500,sn?sn[sn.length-1][0]:0);
+  const TM=Math.ceil(Math.max(80,pT[1]*1.05,sT*1.05)/40)*40, PM=Math.ceil(Math.max(160,pP[2]*1.05,sP*1.05)/40)*40;
+  DRM=RM;DW=w;
   const X=r=>pl+iw*(r-2000)/(RM-2000),YT=t=>pt+ih*(1-t/TM),YP=p=>pt+ih*(1-p/PM);
   x.font='11px '+col('--f-mono');x.lineWidth=1;
   for(let i=0;i<=8;i++){const y=pt+ih*i/8;x.strokeStyle=col('--line');x.beginPath();x.moveTo(pl,y);x.lineTo(pl+iw,y);x.stroke();
@@ -1566,6 +1843,7 @@ function drawDyno(){
   for(let r=2000;r<=RM;r+=2000){x.fillText(r/1000+'k',X(r),h-8);}
   const line=(pts,iy,Y,c,dash,wd)=>{x.strokeStyle=c;x.lineWidth=wd;x.setLineDash(dash);x.beginPath();pts.forEach((p,i)=>{i?x.lineTo(X(p[0]),Y(p[iy])):x.moveTo(X(p[0]),Y(p[iy]));});x.stroke();x.setLineDash([]);};
   line(fac,1,YT,col('--mute'),[5,4],1.2);line(fac,2,YP,col('--mute'),[5,4],1.2);
+  if(sn){line(sn,1,YT,col('--accent'),[1,3],1.8);line(sn,2,YP,col('--warn'),[1,3],1.8);}   /* saved before-tuning curves (dotted) */
   line(cur,1,YT,col('--accent'),[],2.4);line(cur,2,YP,col('--warn'),[],2.4);
   line(cur.map(p=>[p[0],p[1],p[2]*PS2HP]),2,YP,col('--ok'),[2,3],1.6);
   /* rev limiter marker */
@@ -1593,6 +1871,8 @@ function message(){
   if(S.lockAct)return['ล้อล็อก! ABS ปิดอยู่ เบรกแรงเกินกว่าแรงยึดเกาะ','crit'];
   if(S.sev>.5)return['ตรวจพบการน็อค ECU ถอยไทม์มิ่งเพื่อปกป้องเครื่อง','warn'];
   if(S.stress>=100)return['เครื่องยนต์รับภาระเกินพิกัด ECU ลดกำลังเพื่อป้องกันชิ้นส่วนภายใน','crit'];
+  if(S.prot===2)return[S.lowOil?'แรงดันน้ำมันเครื่องต่ำ ECU เข้าโหมดป้องกัน จำกัดรอบและลดกำลัง':'โหมดป้องกันเครื่องยนต์ทำงาน จำกัดรอบ 9,500 และลดกำลัง ปล่อยให้เครื่องเย็นลง','crit'];
+  if(S.prot===1)return['ความร้อนเริ่มสะสม ผ่อนคันเร่งก่อนเข้าโหมดป้องกัน','warn'];
   if(SETUP.worst&&S.sh>.6&&rpm>7000)return[SETUP.worst.th+'รับกำลังที่จูนไว้ไม่ไหว ดูแท็บชิ้นส่วนเครื่องยนต์','warn'];
   if(S.lim)return[S.lcOn?'Launch Control: ค้างรอบที่ 9,000':'ตัดรอบเครื่อง (Rev Limiter) ที่ '+LIMIT.toLocaleString(),'crit'];
   if(S.qsT>0)return['Quickshifter ตัดจุดระเบิดชั่วขณะ','' ];
@@ -1600,8 +1880,9 @@ function message(){
   if(S.cutW<.9)return['ระบบกันล้อหน้ายกทำงาน','warn'];
   if(S.absAct)return['ABS ทำงาน','warn'];
   if(S.th>3)return['ล้อหน้ายก '+S.th.toFixed(0)+'°','warn'];
-  if(S.s>.1)return['ล้อหลังลื่นไถล '+(S.s*100).toFixed(0)+'%','warn'];
+  if(S.s>.15)return['ล้อหลังลื่นไถล '+(S.s*100).toFixed(0)+'%','warn'];
   if(S.lcOn)return['Launch Control พร้อม','' ];
+  if(S.tyT<45&&S.v>2)return['ยางยังเย็น ยึดเกาะน้อยกว่าปกติ ออกตัวและเบรกเบาๆ จนยางอุ่น ('+S.tyT.toFixed(0)+'°C)','warn'];
   if(Object.keys(F).some(k=>F[k]))return['ECU ตรวจพบความผิดปกติ ดูรหัสในแท็บรหัสข้อผิดพลาด','warn'];
   if(rpm<2000&&S.gear===0)return['เครื่องยนต์เดินเบา ระบบปกติ',''];
   return['ระบบปกติ',''];
@@ -1618,7 +1899,7 @@ function readouts(){
   derive();
   const rpm=RPMW(S.w),kmh=S.v*3.6;
   const V={tps:S.tpsRead,map:S.map,iat:S.iat,ect:S.ecuEct,ectr:S.ect,afr:S.afrShow,lam:S.afrShow/14.7,vb:vbShow(),pw:S.pw,duty:S.duty,adv:S.run?S.adv:0,
-    ff:S.ff,eco:kmh>3&&S.ff>0?S.ff/kmh*100:0,pwr:S.PS,hp:S.PS*PS2HP,stress:S.stress,tq:S.Te,slip:S.s*100,pitch:S.th,g:S.acc/G0,fuel:S.fuel,odo:S.odo};
+    ff:S.ff,eco:kmh>3&&S.ff>0?S.ff/kmh*100:0,pwr:S.PS,hp:S.PS*PS2HP,stress:S.stress,eot:S.eot,eop:S.eop,load:S.load,thS:S.thS,cEff:S.cEff,tq:S.Te,slip:S.s*100,gps:kmh,tyre:S.tyT,pitch:S.th,g:S.acc/G0,fuel:S.fuel,odo:S.odo};
   TILES.forEach(t=>{
     const id=t[0],o=tileEl[id],v=V[id];setT(o,t[5](v));
     let c='';if(HI[id])c=v>=HI[id][1]?'crit':v>=HI[id][0]?'warn':'';
@@ -1633,7 +1914,7 @@ function readouts(){
   $('#fuelTxt').textContent=S.fuel.toFixed(1)+' ลิตร';
   const anyDtc=Object.values(dtcLog).some(r=>r.active);
   const test=S.selfT>0, on={
-    mil:S.key&&(anyDtc||!S.run),heat:S.key&&S.ecuEct>110,batt:S.key&&(!S.run||S.vb<11.5),fuel:S.key&&S.fuel<3,tc:S.run&&S.cutT<.9,wc:S.run&&S.cutW<.9,
+    mil:S.key&&(anyDtc||!S.run),heat:S.key&&S.ecuEct>110,prot:S.run&&S.prot===2,batt:S.key&&(!S.run||S.vb<11.5),fuel:S.key&&S.fuel<3,tc:S.run&&S.cutT<.9,wc:S.run&&S.cutW<.9,
     abs:S.key&&(S.absAct||S.lockAct),knock:S.run&&S.sev>.5,lim:S.run&&S.lim,qs:S.key&&opts.qs,lc:S.lcOn,fan:S.fan};
   for(const id in lampEl)lampEl[id].classList.toggle('on',test||!!on[id]);
   const[mt,mc]=message();
@@ -1649,11 +1930,13 @@ function readouts(){
   /* DTC bookkeeping */
   FDEF.forEach(([k])=>setDtc(k,S.key&&!!F[k]));
   if(S.ect>112)setDtc('heat',true);else if(S.ect<106)setDtc('heat',false);
+  if(S.lowOil)setDtc('oilp',true);else if(S.prot<2)setDtc('oilp',false);
   if(S.run&&S.sev>1.5)S.knockHold=2;
-  setDtc('knock',S.knockHold>0);
+  setDtc('knock',S.knockHold>0&&!F.ksn);   /* with the knock sensor circuit failed the ECU cannot detect knock: no event, P0325 is raised instead */
   if(S.stress>=100)setDtc('stress',true);else if(S.stress<60)setDtc('stress',false);
   if(!$('#tab-parts').hidden){stressBar.style.width=S.stress.toFixed(0)+'%';stressBar.className=S.stress>=85?'crit':S.stress>=60?'warn':'';stressO.textContent=S.stress.toFixed(0)+'%';}
   if(S.vb>11.5)setDtc('lowv',false);
+  setDtc('highv',S.key&&S.run&&S.vb>15);   /* P0563: no overvoltage source in the current model yet, hook ready */
   if(dtcDirty){dtcDirty=false;renderDtc();}
 }
 
@@ -1673,7 +1956,7 @@ function frame(now){
   /* instrument cluster every frame */
   const rpm=RPMW(S.w), shown=S.selfT>0?TMAX*Math.sin(Math.PI*(1-S.selfT/1.8)):(S.key?rpm:0);
   if(S.run&&S.v>.3)driveT+=sdt;
-  const gt=S.gear===0?'N':String(S.gear),st=S.key?(S.v*3.6).toFixed(0):'0',rt=Math.round(shown/10)*10;
+  const gt=S.gear===0?'N':String(S.gear),st=S.key?(S.v*3.6*SPEEDO).toFixed(0):'0',rt=Math.round(shown/10)*10;
   if(gt!==gearTxt){gearTxt=gt;$('#gearTxt').textContent=gt;}
   if(st!==spdTxt){spdTxt=st;$('#spd').textContent=st;}
   const rs=rt.toLocaleString();if(rs!==rpmTxt){rpmTxt=rs;$('#rpmTxt').textContent=rs;}
@@ -1682,7 +1965,11 @@ function frame(now){
   const tm=Math.floor(driveT/60)+':'+(driveT%60).toFixed(1).padStart(4,'0');if(tm!==tmTxt){tmTxt=tm;$('#dTime').textContent=tm;}
   shiftEl.className='shift'+(flash?' flash':'');
   [...shiftEl.children].forEach((e,i)=>{e.className=S.key&&shown>=SHL[i]?'on '+e.dataset.c:'';});
-  $('#bikeG').setAttribute('transform',`rotate(${(-S.th).toFixed(1)} 26 61)`);
+  /* suspension: the rear squats on the gas (front rises a little), the fork dives on the brakes (up to ~4 degrees), plus real wheelie angle */
+  const gx=clamp(S.accS/G0,-1.3,1.2); S.sus+=((gx>0?gx*1.6:gx*3.2)-S.sus)*Math.min(1,sdt*12);
+  $('#bikeG').setAttribute('transform',`rotate(${(-(S.th+S.sus)).toFixed(1)} 26 61)`);
+  $('#spkF').setAttribute('transform',`rotate(${(S.rotF*57.3%360).toFixed(1)} 104 47)`);
+  $('#spkR').setAttribute('transform',`rotate(${(S.rotR*57.3%360).toFixed(1)} 26 47)`);
   deckUpdate(shown,gt,st,flash);
   /* slower panels */
   acc20+=dt;if(acc20>=.05){acc20=0;readouts();}
