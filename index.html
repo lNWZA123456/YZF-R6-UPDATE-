@@ -114,7 +114,10 @@ input[type=range]{width:100%;height:34px;margin:0;accent-color:var(--accent);bac
 .gears button{min-width:64px}
 .seg{display:flex;flex-wrap:wrap;gap:6px}
 .seg button{flex:1 1 70px}
-.rows{display:flex;flex-direction:column;gap:10px}\n.gear-row{display:grid;grid-template-columns:54px minmax(0,1fr) 82px;gap:8px;align-items:center}\n.gear-row input,.two input{width:100%;min-width:0;background:var(--panel2);color:var(--fg);border:1px solid var(--line2);border-radius:7px;padding:8px;font:500 13px var(--f-mono)}\n.gear-row label{color:var(--mute)}
+.rows{display:flex;flex-direction:column;gap:10px}
+.gear-row{display:grid;grid-template-columns:54px minmax(0,1fr) 82px;gap:8px;align-items:center}
+.gear-row input,.two input{width:100%;min-width:0;background:var(--panel2);color:var(--fg);border:1px solid var(--line2);border-radius:7px;padding:8px;font:500 13px var(--f-mono)}
+.gear-row label{color:var(--mute)}
 .opt{display:grid;grid-template-columns:110px minmax(0,1fr) 40px;gap:10px;align-items:center}
 .opt output{font:500 13px var(--f-mono);text-align:right}
 .toggles{display:flex;flex-wrap:wrap;gap:8px}
@@ -144,20 +147,6 @@ canvas{display:block;width:100%;background:var(--panel2);border:1px solid var(--
 .legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin:8px 0 14px;font-size:12px;color:var(--mute)}
 .legend i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:14px}
-/* virtual engine component model */
-.engine-model-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.engine-control{background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:10px;min-width:0}
-.engine-control label{display:flex;justify-content:space-between;gap:8px;font-weight:500}
-.engine-control output{font:500 12px var(--f-mono);color:var(--accent);white-space:nowrap}
-.engine-control input{width:100%;margin-top:8px;accent-color:var(--accent)}
-.engine-control small{display:block;color:var(--mute);font-size:11px;margin-top:3px}
-.engine-specs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:10px 0}
-.engine-spec{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:9px;min-width:0}
-.engine-spec span{display:block;color:var(--mute);font-size:11px}
-.engine-spec strong{font:500 18px var(--f-mono)}
-.engine-warning{border:1px solid var(--accent-dim);border-radius:8px;padding:10px;color:var(--mute);font-size:12px;margin-bottom:12px}
-@media(max-width:600px){.engine-model-grid{grid-template-columns:1fr}.engine-specs{grid-template-columns:repeat(2,minmax(0,1fr))}}
-
 @media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}}
 .faults{display:flex;flex-direction:column;gap:6px}
 .faults label{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);cursor:pointer}
@@ -234,6 +223,36 @@ td.code{font-family:var(--f-mono);white-space:nowrap}
   .sub{display:none!important}
   .tachwrap{max-width:min(420px,64vh)}
 }
+
+/* ---------- engine parts + PS / HP tuning tab ---------- */
+.pwrTune{display:flex;flex-direction:column;gap:12px;min-width:0}
+.pwrIns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pwrIn{display:flex;flex-direction:column;gap:3px;background:var(--panel2);border:1px solid var(--line2);border-radius:10px;padding:8px 12px;min-width:0}
+.pwrIn span{font:500 11px var(--f-disp);letter-spacing:.08em;color:var(--mute)}
+.pwrIn input{width:100%;min-width:0;background:transparent;border:0;border-radius:4px;color:var(--fg);font:500 30px/1.15 var(--f-mono);padding:0;font-variant-numeric:tabular-nums}
+.pwrIn small{color:var(--mute);font-size:11px}
+.trimRow{display:grid;grid-template-columns:minmax(0,1fr) 64px;gap:10px;align-items:center}
+.trimRow input[type=range]{background:transparent;border:0;padding:0}
+.trimRow output{font:500 13px var(--f-mono);text-align:right;color:var(--accent)}
+.note.warn{color:var(--warn)}
+.ldRow{display:grid;grid-template-columns:104px minmax(0,1fr) 44px;gap:10px;align-items:center;font-size:12px}
+.ldRow label{color:var(--mute)}
+.ldRow output{font:500 12px var(--f-mono);text-align:right}
+.sys{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.sys h3{font:500 15px var(--f-disp);margin:0;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline}
+.sys h3 small{font:500 11px var(--f-mono);color:var(--mute);letter-spacing:.04em}
+.sys .seg button{flex:1 1 128px;text-align:left;display:flex;flex-direction:column;gap:2px;align-items:flex-start;padding:7px 10px;min-height:50px;background:var(--panel)}
+.sys .seg button b{font-weight:500;font-size:13px;line-height:1.25}
+.sys .seg button small{font:400 11px/1.2 var(--f-mono);color:var(--mute)}
+.sys .seg button[aria-pressed="true"]{background:var(--accent-dim)}
+.sys .seg button[aria-pressed="true"] small{color:#cfe9f7}
+.gradeRow{display:flex;flex-direction:column;gap:6px}
+.gradeRow .seg button{flex:1 1 64px;min-height:38px;align-items:center;text-align:center;justify-content:center}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.chips span{font:500 11px var(--f-mono);padding:2px 8px;border-radius:10px;border:1px solid var(--line2);color:var(--mute)}
+.chips span.up{color:var(--ok);border-color:#1f5a38}
+.chips span.dn{color:var(--warn);border-color:#6a4a0b}
+.chips span.src{border-style:dashed;color:var(--accent)}
 </style>
 <div class="wrap">
 <header class="top">
@@ -324,10 +343,7 @@ td.code{font-family:var(--f-mono);white-space:nowrap}
     </div>
     <div>
       <h2>ท่อไอเสีย</h2>
-      <div class="seg" id="exhSeg">
-        <button data-exh="stock" aria-pressed="false">ท่อเดิม</button>
-        <button data-exh="akra" aria-pressed="true">Akrapovič ปลายดาบ</button>
-      </div>
+      <div class="seg" id="exhSeg"></div>
       <p class="hint" id="exhHint" style="margin-top:6px"></p>
     </div>
     <div class="rows">
@@ -356,7 +372,7 @@ td.code{font-family:var(--f-mono);white-space:nowrap}
   <div class="tabs" role="tablist" id="tabs">
     <button role="tab" data-tab="sens" aria-pressed="true">เซ็นเซอร์สด</button>
     <button role="tab" data-tab="map" aria-pressed="false">แผนที่จูน ECU</button>
-    <button role="tab" data-tab="engine" aria-pressed="false">แบบจำลองเครื่องยนต์</button>
+    <button role="tab" data-tab="parts" aria-pressed="false">ชิ้นส่วนเครื่องยนต์และจูน PS/HP</button>
     <button role="tab" data-tab="dtc" aria-pressed="false">รหัสข้อผิดพลาด</button>
     <button role="tab" data-tab="log" aria-pressed="false">กราฟและไดโน</button>
     <button role="tab" data-tab="gear" aria-pressed="false">อัตราทดเกียร์</button>
@@ -384,27 +400,32 @@ td.code{font-family:var(--f-mono);white-space:nowrap}
   </div>
 
 
-
-  <div id="tab-engine" hidden>
-    <div class="engine-warning">โหมดนี้เป็นแบบจำลองเชิงการศึกษาเท่านั้น ค่า 0–100 เป็นดัชนีสมมติของซอฟต์แวร์ ไม่ใช่สเปกชิ้นส่วน ไม่ใช่ค่าจูนจริง และไม่สามารถใช้คาดการณ์ผลบนรถจริงได้ ค่า 50 คือจุดกลางมาตรฐานของแบบจำลอง</div>
-    <h2>ข้อมูลเครื่องยนต์อ้างอิง</h2>
-    <div class="engine-specs">
-      <div class="engine-spec"><span>ความจุจำลอง</span><strong>599 cc</strong></div>
-      <div class="engine-spec"><span>รูปแบบ</span><strong>4 สูบ</strong></div>
-      <div class="engine-spec"><span>วาล์ว</span><strong>4 / สูบ</strong></div>
-      <div class="engine-spec"><span>รอบอ้างอิงสูงสุด</span><strong>16k</strong></div>
+  <div id="tab-parts" hidden>
+    <div class="two">
+      <div class="pwrTune">
+        <h2 style="margin:0">จูนกำลังเครื่อง (PS / HP)</h2>
+        <div class="pwrIns">
+          <label class="pwrIn"><span>PS · แรงม้าเมตริก</span><input id="tunePS" type="number" step="0.5" min="1" inputmode="decimal"><small id="pwrSubPS">กำลังสูงสุดที่ตั้งเป้า</small></label>
+          <label class="pwrIn"><span>HP · แรงม้าอังกฤษ</span><input id="tuneHP" type="number" step="0.5" min="1" inputmode="decimal"><small>1 PS = 0.986 HP</small></label>
+        </div>
+        <div class="seg" id="viewSeg" role="group" aria-label="แสดงกำลังที่"><button data-v="crank" aria-pressed="true">เพลาข้อเหวี่ยง (สเปกรถ/ECU)</button><button data-v="wheel" aria-pressed="false">ล้อหลัง (ไดโนจริง ≈ −15%)</button></div>
+        <div class="trimRow"><input id="tuneRange" type="range" aria-label="จูนกำลังสูงสุด (PS)"><output id="trimO">+0.0%</output></div>
+        <div class="toggles" id="tunePresets">
+          <button data-tp="base">ตามชิ้นส่วน (0%)</button>
+          <button data-tp="safe">เต็มพิกัดที่รับได้</button>
+          <button data-tp="plus10">+10%</button>
+          <button data-tp="plus25">+25%</button>
+        </div>
+        <p class="note" id="pwrNote" style="margin:0"></p>
+        <div class="tiles" id="pwrTiles"></div>
+        <h2 style="margin:6px 0 0">ภาระของแต่ละระบบ (กำลังที่จูน ÷ กำลังที่ชิ้นส่วนรองรับ)</h2>
+        <div class="rows" id="loadBars"></div>
+        <div class="ldRow"><label>ความเครียดสะสม</label><div class="track"><i id="stressBar"></i></div><output id="stressO">0%</output></div>
+        <p class="note" style="margin:0">ตั้งกำลังสูงกว่าที่ชิ้นส่วนรองรับ ระบบไอดี/ไอเสียจะตีบ น้ำมันจะบางลง วาล์วจะลอยที่รอบสูง และภายในเครื่องจะเครียดสะสมจน ECU ลดกำลัง ตัวเลขกำลังเพิ่มของชิ้นส่วนอิงผลวัดที่ล้อหลังหรือที่ผู้ผลิตอ้างตามแท็ก "ที่มา" ในแต่ละชิ้น ส่วนกำลังที่แต่ละระบบรองรับเป็นค่าประมาณ ผลจริงของรถและไดโนแต่ละเครื่องต่างกันได้หลายเปอร์เซ็นต์ และโมเดลนี้ไม่ได้จำลองการรีแมปหัวฉีดหลังเปลี่ยนไอดี/ไอเสีย</p>
+        <div class="toggles"><button id="partsReset">คืนค่าชิ้นส่วนเดิมทั้งหมด</button></div>
+      </div>
+      <div class="rows" id="sysCards"></div>
     </div>
-    <h2>พารามิเตอร์ระบบเสมือน</h2>
-    <div class="engine-model-grid">
-      <div class="engine-control"><label for="em-intake">Intake · การตอบสนองทางไอดี <output id="em-intake-o">50</output></label><input id="em-intake" type="range" min="0" max="100" step="1" value="50"><small>ดัชนีสมมติที่มีผลกับเส้นแรงบิดช่วงรอบสูง</small></div>
-      <div class="engine-control"><label for="em-fuel">Fuel · สมดุลระบบเชื้อเพลิง <output id="em-fuel-o">50</output></label><input id="em-fuel" type="range" min="0" max="100" step="1" value="50"><small>ค่ากลาง 50 คือสมดุลในสมการจำลอง ค่าที่ห่างออกไปเพิ่มตัวคูณความสูญเสีย</small></div>
-      <div class="engine-control"><label for="em-exhaust">Exhaust · การตอบสนองทางไอเสีย <output id="em-exhaust-o">50</output></label><input id="em-exhaust" type="range" min="0" max="100" step="1" value="50"><small>ดัชนีสมมติที่มีผลตามช่วงรอบเครื่อง</small></div>
-      <div class="engine-control"><label for="em-valve">Valve Train · การตอบสนองชุดวาล์ว <output id="em-valve-o">50</output></label><input id="em-valve" type="range" min="0" max="100" step="1" value="50"><small>ตัวแปรเชิงแนวคิดสำหรับการเติมอากาศในแบบจำลอง</small></div>
-      <div class="engine-control"><label for="em-internal">Internal · ประสิทธิภาพภายใน <output id="em-internal-o">50</output></label><input id="em-internal" type="range" min="0" max="100" step="1" value="50"><small>ดัชนีสมมติรวมความสูญเสียภายในเครื่องยนต์</small></div>
-    </div>
-    <div class="toggles" style="margin-top:10px"><button id="engineReset">คืนค่ากลางของแบบจำลอง</button></div>
-    <div class="tiles" id="engineModelSummary" style="margin-top:10px"></div>
-    <p class="note">สมการภาพรวม: แรงบิดพื้นฐาน × ตัวคูณจำลองของไอดี × สมดุลเชื้อเพลิง × ไอเสีย × ชุดวาล์ว × ประสิทธิภาพภายใน จากนั้นคำนวณกำลังจากแรงบิดและรอบเครื่อง ค่าสัมประสิทธิ์ทั้งหมดเป็นค่าประกอบเพื่อสาธิตการทำงานของซอฟต์แวร์ ไม่ใช่ข้อมูลทดสอบหรือคำแนะนำในการดัดแปลงเครื่องยนต์จริง</p>
   </div>
 
   <div id="tab-gear" hidden>
@@ -464,9 +485,8 @@ td.code{font-family:var(--f-mono);white-space:nowrap}
     <canvas id="logC" height="200" aria-label="กราฟรอบเครื่อง ความเร็ว และคันเร่งตามเวลา"></canvas>
     <div class="legend"><span><i style="background:var(--accent)"></i>รอบเครื่อง (0–18,000)</span><span><i style="background:var(--warn)"></i>ความเร็ว (0–300 กม./ชม.)</span><span><i style="background:var(--ok)"></i>คันเร่ง</span><span><i style="background:var(--crit)"></i>ECU ตัดกำลัง</span></div>
     <h2>ไดโนจำลอง (เปิดคันเร่งเต็ม)</h2>
-    <div class="tiles" id="dynoSummary" style="margin-bottom:10px"></div>
     <canvas id="dynoC" height="260" aria-label="กราฟแรงบิดและกำลังตามรอบเครื่อง"></canvas>
-    <div class="legend"><span><i style="background:var(--accent)"></i>แรงบิด Nm</span><span><i style="background:var(--warn)"></i>กำลัง PS</span><span><i style="background:var(--dim)"></i>เส้นประคือค่าโรงงาน</span><span id="dynoTxt"></span></div>
+    <div class="legend"><span><i style="background:var(--accent)"></i>แรงบิด Nm</span><span><i style="background:var(--warn)"></i>กำลัง PS</span><span><i style="background:var(--ok)"></i>กำลัง HP</span><span><i style="background:var(--dim)"></i>เส้นประคือค่าโรงงาน</span><span id="dynoTxt"></span></div>
   </div>
 </section>
 </div>
@@ -516,7 +536,8 @@ const R=0.315, MASS=265, GR=[0,15.06,11.66,9.72,8.42,7.50,6.70], ETA=.94, JE=.04
 const STOCK_FRONT=16, STOCK_REAR=45;
 let gearRatios=GR.slice(1), sprocketFront=STOCK_FRONT, sprocketRear=STOCK_REAR;
 let gearBaseline={ratios:gearRatios.slice(),front:sprocketFront,rear:sprocketRear};
-const CDA=.34, CRR=.015, G0=9.81, CGB=.60, CGH=.66, WB=1.37, LIMIT=16000, TANK=17;
+const CDA=.34, CRR=.015, G0=9.81, CGB=.60, CGH=.66, WB=1.37, TANK=17;
+let LIMIT=16000;   /* rev limit; the valve train raises it (see LIMIT0 in the parts catalog) */
 const TQ=[[0,15],[1000,29],[2000,39],[3000,45],[4000,49],[5000,52],[6000,54],[7000,56],[8000,58.5],[9000,61],[10000,62.5],[10500,63],[11000,62.9],[12000,62],[13000,60.5],[14000,59.5],[14500,58.4],[15000,55.5],[16000,47],[17000,36]];
 const MODES=[
   {n:'ฝน',pw:.6,ex:1.5,tc:5,wc:3},
@@ -552,41 +573,141 @@ function mapGet(m,rpm,load){
   return lerp(lerp(m[r0][c0],m[r0][c1],tc),lerp(m[r1][c0],m[r1][c1],tc),tr);
 }
 
-/* Virtual component indices are software-only teaching parameters. 50 = neutral.
-   Coefficients are illustrative, not measured motorcycle calibration data. */
-const ENGINE_DEFAULTS={intake:50,fuel:50,exhaust:50,valve:50,internal:50};
-let engineModel={...ENGINE_DEFAULTS};
-function componentFactors(rpm,parts=ENGINE_DEFAULTS){
-  const hi=clamp((rpm-2500)/12000,0,1);
-  const intake=1+((parts.intake-50)/50)*.035*hi;
-  const fuel=1-Math.abs(parts.fuel-50)/50*.018;
-  const exhaust=1+((parts.exhaust-50)/50)*.022*hi;
-  const valve=1+((parts.valve-50)/50)*.03*(.35+.65*hi);
-  const internal=.94+(parts.internal/100)*.12;
-  return {intake,fuel,exhaust,valve,internal,total:clamp(intake*fuel*exhaust*valve*internal,.82,1.18)};
+/* ---------- engine parts: five systems ----------
+   Each option carries: tq = torque multiplier by rpm (stacked across all systems), cap = peak PS the part can support safely,
+   plus side effects (rev limit, knock margin, injector flow, displacement, compression).
+   The ECU power trim scales the whole stack. Where the tuned power passes a system's cap, that system is penalised:
+   intake / exhaust choke, fuel runs lean, valves float, the engine builds up stress. */
+const PS2HP=.98632, MN=37, LIMIT0=16000;   /* HP = PS x 0.98632 ; multiplier grid every 500 rpm up to 18,000 */
+const GRADES=[
+ {id:'91',n:'91',k:-1.5,d:'ออกเทนต่ำ ทนการน็อคได้น้อยกว่าเดิม ไม่เหมาะกับเครื่องที่กำลังอัดสูง'},
+ {id:'95',n:'95',k:0,d:'เกรดมาตรฐานของรถ'},
+ {id:'98',n:'98',k:1,d:'ออกเทนสูง ทนการน็อคได้มากขึ้น แต่ตัวน้ำมันเองไม่เพิ่มกำลัง ต้องเดินไทม์มิ่งเพิ่มถึงจะได้'},
+ {id:'100',n:'เรซ 100+',k:2,d:'น้ำมันแข่งออกเทนสูงสุด ทนการน็อคได้มากที่สุด เหมาะกับเครื่องกำลังอัดสูง'}];
+/* Source tags: "วัดจริง" = a published dyno / bench result, "ผู้ผลิตอ้าง" = maker's claim, "คำนวณ" = worked out from specs, "ประมาณ" = my estimate.
+   Gains are rear-wheel percentages from those sources, applied to the crank curve. Caps are estimates: stock parts flow about 5% more than a stock R6 makes. */
+const SYS=[
+ {id:'intake',th:'ระบบไอดี',en:'Intake System',opts:[
+  {id:'stock',n:'ชุดไอดีเดิม',s:'STD',cap:130,snd:1,tq:[[3000,1]],src:'สเปกโรงงาน',
+   d:'ไส้กรอง แอร์บ็อกซ์ และท่อไอดีเดิมจากโรงงาน เงียบและตอบสนองคันเร่งนุ่ม'},
+  {id:'filter',n:'ไส้กรองไหลดี',s:'FILTER',cap:133,snd:1.15,tq:[[3000,1.002],[6000,1.006],[9000,1.012],[12000,1.012],[17500,1.012]],src:'วัดจริง (รถอีกรุ่น +1.2 bhp)',
+   d:'ไส้กรองอากาศแบบไหลดี ได้กำลังเพิ่มเพียงราว 1% และทำให้ส่วนผสมบางลงเล็กน้อย เสียงดูดอากาศดังขึ้น'},
+  {id:'ram',n:'แอร์บ็อกซ์ + ปากแตรสั้น',s:'AIRBOX',cap:142,snd:1.5,tq:[[3000,.995],[6000,1],[9000,1.015],[12000,1.03],[14500,1.03],[17500,1.03]],src:'วัดจริง (รถอีกรุ่น +3 bhp)',
+   d:'ไส้กรองไหลดีร่วมกับปรับแอร์บ็อกซ์และตัดปากแตรกลางให้สั้นลง ได้กำลังเพิ่มราว 3% ช่วงรอบกลางถึงสูง แลกกับแรงบิดรอบต่ำที่ลดลงนิดหน่อย'},
+  {id:'race',n:'ปากแตรไฮเรฟ + ลิ้นเร่งแข่ง',s:'STACKS',cap:160,snd:1.9,tq:[[3000,.99],[9000,1],[11000,1.01],[12500,1.04],[14500,1.06],[17500,1.07]],src:'ผู้ผลิตอ้าง (ลดทอนแล้ว)',
+   d:'ปากแตรไอดีชุดไฮเรฟและแอร์บ็อกซ์แข่ง กำลังแทบเท่าเดิมถึง 11,000 รอบ แล้วเพิ่มราว 6% ที่ 14,500 รอบขึ้นไป ผู้ผลิตโฆษณาไว้สูงกว่านี้มาก ผมลดลงมาให้ระวังไว้ก่อน'}]},
+ {id:'fuel',th:'ระบบน้ำมัน',en:'Fuel System',opts:[
+  {id:'stock',n:'หัวฉีด + ปั๊มเดิม',s:'STD',cap:134,inj:1,tq:[[3000,1]],src:'คำนวณ (สมมติหัวฉีดเดิมใช้ ~75% ที่กำลังสูงสุด)',
+   d:'หัวฉีดและปั๊มน้ำมันเดิมจากโรงงาน ขนาดหัวฉีดเดิมผมไม่พบข้อมูล จึงคำนวณย้อนจากกำลังสูงสุดโดยสมมติว่าใช้งานราว 75% ของเวลาเปิดหัวฉีด (เพดานที่ผู้ผลิตหัวฉีดแนะนำคือ 85%)'},
+  {id:'inj',n:'หัวฉีดไหลสูง +15%',s:'INJ +15%',cap:154,inj:1.15,tq:[[3000,1]],src:'คำนวณ (สูตรขนาดหัวฉีด)',
+   d:'หัวฉีดไหลมากกว่าเดิม 15% ตัวหัวฉีดเองไม่เพิ่มกำลัง เพียงทำให้จ่ายน้ำมันทันเมื่อกำลังเพิ่ม'},
+  {id:'pump',n:'หัวฉีด +30% + ปั๊มแรงดันสูง',s:'INJ +30%',cap:174,inj:1.3,tq:[[3000,1]],src:'คำนวณ (สูตรขนาดหัวฉีด)',
+   d:'หัวฉีดไหลมากกว่าเดิม 30% พร้อมปั๊มติ๊กที่จ่ายแรงดันได้ทัน รองรับเครื่องที่แรงขึ้นมาก'},
+  {id:'race',n:'ชุดน้ำมันแข่ง +50%',s:'INJ +50%',cap:201,inj:1.5,tq:[[3000,1]],src:'คำนวณ (สูตรขนาดหัวฉีด)',
+   d:'หัวฉีดไหลมากกว่าเดิม 50% รางหัวฉีดและเร็กูเลเตอร์ปรับแรงดันได้ สำหรับเครื่องแข่ง'}]},
+ {id:'exhaust',th:'ระบบไอเสีย',en:'Exhaust System',opts:[
+  {id:'stock',n:'ท่อเดิม',s:'STD',cap:130,tq:[[3000,1]],src:'สเปกโรงงาน',
+   d:'ท่อไอเสียเดิมจากโรงงาน หนักราว 8.1 กก. เสียงเงียบและนุ่มกว่า'},
+  {id:'akra',n:'Akrapovič ปลายดาบ',s:'AKRA',cap:133,tq:[[3000,1],[8000,1.004],[10000,1.012],[11800,1.018],[14500,1.014],[17500,1.012]],src:'วัดจริง Akrapovič (R6 รุ่นก่อน)',
+   d:'Slip-on ไทเทเนียม ปลายคาร์บอนตัดเฉียง เสียงทุ้มดังขึ้น แผดชัดตอนรอบสูง แตกป๊อปตอนถอนคันเร่ง กำลังเพิ่มจริงน้อยกว่าที่คนคิด ผลวัดของ Akrapovič เอง 117.5 เป็น 119.1 HP (+1.4%) มากสุด +1.7 HP ที่ 11,800 รอบ'},
+  {id:'full',n:'ท่อครบชุด (มีแคท)',s:'FULL',cap:142,tq:[[3000,1],[6000,1.004],[9000,1.015],[12000,1.03],[14500,1.035],[17500,1.035]],src:'ประมาณ (ระหว่าง slip-on กับท่อแข่ง)',
+   d:'คอท่อและกระป๋องไทเทเนียมครบชุดที่ยังมีแคทตาลิติก ผ่านกฎหมายได้ ไม่พบผลวัดตรงๆ จึงประมาณกำลังเพิ่มราว 3.5% อยู่ระหว่าง slip-on กับท่อแข่ง'},
+  {id:'race',n:'ท่อแข่งเต็มระบบ (ไม่มีแคท)',s:'RACE',cap:160,tq:[[3000,.995],[6000,1],[8000,1.015],[10500,1.041],[12000,1.05],[14500,1.061],[17500,1.061]],src:'วัดจริง MCN (R6 2017 +7 bhp)',
+   d:'Akrapovič Racing เต็มระบบ นิตยสาร MCN วัดบน R6 2017 ได้กำลังเพิ่ม 7 bhp (+6%) แรงบิดเพิ่ม 45.5 เป็น 47.4 ft-lb (+4%) เบากว่าท่อเดิม 4.2 กก. เสียงดังมาก ไม่ผ่านกฎหมายใช้บนถนน'}]},
+ {id:'valve',th:'ชุดวาล์ว',en:'Valve Train',opts:[
+  {id:'stock',n:'ชุดวาล์วเดิม',s:'STD',cap:130,rev:0,tq:[[3000,1]],src:'สเปกโรงงาน',
+   d:'R6 รุ่นนี้ใช้วาล์วไทเทเนียมมาตั้งแต่โรงงานอยู่แล้ว แคมและสปริงเดิม ตัดรอบที่ 16,000'},
+  {id:'spring',n:'สปริงวาล์วแข็งขึ้น',s:'SPRING',cap:133,rev:500,tq:[[3000,1],[14500,1],[16000,1.02],[17500,1.05]],src:'ประมาณ',
+   d:'สปริงวาล์วแข็งขึ้นกันวาล์วลอยที่รอบสูง ตัวสปริงไม่เพิ่มกำลังเอง แต่ให้ขยับรอบตัดเป็น 16,500 ได้'},
+  {id:'cam',n:'แคมชาฟท์ซิ่ง + สปริง',s:'CAMS',cap:145,rev:750,tq:[[3000,1],[6000,1],[8000,1.01],[10000,1.03],[12000,1.045],[14500,1.05],[16000,1.07],[17500,1.09]],src:'ผู้ผลิตอ้าง EDR (+5–7 hp)',
+   d:'แคมแต่งแบบเปลี่ยนใส่ตรงรุ่น ผู้ผลิตอ้างกำลังเพิ่ม 5–7 hp ตั้งแต่ราว 8,000 รอบจนเกือบ 17,000 รอบ ปรับรอบตัดเป็น 16,750'},
+  {id:'race',n:'แคมแข่งไฮเรฟ + สปริงแข่ง',s:'RACE',cap:158,rev:1000,tq:[[3000,.985],[6000,.985],[8000,1.01],[10000,1.035],[12000,1.055],[14500,1.065],[16000,1.09],[17500,1.13]],src:'ประมาณจากโฆษณา EDR',
+   d:'แคมแข่งโปรไฟล์ดุกว่า สปริงแข่ง และปลดรอบตัดเป็น 17,000 ได้กำลังรอบสูงเพิ่มอีก แลกกับแรงบิดรอบต่ำที่หายไปราว 1.5%'}]},
+ {id:'engine',th:'ภายในเครื่องยนต์',en:'Internal Engine',opts:[
+  {id:'stock',n:'เครื่องเดิม',s:'STD',cap:138,disp:599,cr:13.1,tq:[[3000,1]],src:'สเปกโรงงาน',
+   d:'เครื่อง 599 ซีซี 4 สูบ กระบอก 67 x 42.5 มม. กำลังอัด 13.1:1'},
+  {id:'forged',n:'ลูกสูบฟอร์จ 67 มม. + ก้านเสริมแรง',s:'FORGED',cap:160,disp:599,cr:13.2,knock:-.2,optShift:.1,
+   tq:[[3000,1.002],[9000,1.004],[14500,1.004],[17500,1.003]],src:'EDR: CR ≈ 13.2:1',
+   d:'ลูกสูบฟอร์จขนาดเดิม 67 มม. กำลังอัดเพิ่มเป็นราว 13.2:1 กำลังแทบไม่เพิ่ม ข้อดีคือทนรอบสูงและภาระหนักได้มากขึ้น'},
+  {id:'big',n:'บิ๊กบอร์ 69 มม. (636 ซีซี)',s:'636 CC',cap:175,disp:636,cr:13.8,knock:-1,optShift:.8,
+   tq:[[3000,1.065],[6000,1.07],[9000,1.07],[12000,1.065],[14500,1.055],[17500,1.045]],src:'คำนวณ (ปริมาตร +6.2%, CR 13.8:1 ตาม EDR)',
+   d:'ขยายกระบอกเป็น 69 มม. ได้ 636 ซีซี กำลังอัดราว 13.8:1 ต้องเจียรกระบอกและชุบใหม่ แรงบิดเพิ่มตามปริมาตรราว 6–7% ที่รอบกลาง รอบสูงเพิ่มน้อยลงเพราะไอดีกับไอเสียเดิมไหลไม่ทัน ใช้น้ำมัน 92 ขึ้นไปได้กับฝาสูบเดิม'},
+  {id:'head',n:'636 ซีซี + ฝาสูบปาดกำลังอัด',s:'636 + HEAD',cap:185,disp:636,cr:14.2,knock:-2,optShift:1.2,
+   tq:[[3000,1.075],[6000,1.085],[9000,1.085],[12000,1.08],[14500,1.07],[17500,1.06]],src:'ประมาณ (EDR: ปาดฝาได้กำลังเพิ่ม)',
+   d:'บิ๊กบอร์ 636 ซีซี พร้อมปาดฝาสูบเพิ่มกำลังอัดเป็นราว 14.2:1 ได้กำลังเพิ่มอีกราว 1.5% แต่น็อคง่ายมาก ควรใช้น้ำมันออกเทนสูงและลดไทม์มิ่ง'}]}];
+const optOf=(sys,id)=>SYS.find(s=>s.id===sys).opts.find(o=>o.id===id);
+const STOCK_SEL={intake:'stock',fuel:'stock',exhaust:'stock',valve:'stock',engine:'stock'};
+const SEL={intake:'stock',fuel:'stock',exhaust:'akra',valve:'stock',engine:'stock'};   /* fitted parts (default: stock bike + Akrapovic) */
+const WHEEL=.85, vf=()=>VIEW==='wheel'?WHEEL:1;   /* rear-wheel power is roughly 15% below crank power (RideApart) */
+let VIEW='crank', GRADE='95', TRIM=1;                                                              /* fuel grade, ECU power trim (1 = whatever the parts give) */
+
+function mulAt(su,rpm){const x=clamp(rpm/500,0,MN-1.001),i=x|0;return su.m[i]+(su.m[i+1]-su.m[i])*(x-i);}
+function setupBase(sel,grade,trim){
+  const gr=GRADES.find(g=>g.id===grade)||GRADES[1], os=SYS.map(s=>optOf(s.id,sel[s.id]));
+  const su={sel:{...sel},grade,trim,m:new Float32Array(MN),cap:{},ov:{},kmargin:gr.k,optShift:0,lean:0,stressK:0,
+    inj:os[1].inj,rev:os[3].rev,disp:os[4].disp,cr:os[4].cr,snd:os[0].snd,air:1,pot:0,P1:0,worst:null,act:null};
+  SYS.forEach((s,k)=>{su.cap[s.id]=os[k].cap;su.kmargin+=os[k].knock||0;su.optShift+=os[k].optShift||0;});
+  /* intake, exhaust and valve train share one airflow path, so their gains overlap: each extra upgraded system costs 12% of the combined gain */
+  const FL=[0,2,3], nUp=FL.filter(k=>sel[SYS[k].id]!=='stock').length, ovl=1-.12*Math.max(0,nUp-1);
+  for(let i=0;i<MN;i++){
+    const r=i*500;let g=0;for(const k of FL)g+=interp(os[k].tq,r)-1;
+    su.m[i]=trim*(1+g*ovl)*interp(os[1].tq,r)*interp(os[4].tq,r);
+  }
+  return su;
 }
+/* peak power / torque over the usable rev range at full throttle, neutral ride mode, no faults */
+function peakOf(su,m){
+  let ps=0,pr=0,nm=0,nr=0;
+  for(let r=2000;r<=LIMIT0+su.rev;r+=250){
+    const c=calcTorque(r,1,m,{F:{},ect:90,iat:34,vb:13.8,mode:{pw:1},derate:1,su}),p=c.T*r*.10472/1000*1.3596;
+    if(p>ps){ps=p;pr=r;} if(c.T>nm){nm=c.T;nr=r;}
+  }
+  return{ps,pr,nm,nr};
+}
+function makeSetup(sel,grade,trim,m){
+  m=m||maps;
+  const su=setupBase(sel,grade,trim), pk=peakOf(su,m);
+  su.pot=pk.ps; su.P1=pk.ps/trim;           /* potential power: linear in trim, so P1 is the peak at trim = 1 */
+  let worst=null;
+  SYS.forEach(s=>{const ov=Math.max(0,su.pot/su.cap[s.id]-1);su.ov[s.id]=ov;if(ov>.02&&(!worst||ov>worst.ov))worst={id:s.id,th:s.th,ov};});
+  su.worst=worst;
+  const ci=Math.min(.35,su.ov.intake*.55), ce=Math.min(.35,su.ov.exhaust*.55), cv=Math.min(.3,su.ov.valve*.6);
+  for(let i=0;i<MN;i++){
+    const r=i*500, w=clamp(.4+.6*r/16000,0,1);
+    su.m[i]*=(1-ci*w)*(1-ce*w)*(1-cv*clamp((r-9000)/6000,0,1));
+  }
+  su.lean=Math.min(3,su.ov.fuel*6);
+  su.kmargin-=su.ov.engine*8;
+  su.stressK=su.ov.engine>0?su.ov.engine*40:0;
+  let a=0;for(let i=6;i<=29;i++)a+=su.m[i];
+  su.air=su.disp/599*a/24;                    /* air flow scale for the injector / fuel-use readouts */
+  su.act=peakOf(su,m);
+  return su;
+}
+const FSETUP=makeSetup(STOCK_SEL,'95',1,{afr:FAFR,ign:FIGN});   /* factory reference for the dyno */
+let SETUP=makeSetup(SEL,GRADE,TRIM);
 
 /* Torque from the map set. Shared by the live engine and the dyno. */
 function calcTorque(rpm,load,m,c){
-  const tw=interp(TQ,rpm), ld=load*100, F=c.F;
+  const tw=interp(TQ,rpm), ld=load*100, F=c.F, su=c.su||SETUP;
   let afr=mapGet(m.afr,rpm,ld), adv=mapGet(m.ign,rpm,ld);
-  const opt=mapGet(OPT,rpm,ld), ref=14.2-1.4*load;
+  const opt=mapGet(OPT,rpm,ld)-su.optShift, ref=14.2-1.4*load;
   if(F.o2)afr+=.9;
   if(F.fuelp&&rpm>8000)afr+=(rpm-8000)/6000*1.8;
+  if(su.lean)afr+=su.lean*clamp((rpm-5000)/8000,0,1);   /* fuel system out of its depth: runs lean up top */
   const d=afr-ref, mA=Math.max(.55,1-(d>0?.03:.02)*d*d);
   const heat=Math.max(0,c.ect-105)*.25+Math.max(0,c.iat-48)*.12;
   const e=adv-opt;
-  const sev=load>.4?Math.max(0,e-3+heat+(load>.65&&afr>13.9?(afr-13.9)*1.1:0)):0;
+  const sev=load>.4?Math.max(0,e-3-su.kmargin+heat+(load>.65&&afr>13.9?(afr-13.9)*1.1:0)):0;
   const advAct=adv-sev*.8, e2=advAct-opt;
   const mI=Math.max(.5,1-.004*e2*e2-sev*.01);
   let f=1;
   if(F.miss)f*=.76;
   if(F.fuelp&&rpm>9000)f*=1-(rpm-9000)/6000*.3;
   if(c.vb<10.8)f*=.93;
-  /* Akrapovic slip-on: less back-pressure, small gain that grows toward the top end (approx. +3 PS) */
-  if(c.exh==='akra')f*=1.008+.022*clamp((rpm-9000)/5000,0,1);
-  const parts=componentFactors(rpm,c.components||ENGINE_DEFAULTS);
-  return{T:tw*mA*mI*f*c.mode.pw*(c.derate||1)*parts.total,afr,adv:advAct,sev,tw,parts};
+  /* fitted parts (intake / fuel / exhaust / valve train / engine) x ECU power trim, with overload penalties baked in */
+  f*=mulAt(su,rpm);
+  return{T:tw*mA*mI*f*c.mode.pw*(c.derate||1),afr,adv:advAct,sev,tw};
 }
 
 /* ---------- state ---------- */
@@ -603,7 +724,8 @@ const DTCDEF={
  tps:['P0122','ตัวรับรู้ลิ้นเร่ง (TPS) แรงดันต่ำ'],ect:['P0117','ตัวรับรู้อุณหภูมิน้ำ (ECT) สัญญาณผิดปกติ'],
  o2:['P0135','ฮีตเตอร์ตัวรับรู้ O₂ ขัดข้อง'],miss:['P0303','จุดระเบิดพลาดสูบที่ 3'],
  fuelp:['P0087','ความดันรางน้ำมันต่ำเกินไป'],chg:['P0562','แรงดันระบบไฟต่ำ'],fan:['P0480','วงจรควบคุมพัดลมระบายความร้อนขัดข้อง'],
- heat:['P0217','เครื่องยนต์ร้อนเกินกำหนด'],knock:['P0325','ตรวจพบการน็อค ECU ถอยไทม์มิ่ง'],lowv:['P0563','แรงดันแบตเตอรี่ต่ำจนเครื่องดับ']};
+ heat:['P0217','เครื่องยนต์ร้อนเกินกำหนด'],knock:['P0325','ตรวจพบการน็อค ECU ถอยไทม์มิ่ง'],lowv:['P0563','แรงดันแบตเตอรี่ต่ำจนเครื่องดับ'],
+ stress:['P1650','เครื่องยนต์รับภาระเกินพิกัด ชิ้นส่วนภายในเสี่ยงเสียหาย']};
 const dtcLog={};
 function setDtc(k,active){
   const r=dtcLog[k];
@@ -615,10 +737,10 @@ let dtcDirty=true;
 const S={key:false,run:false,starting:false,crankT:0,selfT:0,w:0,v:0,gear:0,s:0,th:0,thv:0,acc:0,accS:0,
   ect:33,iat:33,vb:12.6,fuel:14,odo:0,iscI:0,lim:false,cutT:1,cutW:1,qsT:0,pendT:0,pendGear:0,blipT:0,fan:false,
   sh:0,map:101,afr:14.7,adv:0,sev:0,pw:0,duty:0,ff:0,Te:0,absAct:0,lockAct:0,knockHold:0,ecuEct:33,tpsRead:0,
-  mode:2,surf:0,amb:33,tscale:1,time:0,derate:1,stall:false,interlock:false,lcOn:false,limRpm:LIMIT};
+  mode:2,surf:0,amb:33,tscale:1,time:0,derate:1,stall:false,interlock:false,lcOn:false,limRpm:LIMIT,stress:0};
 const U={tps:0,clutch:0,brake:0};
 const opts={qs:true,lc:false,abs:true,tc:2,wc:2};
-let EXH='akra';   /* exhaust: 'stock' or 'akra' (Akrapovic slip-on, slash-cut carbon tip) */
+let EXH='akra';   /* exhaust sound class for the audio engine: 'stock' or 'akra' (any aftermarket exhaust). The fitted exhaust is SEL.exhaust */
 
 /* ---------- physics step ---------- */
 function step(dt){
@@ -653,11 +775,15 @@ function step(dt){
 
   /* overheat derate and shutdown */
   S.derate=S.ect>112?clamp(1-(S.ect-112)*.08,.3,1):1;
+  /* engine stress: only builds while the tuned power is past what the internals can take */
+  if(S.run&&SETUP.stressK>0&&S.sh>.6&&rpm>6000)S.stress=Math.min(100,S.stress+dt*SETUP.stressK*S.sh*Math.pow(clamp(rpm/16000,0,1.2),2));
+  else S.stress=Math.max(0,S.stress-dt*1.5);
+  if(S.stress>80)S.derate*=1-clamp((S.stress-80)/20,0,1)*.45;
   if(S.run&&S.ect>122){S.run=false;S.stall=true;}
 
   /* engine torque */
   const Tb=-(3+.0017*rpm);
-  const calc=calcTorque(rpm,sh,maps,{F,ect:S.ect,iat:S.iat,vb:S.vb,mode,derate:S.derate,exh:EXH,components:engineModel});
+  const calc=calcTorque(rpm,sh,maps,{F,ect:S.ect,iat:S.iat,vb:S.vb,mode,derate:S.derate,su:SETUP});
   S.afr=calc.afr;S.adv=calc.adv;S.sev=calc.sev;
   let Te;
   if(!S.run){Te=S.starting&&S.key&&!S.interlock?(28-S.w)*3:Tb;}
@@ -748,16 +874,14 @@ function derive(){
   const rho=1.2*293/(273+S.iat);
   const cold=S.ecuEct<60?(60-S.ecuEct)/60*1.6:0;
   const afrA=Math.max(9.5,S.afr-cold);
-  const air=.1498*ve*(S.map/101.3)*rho, fc=air/afrA;
+  const air=.1498*ve*(S.map/101.3)*rho*SETUP.air, fc=air/afrA;
   const cut=S.lim||S.qsT>0||!run;
   const dead=.9+(14-clamp(S.vb,8,15))*.12;
-  S.pw=cut||rpm<200?0:fc/3.45*1000+dead;
+  S.pw=cut||rpm<200?0:fc/(3.45*SETUP.inj)*1000+dead;
   S.duty=rpm>0?Math.min(100,S.pw/(120000/Math.max(rpm,1))*100):0;
   S.ff=cut?0:fc*4*rpm/120/.74*3.6;
   S.afrShow=cut?0:afrA;
-  S.kW=Math.max(0,S.Te*S.w/1000);
-  S.PS=S.kW/.73549875;
-  S.HP=S.kW/.745699872;
+  S.PS=Math.max(0,S.Te*S.w/1000)*1.3596;
   S.tpsRead=F.tps?clamp(S.sh*.35+(Math.random()-.5)*.1,0,1):U.tps;
 }
 
@@ -774,7 +898,7 @@ function createEngineAudio(ctx,dest){
   const lim=ctx.createDynamicsCompressor();
   lim.threshold.value=-3;lim.knee.value=0;lim.ratio.value=20;lim.attack.value=.001;lim.release.value=.08;
   mix.connect(comp);comp.connect(master);master.connect(lim);lim.connect(dest);
-  let X=0;   /* 0 = stock can, 1 = Akrapovic */
+  let X=0, IN=1;   /* X: 0 = stock can, 1 = aftermarket exhaust ; IN: intake roar scale */
 
   const nb=ctx.createBuffer(1,sr*2,sr),nd=nb.getChannelData(0);
   for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
@@ -822,6 +946,7 @@ function createEngineAudio(ctx,dest){
   const A={};
   A.setVol=(v,t)=>master.gain.setTargetAtTime(v,t,.06);
   /* swap the can: deeper body boom, brighter header/can resonances, lumpier idle */
+  A.setIntake=v=>{IN=v;};
   A.setExhaust=(k,t)=>{
     X=k==='akra'?1:0;
     f1.frequency.setTargetAtTime(X?112:140,t,.08);f1.gain.setTargetAtTime(X?10:7,t,.08);
@@ -842,7 +967,7 @@ function createEngineAudio(ctx,dest){
     const live=st.run?1:0, cutK=st.cut?.15:1;
     rG.gain.setTargetAtTime(X*live*cutK*(st.decel?.22:.1+.32*ld+.12*rN),t,.04);
     bpIn.frequency.setTargetAtTime(500+2200*rN,t,.05);
-    gIn.gain.setTargetAtTime(live*cutK*(.015+.5*ld*rN*rN+.05*ld),t,.05);
+    gIn.gain.setTargetAtTime(live*cutK*(.015+.5*ld*rN*rN+.05*ld)*IN,t,.05);
     gEx.gain.setTargetAtTime(live*(.04+.22*ld)*(1-.5*Math.min(1,rN))*(1+1.1*X),t,.06);
     gWi.gain.setTargetAtTime(.22*Math.pow(Math.min(1.3,st.kmh/260),2.2),t,.1);
     const ty=Math.max(st.slip*1.2,st.lock?.6:0,st.abs?.15:0);
@@ -880,6 +1005,7 @@ function ensureAudio(){
     AU={ctx,api:createEngineAudio(ctx,ctx.destination)};
     AU.api.setVol(volGain(),ctx.currentTime);
     AU.api.setExhaust(EXH,ctx.currentTime);
+    AU.api.setIntake(SETUP.snd);
     if(ctx.state==='suspended')ctx.resume().catch(()=>{});
   }catch(e){AU=null;}
 }
@@ -929,20 +1055,28 @@ const ang=r=>(135+270*r/TMAX)*Math.PI/180;
 const PT=(r,rad)=>[150+Math.cos(ang(r))*rad,150+Math.sin(ang(r))*rad];
 function arcD(r0,r1,rad){const a=PT(r0,rad),b=PT(r1,rad);return`M${a[0].toFixed(2)} ${a[1].toFixed(2)} A${rad} ${rad} 0 ${(r1-r0)/TMAX*270>180?1:0} 1 ${b[0].toFixed(2)} ${b[1].toFixed(2)}`;}
 
-/* race TFT tachometer: 72 bars of 250 rpm, each taller than the last, rising to the redline */
+/* race TFT tachometer: 72 bars of 250 rpm, each taller than the last, rising to the redline (the redline moves with the valve train) */
 const segG=$('#rpmSegs'),SEGN=TMAX/250,SX0=20,SX1=380,SBASE=80,segs=[];
 const segX=r=>SX0+(SX1-SX0)*r/TMAX;
-for(let i=0;i<SEGN;i++){
-  const r=i*250,h=8+48*Math.pow((i+1)/SEGN,1.5),x=segX(r),w=(SX1-SX0)/SEGN-1.3;
-  const cls='sg'+(r>=16000?' red':r>=14000?' w':'');
-  segs.push(mk('rect',{x:x.toFixed(2),y:(SBASE-h).toFixed(2),width:w.toFixed(2),height:h.toFixed(2),rx:.8,class:cls},segG));
-}
-for(let r=0;r<=TMAX;r+=1000){
-  const x=segX(r)+(r===TMAX?-2:0);
-  mk('line',{x1:x,y1:SBASE+3,x2:x,y2:SBASE+(r%2000?6:9),style:`stroke:${r>=16000?'var(--crit)':'var(--mute)'};stroke-width:1`},segG);
-  if(r%2000===0){const t=mk('text',{x,y:SBASE+21,'text-anchor':r===0?'start':r===TMAX?'end':'middle',class:'d-num'+(r>=16000?' red':'')},segG);t.textContent=r/1000;}
-}
+const SHL=[12500,13000,13500,14000,14500,15000,15300,15600,15800,15950];
+const SHL_OFF=[-3500,-3000,-2500,-2000,-1500,-1000,-700,-400,-200,-50];
 let litN=-1,driveT=0;
+function buildTach(){
+  segG.innerHTML='';segs.length=0;
+  for(let i=0;i<SEGN;i++){
+    const r=i*250,h=8+48*Math.pow((i+1)/SEGN,1.5),x=segX(r),w=(SX1-SX0)/SEGN-1.3;
+    const cls='sg'+(r>=LIMIT?' red':r>=LIMIT-2000?' w':'');
+    segs.push(mk('rect',{x:x.toFixed(2),y:(SBASE-h).toFixed(2),width:w.toFixed(2),height:h.toFixed(2),rx:.8,class:cls},segG));
+  }
+  for(let r=0;r<=TMAX;r+=1000){
+    const x=segX(r)+(r===TMAX?-2:0);
+    mk('line',{x1:x,y1:SBASE+3,x2:x,y2:SBASE+(r%2000?6:9),style:`stroke:${r>=LIMIT?'var(--crit)':'var(--mute)'};stroke-width:1`},segG);
+    if(r%2000===0){const t=mk('text',{x,y:SBASE+21,'text-anchor':r===0?'start':r===TMAX?'end':'middle',class:'d-num'+(r>=LIMIT?' red':'')},segG);t.textContent=r/1000;}
+  }
+  litN=-1;
+  SHL.forEach((_,i)=>{SHL[i]=LIMIT+SHL_OFF[i];});
+}
+buildTach();
 function tachDraw(shown,flash){
   const n=clamp(Math.ceil(shown/250-.001),0,SEGN);
   if(n!==litN){const a=Math.min(n,Math.max(litN,0)),b=Math.max(n,Math.max(litN,0));
@@ -952,7 +1086,7 @@ function tachDraw(shown,flash){
 }
 
 /* shift lights + lamps */
-const SHL=[12500,13000,13500,14000,14500,15000,15300,15600,15800,15950], shiftEl=$('#shift');
+const shiftEl=$('#shift');
 SHL.forEach((_,i)=>{const e=document.createElement('i');e.dataset.c=i>=8?'r':i>=5?'a':'';shiftEl.appendChild(e);});
 const LAMPS=[['mil','ตรวจเครื่อง','warn'],['heat','ร้อนเกิน','crit'],['batt','แบตเตอรี่','crit'],['fuel','น้ำมันต่ำ','warn'],['tc','TC','warn'],['wc','WHEELIE','warn'],
  ['abs','ABS','warn'],['knock','น็อค','warn'],['lim','ตัดรอบ','crit'],['qs','QS','info'],['lc','LAUNCH','info'],['fan','พัดลม','info']];
@@ -967,11 +1101,11 @@ const TILES=[
  ['lam','แลมบ์ดา (λ)','',.7,1.2,v=>v?v.toFixed(2):'--'],['vb','แรงดันไฟระบบ','V',8,15,v=>v.toFixed(1)],
  ['pw','เวลาฉีด (PW)','ms',0,12,v=>v.toFixed(2)],['duty','Duty หัวฉีด','%',0,100,v=>v.toFixed(0)],
  ['adv','มุมจุดระเบิด','° BTDC',0,45,v=>v.toFixed(1)],['ff','อัตราสิ้นเปลือง','L/h',0,30,v=>v.toFixed(1)],
- ['eco','ประหยัดน้ำมัน','L/100กม.',0,20,v=>v?v.toFixed(1):'--'],['pwr','กำลังเครื่อง','PS',0,140,v=>v.toFixed(0)],
- ['tq','แรงบิดเครื่อง','Nm',-30,70,v=>v.toFixed(0)],['slip','ล้อหลังลื่นไถล','%',0,70,v=>v.toFixed(0)],
+ ['eco','ประหยัดน้ำมัน','L/100กม.',0,20,v=>v?v.toFixed(1):'--'],['pwr','กำลังเครื่อง','PS',0,200,v=>v.toFixed(0)],['hp','กำลังเครื่อง','HP',0,200,v=>v.toFixed(0)],
+ ['tq','แรงบิดเครื่อง','Nm',-30,90,v=>v.toFixed(0)],['slip','ล้อหลังลื่นไถล','%',0,70,v=>v.toFixed(0)],
  ['pitch','มุมยกล้อหน้า','°',0,70,v=>v.toFixed(0)],['g','แรง G ตามยาว','G',-1.2,1.2,v=>v.toFixed(2)],
- ['fuel','น้ำมันคงเหลือ','L',0,17,v=>v.toFixed(1)],['odo','ระยะทางสะสม','กม.',0,50,v=>v.toFixed(2)]];
-const HI={ect:[105,115],ectr:[105,115],iat:[55,65],slip:[15,30],pitch:[35,55]}, LO={vb:[11.5,10],fuel:[3,1]};
+ ['fuel','น้ำมันคงเหลือ','L',0,17,v=>v.toFixed(1)],['odo','ระยะทางสะสม','กม.',0,50,v=>v.toFixed(2)],['stress','ภาระชิ้นส่วนภายใน','%',0,100,v=>v.toFixed(0)]];
+const HI={ect:[105,115],ectr:[105,115],iat:[55,65],slip:[15,30],pitch:[35,55],stress:[60,85]}, LO={vb:[11.5,10],fuel:[3,1]};
 const tileEl={};
 TILES.forEach(t=>{
   const d=document.createElement('div');d.className='tile';
@@ -1117,47 +1251,142 @@ $('#amb').addEventListener('input',e=>{S.amb=+e.target.value;$('#ambO').textCont
 $('#tscale').addEventListener('change',e=>{S.tscale=+e.target.value;});
 syncOpts();hint();
 
-/* exhaust choice */
-function setExh(k){
-  EXH=k;
-  $$('#exhSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.exh===k));
-  const a=k==='akra',hc=$('#hExh');hc.textContent=a?'AKRA':'ท่อเดิม';hc.setAttribute('aria-pressed',a);
-  $('#bkStock').style.display=a?'none':'';$('#bkAkra').style.display=a?'':'none';
-  $('#exhHint').textContent=a
-    ?'Slip-on ไทเทเนียม ปลายคาร์บอนตัดเฉียง (ปลายดาบ) เสียงทุ้มดังขึ้น แผดชัดตอนรอบสูง แตกป๊อปตอนถอนคันเร่งและตอนเปลี่ยนเกียร์ กำลังปลายเพิ่มราว 3 PS (ค่าจำลอง)'
-    :'ท่อเดิมจากโรงงาน เสียงเงียบและนุ่มกว่า';
-  if(AU)AU.api.setExhaust(k,AU.ctx.currentTime);
-  drawDyno();
+/* ---------- engine parts tab: pick parts for the 5 systems, tune PS / HP ---------- */
+const sysEls={}, sysBtns={}, ldEls={};
+const stressBar=$('#stressBar'), stressO=$('#stressO'), tuneRange=$('#tuneRange'), tunePS=$('#tunePS'), tuneHP=$('#tuneHP');
+const pctS=v=>{const p=(v-1)*100;return(p>=0?'+':'')+p.toFixed(1)+'%';};
+const chip=(t,k)=>`<span class="${k||''}">${t}</span>`;
+function chipsFor(s,o){
+  const lo=interp(o.tq,6000), hi=interp(o.tq,14500), kd=v=>v>1.0005?'up':v<.9995?'dn':'';
+  let h=chip('6k '+pctS(lo),kd(lo))+chip('14.5k '+pctS(hi),kd(hi))+chip('รองรับ ~'+o.cap+' PS');
+  if(s.id==='valve')h+=chip('ตัดรอบ '+(LIMIT0+o.rev).toLocaleString(),o.rev?'up':'');
+  if(s.id==='fuel')h+=chip('หัวฉีดไหล ×'+o.inj.toFixed(2),o.inj>1?'up':'');
+  if(s.id==='engine'){h+=chip(o.disp+' cc',o.disp>599?'up':'')+chip('CR '+o.cr+':1');if(o.knock)h+=chip('น็อคง่ายขึ้น','dn');}
+  return h+chip('ที่มา: '+o.src,'src');
 }
-$$('#exhSeg button').forEach(b=>b.addEventListener('click',()=>setExh(b.dataset.exh)));
-$('#hExh').addEventListener('click',()=>{setExh(EXH==='akra'?'stock':'akra');buzz(12);});
+function buildPartsUI(){
+  const root=$('#sysCards');
+  SYS.forEach(s=>{
+    const d=document.createElement('div');d.className='sys';
+    d.innerHTML=`<h3>${s.th}<small>${s.en}</small></h3><div class="seg" role="group" aria-label="${s.th}"></div>`
+      +(s.id==='fuel'?'<div class="gradeRow"><span class="hint">เกรดน้ำมันเชื้อเพลิง</span><div class="seg" id="gradeSeg" role="group" aria-label="เกรดน้ำมัน"></div><p class="hint" id="gradeHint"></p></div>':'')
+      +'<p class="hint desc"></p><div class="chips"></div>';
+    const seg=d.querySelector('.seg');
+    sysBtns[s.id]=s.opts.map(o=>{
+      const b=document.createElement('button');b.innerHTML='<b></b><small></small>';
+      b.querySelector('b').textContent=o.n;b.querySelector('small').textContent=o.s+' · '+o.cap+' PS';
+      b.addEventListener('click',()=>{setPart(s.id,o.id);scheduleAutoSave();});
+      seg.appendChild(b);return b;
+    });
+    sysEls[s.id]={desc:d.querySelector('.desc'),chips:d.querySelector('.chips')};
+    root.appendChild(d);
+  });
+  GRADES.forEach(g=>{
+    const b=document.createElement('button');b.textContent=g.n;b.dataset.g=g.id;
+    b.addEventListener('click',()=>{setGrade(g.id);scheduleAutoSave();});$('#gradeSeg').appendChild(b);
+  });
+  SYS.forEach(s=>{
+    const r=document.createElement('div');r.className='ldRow';
+    r.innerHTML=`<label>${s.th}</label><div class="track"><i></i></div><output>0%</output>`;
+    $('#loadBars').appendChild(r);ldEls[s.id]={bar:r.querySelector('i'),out:r.querySelector('output')};
+  });
+}
+buildPartsUI();
+
+/* exhaust quick-select in the rider controls shares the same state as the parts tab */
+function buildExhSeg(){
+  const seg=$('#exhSeg');seg.innerHTML='';
+  SYS[2].opts.forEach(o=>{
+    const b=document.createElement('button');b.dataset.exh=o.id;b.textContent=o.n;b.setAttribute('aria-pressed',o.id===SEL.exhaust);
+    b.addEventListener('click',()=>{setPart('exhaust',o.id);scheduleAutoSave();});seg.appendChild(b);
+  });
+}
+buildExhSeg();
+function syncExhaustUI(){
+  const o=optOf('exhaust',SEL.exhaust),a=SEL.exhaust!=='stock';
+  $$('#exhSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.exh===SEL.exhaust));
+  const hc=$('#hExh');hc.textContent=o.s;hc.setAttribute('aria-pressed',a);
+  $('#bkStock').style.display=a?'none':'';$('#bkAkra').style.display=a?'':'none';
+  $('#exhHint').textContent=o.d;
+}
+$('#hExh').addEventListener('click',()=>{
+  const ox=SYS[2].opts,i=ox.findIndex(o=>o.id===SEL.exhaust);
+  setPart('exhaust',ox[(i+1)%ox.length].id);scheduleAutoSave();buzz(12);
+});
+
+function refreshParts(){
+  const su=SETUP, a=su.act, f=FSETUP.act, k=vf(), vw=VIEW==='wheel'?'ที่ล้อหลัง':'ที่เพลาข้อเหวี่ยง';
+  SYS.forEach(s=>{
+    const o=optOf(s.id,SEL[s.id]),e=sysEls[s.id],ld=su.pot/su.cap[s.id]*100,L=ldEls[s.id];
+    sysBtns[s.id].forEach((b,i)=>b.setAttribute('aria-pressed',s.opts[i].id===SEL[s.id]));
+    e.desc.textContent=o.d;e.chips.innerHTML=chipsFor(s,o);
+    L.bar.style.width=Math.min(100,ld).toFixed(0)+'%';L.bar.className=ld>100?'crit':ld>=98?'warn':'';
+    L.out.textContent=ld.toFixed(0)+'%';L.out.style.color=ld>100?'var(--crit)':ld>=98?'var(--warn)':'';
+  });
+  const g=GRADES.find(x=>x.id===GRADE);
+  $$('#gradeSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.g===GRADE));
+  $('#gradeHint').textContent=g.d+(g.k?` (ขอบน็อค ${g.k>0?'+':''}${g.k}°)`:'');
+  $$('#viewSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===VIEW));
+  $('#pwrSubPS').textContent='กำลังสูงสุดที่ตั้งเป้า '+vw;
+  /* power tuning controls, shown in the chosen view (skip the field being typed in) */
+  tuneRange.min=Math.ceil(su.P1*.6*k);tuneRange.max=Math.floor(su.P1*1.5*k);tuneRange.step=.5;tuneRange.value=(su.pot*k).toFixed(1);
+  if(document.activeElement!==tunePS)tunePS.value=(su.pot*k).toFixed(1);
+  if(document.activeElement!==tuneHP)tuneHP.value=(su.pot*k*PS2HP).toFixed(1);
+  const tp=(TRIM-1)*100;$('#trimO').textContent=(tp>=0?'+':'')+tp.toFixed(1)+'%';
+  const caps=SYS.map(s=>su.cap[s.id]),minCap=Math.min(...caps),minSys=SYS[caps.indexOf(minCap)],note=$('#pwrNote');
+  if(su.worst){
+    note.className='note warn';
+    note.textContent=`${su.worst.th}รับกำลังได้ราว ${(su.cap[su.worst.id]*k).toFixed(0)} PS แต่ตั้งไว้ ${(su.pot*k).toFixed(0)} PS (${vw}) กำลังจริงจึงเสียไปเหลือ ${(a.ps*k).toFixed(0)} PS และเสี่ยงต่อเครื่อง ลองอัปเกรดชิ้นส่วนระบบนี้หรือลดกำลังที่จูน`;
+  }else{
+    note.className='note';
+    note.textContent=`ชิ้นส่วนรับกำลังที่จูนไว้ได้ทุกระบบ คอขวดคือ${minSys.th} (รับได้ราว ${(minCap*k).toFixed(0)} PS ${vw}) จูนเพิ่มได้อีกราว ${(Math.max(0,minCap-su.pot)*k).toFixed(0)} PS`;
+  }
+  const d=(a.ps-f.ps)*k;
+  $('#pwrTiles').innerHTML=[
+    ['กำลังสูงสุดที่ได้จริง',(a.ps*k).toFixed(1),'PS'],['เทียบเป็น HP',(a.ps*k*PS2HP).toFixed(1),'HP'],
+    ['รอบที่กำลังสูงสุด',a.pr.toLocaleString(),'rpm'],['แรงบิดสูงสุด',(a.nm*k).toFixed(1),'Nm'],
+    ['เทียบค่าโรงงาน',(d>=0?'+':'')+d.toFixed(1),'PS'],['รอบตัด (Rev Limit)',LIMIT.toLocaleString(),'rpm'],
+    ['ความจุเครื่อง',String(su.disp),'cc'],['กำลังอัด',String(su.cr),':1']
+  ].map(t=>`<div class="tile"><span>${t[0]}</span><strong>${t[1]}<small>${t[2]}</small></strong></div>`).join('');
+}
+function applySetup(){
+  SETUP=makeSetup(SEL,GRADE,TRIM);
+  if(LIMIT!==LIMIT0+SETUP.rev){LIMIT=LIMIT0+SETUP.rev;buildTach();}
+  const ex=SEL.exhaust==='stock'?'stock':'akra';
+  if(ex!==EXH){EXH=ex;if(AU)AU.api.setExhaust(EXH,AU.ctx.currentTime);}
+  if(AU)AU.api.setIntake(SETUP.snd);
+  syncExhaustUI();refreshParts();drawDyno();
+}
+function setPart(sys,id){if(!optOf(sys,id))return;SEL[sys]=id;S.stress=0;applySetup();}
+function setGrade(id){GRADE=id;applySetup();}
+function setTargetPS(ps){TRIM=clamp(ps/vf()/SETUP.P1,.6,1.5);applySetup();}
+function setView(v){VIEW=v==='wheel'?'wheel':'crank';refreshParts();drawDyno();}
+function validParts(p){
+  return !!(p&&p.sel&&SYS.every(s=>optOf(s.id,p.sel[s.id]))&&GRADES.some(g=>g.id===p.grade)&&Number.isFinite(+p.trim));
+}
+tuneRange.addEventListener('input',e=>{setTargetPS(+e.target.value);scheduleAutoSave();});
+tunePS.addEventListener('change',e=>{const v=+e.target.value;if(Number.isFinite(v)&&v>0){setTargetPS(v);scheduleAutoSave();}else refreshParts();});
+tuneHP.addEventListener('change',e=>{const v=+e.target.value;if(Number.isFinite(v)&&v>0){setTargetPS(v/PS2HP);scheduleAutoSave();}else refreshParts();});
+$('#tunePresets').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-tp]');if(!b)return;
+  const k=b.dataset.tp,minCap=Math.min(...SYS.map(s=>SETUP.cap[s.id]));
+  if(k==='base')TRIM=1;
+  if(k==='safe')TRIM=clamp(minCap*.995/SETUP.P1,.6,1.5);
+  if(k==='plus10')TRIM=1.1;
+  if(k==='plus25')TRIM=1.25;
+  applySetup();scheduleAutoSave();
+});
+$('#viewSeg').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(b){setView(b.dataset.v);scheduleAutoSave();}});
+$('#partsReset').addEventListener('click',()=>{
+  Object.assign(SEL,STOCK_SEL);GRADE='95';TRIM=1;S.stress=0;applySetup();scheduleAutoSave();
+});
 
 /* tabs */
 $$('#tabs button').forEach(b=>b.addEventListener('click',()=>{
   $$('#tabs button').forEach(x=>{const on=x===b;x.setAttribute('aria-pressed',on);$('#tab-'+x.dataset.tab).hidden=!on;});
   if(b.dataset.tab==='map')paintMap();
-  if(b.dataset.tab==='engine')updateEngineModelUI();
+  if(b.dataset.tab==='parts')refreshParts();
 }));
-
-/* ---------- virtual engine model controls ---------- */
-function updateEngineModelUI(){
-  for(const k of Object.keys(ENGINE_DEFAULTS)){
-    const input=$('#em-'+k),out=$('#em-'+k+'-o');
-    if(input&&out){input.value=engineModel[k];out.textContent=String(engineModel[k]);}
-  }
-  const f=componentFactors(10500,engineModel),pct=(f.total-1)*100;
-  $('#engineModelSummary').innerHTML=[
-    ['ตัวคูณรวม @ 10,500 RPM',f.total.toFixed(3)+'×'],
-    ['ผลต่างในแบบจำลอง',`${pct>=0?'+':''}${pct.toFixed(1)}%`],
-    ['สมดุลเชื้อเพลิง',f.fuel.toFixed(3)+'×'],
-    ['ประสิทธิภาพภายใน',f.internal.toFixed(3)+'×']
-  ].map(([a,b])=>`<div class="tile"><span>${a}</span><strong>${b}</strong></div>`).join('');
-}
-for(const k of Object.keys(ENGINE_DEFAULTS)){
-  $('#em-'+k).addEventListener('input',e=>{engineModel[k]=clamp(+e.target.value,0,100);updateEngineModelUI();drawDyno();scheduleAutoSave();});
-}
-$('#engineReset').addEventListener('click',()=>{engineModel={...ENGINE_DEFAULTS};updateEngineModelUI();drawDyno();scheduleAutoSave();});
-updateEngineModelUI();
 
 
 /* ---------- gear ratio tuning + local persistence ---------- */
@@ -1199,7 +1428,7 @@ function renderGearResults(){
   });
 }
 function saveGearTune(manual=false){
-  try{localStorage.setItem(GEAR_SAVE_KEY,JSON.stringify({version:2,...gearSnapshot(),maps,engineModel:{...engineModel},updatedAt:Date.now()}));
+  try{localStorage.setItem(GEAR_SAVE_KEY,JSON.stringify({version:2,...gearSnapshot(),maps,parts:{sel:{...SEL},grade:GRADE,trim:TRIM,view:VIEW},updatedAt:Date.now()}));
     $('#saveStatus').textContent=manual?'บันทึกการจูนแล้ว':'บันทึกอัตโนมัติแล้ว';return true;
   }catch(e){$('#saveStatus').textContent='บันทึกไม่สำเร็จ: พื้นที่จัดเก็บไม่พร้อมใช้งาน';return false;}
 }
@@ -1208,11 +1437,8 @@ function loadGearTune(){
     if(!validGearData(d))return false;
     gearRatios=d.ratios.map(Number);sprocketFront=+d.front;sprocketRear=+d.rear;
     if(d.maps&&d.maps.afr&&d.maps.ign)maps=d.maps;
-    if(d.engineModel&&Object.keys(ENGINE_DEFAULTS).every(k=>Number.isFinite(+d.engineModel[k])&&+d.engineModel[k]>=0&&+d.engineModel[k]<=100)){
-      engineModel=Object.fromEntries(Object.keys(ENGINE_DEFAULTS).map(k=>[k,+d.engineModel[k]]));
-      updateEngineModelUI();
-    }
-    updateGearUI();drawDyno();$('#saveStatus').textContent='โหลดเซฟล่าสุดแล้ว';return true;
+    if(validParts(d.parts)){Object.assign(SEL,d.parts.sel);GRADE=d.parts.grade;TRIM=clamp(+d.parts.trim,.6,1.5);VIEW=d.parts.view==='wheel'?'wheel':'crank';}
+    updateGearUI();applySetup();$('#saveStatus').textContent='โหลดเซฟล่าสุดแล้ว';return true;
   }catch(e){return false;}
 }
 function resetGearTune(){
@@ -1271,7 +1497,7 @@ function paintMap(){
 $('#mgrid').addEventListener('click',e=>{const b=e.target.closest('.cell');if(!b)return;cR=+b.dataset.r;cC=+b.dataset.c;paintMap();});
 function nudge(s){
   const st=mapSel==='ign'?1:.1,lim=mapSel==='ign'?[0,45]:[10.5,16.5];
-  maps[mapSel][cR][cC]=+clamp(maps[mapSel][cR][cC]+s*st,lim[0],lim[1]).toFixed(1);paintMap();drawDyno();scheduleAutoSave();
+  maps[mapSel][cR][cC]=+clamp(maps[mapSel][cR][cC]+s*st,lim[0],lim[1]).toFixed(1);paintMap();applySetup();scheduleAutoSave();
 }
 $('#cPlus').addEventListener('click',()=>nudge(1));$('#cMinus').addEventListener('click',()=>nudge(-1));
 $$('#mapSeg button').forEach(b=>b.addEventListener('click',()=>{mapSel=b.dataset.m;$$('#mapSeg button').forEach(x=>x.setAttribute('aria-pressed',x===b));paintMap();}));
@@ -1279,7 +1505,7 @@ $$('[data-preset]').forEach(b=>b.addEventListener('click',()=>{
   const k=b.dataset.preset;maps={afr:clone(FAFR),ign:clone(FIGN)};
   if(k==='tuned')for(let r=3;r<6;r++)maps.ign[r]=maps.ign[r].map(v=>v+2);
   if(k==='over'){for(let r=2;r<6;r++)maps.ign[r]=maps.ign[r].map(v=>v+7);for(let r=3;r<6;r++)maps.afr[r]=maps.afr[r].map(v=>+(v+1.4).toFixed(1));}
-  paintMap();drawDyno();scheduleAutoSave();
+  paintMap();applySetup();scheduleAutoSave();
 }));
 renderMap();
 
@@ -1318,41 +1544,37 @@ function drawLog(){
   x.fillStyle=col('--crit');
   logBuf.forEach((p,i)=>{if(p[3]){const X=pl+iw*(i+LOGN-logBuf.length)/(LOGN-1);x.fillRect(X,pt+ih-5,Math.max(1.5,iw/LOGN),5);}});
 }
-function curve(m,FF,mode,exh,components=ENGINE_DEFAULTS){
-  const pts=[];
-  for(let r=2000;r<=16500;r+=250){
-    const c=calcTorque(r,1,m,{F:FF,ect:90,iat:34,vb:13.8,mode,derate:1,exh,components});
-    const kw=c.T*r/9549.2966, ps=kw/.73549875, hp=kw/.745699872;
-    pts.push([r,c.T,ps,hp,kw]);
-  }
+function curve(m,FF,mode,su){
+  const pts=[],top=Math.max(16500,LIMIT0+su.rev+500);
+  for(let r=2000;r<=top;r+=250){const c=calcTorque(r,1,m,{F:FF,ect:90,iat:34,vb:13.8,mode,derate:1,su});pts.push([r,c.T,c.T*r*.10472/1000*1.3596]);}
   return pts;
 }
 function drawDyno(){
   const cv=$('#dynoC'),f=fit(cv);if(!f)return;const[x,w,h]=f;
-  const pl=40,pr=40,pt=12,pb=26,iw=w-pl-pr,ih=h-pt-pb,mode=MODES[S.mode];
-  const cur=curve(maps,F,mode,EXH,engineModel),fac=curve({afr:FAFR,ign:FIGN},{},mode,'stock',ENGINE_DEFAULTS);
-  const X=r=>pl+iw*(r-2000)/14500,YT=t=>pt+ih*(1-t/80),YP=p=>pt+ih*(1-p/160);
+  const pl=40,pr=40,pt=12,pb=26,iw=w-pl-pr,ih=h-pt-pb,mode=MODES[S.mode],k=vf();
+  const sc=a=>a.map(p=>[p[0],p[1]*k,p[2]*k]);   /* crank curve scaled to what a rear-wheel dyno would read */
+  const cur=sc(curve(maps,F,mode,SETUP)),fac=sc(curve({afr:FAFR,ign:FIGN},{},mode,FSETUP));
+  const pk=(a,i)=>a.reduce((b,p)=>p[i]>b[i]?p:b,a[0]),pP=pk(cur,2),pT=pk(cur,1),fP=pk(fac,2);
+  const RM=Math.max(16500,LIMIT0+SETUP.rev+500);
+  const TM=Math.ceil(Math.max(80,pT[1]*1.05)/40)*40, PM=Math.ceil(Math.max(160,pP[2]*1.05)/40)*40;
+  const X=r=>pl+iw*(r-2000)/(RM-2000),YT=t=>pt+ih*(1-t/TM),YP=p=>pt+ih*(1-p/PM);
   x.font='11px '+col('--f-mono');x.lineWidth=1;
   for(let i=0;i<=8;i++){const y=pt+ih*i/8;x.strokeStyle=col('--line');x.beginPath();x.moveTo(pl,y);x.lineTo(pl+iw,y);x.stroke();
-    x.fillStyle=col('--accent');x.textAlign='right';x.fillText(Math.round(80*(1-i/8)),pl-6,y+4);
-    x.fillStyle=col('--warn');x.textAlign='left';x.fillText(Math.round(160*(1-i/8)),pl+iw+6,y+4);}
+    x.fillStyle=col('--accent');x.textAlign='right';x.fillText(Math.round(TM*(1-i/8)),pl-6,y+4);
+    x.fillStyle=col('--warn');x.textAlign='left';x.fillText(Math.round(PM*(1-i/8)),pl+iw+6,y+4);}
   x.fillStyle=col('--mute');x.textAlign='center';
-  for(let r=2000;r<=16000;r+=2000){x.fillText(r/1000+'k',X(r),h-8);}
+  for(let r=2000;r<=RM;r+=2000){x.fillText(r/1000+'k',X(r),h-8);}
   const line=(pts,iy,Y,c,dash,wd)=>{x.strokeStyle=c;x.lineWidth=wd;x.setLineDash(dash);x.beginPath();pts.forEach((p,i)=>{i?x.lineTo(X(p[0]),Y(p[iy])):x.moveTo(X(p[0]),Y(p[iy]));});x.stroke();x.setLineDash([]);};
   line(fac,1,YT,col('--mute'),[5,4],1.2);line(fac,2,YP,col('--mute'),[5,4],1.2);
   line(cur,1,YT,col('--accent'),[],2.4);line(cur,2,YP,col('--warn'),[],2.4);
-  const r=clamp(RPMW(S.w),2000,16500);x.strokeStyle=col('--fg');x.globalAlpha=.5;x.lineWidth=1;x.beginPath();x.moveTo(X(r),pt);x.lineTo(X(r),pt+ih);x.stroke();x.globalAlpha=1;
-  const pk=(a,i)=>a.reduce((b,p)=>p[i]>b[i]?p:b,a[0]),pP=pk(cur,2),pT=pk(cur,1),fP=pk(fac,2);
-  const dl=pP[2]-fP[2], kw=pP[4], hp=pP[3];
-  $('#dynoSummary').innerHTML=[
-    ['แรงบิดสูงสุด',`${pT[1].toFixed(1)} Nm`,`ที่ ${pT[0].toLocaleString()} RPM`],
-    ['กำลังสูงสุด',`${pP[2].toFixed(1)} PS`,`ที่ ${pP[0].toLocaleString()} RPM`],
-    ['Mechanical horsepower',`${hp.toFixed(1)} HP`,'คำนวณจากแรงบิดและรอบ'],
-    ['กำลังไฟฟ้าเชิงกล',`${kw.toFixed(1)} kW`,'คำนวณจากแรงบิดและรอบ']
-  ].map(([a,b,c])=>`<div class="tile"><span>${a}</span><strong>${b}</strong><span>${c}</span></div>`).join('');
-  $('#dynoTxt').textContent=`ผลต่างจากฐานจำลอง ${dl>=0?'+':''}${dl.toFixed(1)} PS · 1 PS ≈ 0.9863 HP · 1 kW ≈ 1.3596 PS`;
+  line(cur.map(p=>[p[0],p[1],p[2]*PS2HP]),2,YP,col('--ok'),[2,3],1.6);
+  /* rev limiter marker */
+  const lx=X(LIMIT);x.strokeStyle=col('--crit');x.globalAlpha=.55;x.lineWidth=1;x.setLineDash([2,3]);x.beginPath();x.moveTo(lx,pt);x.lineTo(lx,pt+ih);x.stroke();x.setLineDash([]);x.globalAlpha=1;
+  const r=clamp(RPMW(S.w),2000,RM);x.strokeStyle=col('--fg');x.globalAlpha=.5;x.lineWidth=1;x.beginPath();x.moveTo(X(r),pt);x.lineTo(X(r),pt+ih);x.stroke();x.globalAlpha=1;
+  const dl=pP[2]-fP[2];
+  $('#dynoTxt').textContent=`${VIEW==='wheel'?'ที่ล้อหลัง':'ที่เพลาข้อเหวี่ยง'} สูงสุด ${pP[2].toFixed(0)} PS / ${(pP[2]*PS2HP).toFixed(0)} HP ที่ ${pP[0].toLocaleString()} รอบ · ${pT[1].toFixed(0)} Nm ที่ ${pT[0].toLocaleString()} รอบ (${dl>=0?'+':''}${dl.toFixed(1)} PS จากค่าโรงงาน)`;
 }
-addEventListener('resize',()=>{drawLog();drawDyno();updateEngineModelUI();});
+addEventListener('resize',()=>{drawLog();drawDyno();});
 
 /* ---------- messages + readouts ---------- */
 function message(){
@@ -1370,7 +1592,9 @@ function message(){
   if(S.ect>112)return['เครื่องร้อนเกินไป ECU ลดกำลัง ควรจอดและปล่อยให้เย็นลง','crit'];
   if(S.lockAct)return['ล้อล็อก! ABS ปิดอยู่ เบรกแรงเกินกว่าแรงยึดเกาะ','crit'];
   if(S.sev>.5)return['ตรวจพบการน็อค ECU ถอยไทม์มิ่งเพื่อปกป้องเครื่อง','warn'];
-  if(S.lim)return[S.lcOn?'Launch Control: ค้างรอบที่ 9,000':'ตัดรอบเครื่อง (Rev Limiter) ที่ 16,000','crit'];
+  if(S.stress>=100)return['เครื่องยนต์รับภาระเกินพิกัด ECU ลดกำลังเพื่อป้องกันชิ้นส่วนภายใน','crit'];
+  if(SETUP.worst&&S.sh>.6&&rpm>7000)return[SETUP.worst.th+'รับกำลังที่จูนไว้ไม่ไหว ดูแท็บชิ้นส่วนเครื่องยนต์','warn'];
+  if(S.lim)return[S.lcOn?'Launch Control: ค้างรอบที่ 9,000':'ตัดรอบเครื่อง (Rev Limiter) ที่ '+LIMIT.toLocaleString(),'crit'];
   if(S.qsT>0)return['Quickshifter ตัดจุดระเบิดชั่วขณะ','' ];
   if(S.cutT<.9)return['TC ทำงาน ลดกำลังกันล้อหลังลื่น','warn'];
   if(S.cutW<.9)return['ระบบกันล้อหน้ายกทำงาน','warn'];
@@ -1394,7 +1618,7 @@ function readouts(){
   derive();
   const rpm=RPMW(S.w),kmh=S.v*3.6;
   const V={tps:S.tpsRead,map:S.map,iat:S.iat,ect:S.ecuEct,ectr:S.ect,afr:S.afrShow,lam:S.afrShow/14.7,vb:vbShow(),pw:S.pw,duty:S.duty,adv:S.run?S.adv:0,
-    ff:S.ff,eco:kmh>3&&S.ff>0?S.ff/kmh*100:0,pwr:S.PS,tq:S.Te,slip:S.s*100,pitch:S.th,g:S.acc/G0,fuel:S.fuel,odo:S.odo};
+    ff:S.ff,eco:kmh>3&&S.ff>0?S.ff/kmh*100:0,pwr:S.PS,hp:S.PS*PS2HP,stress:S.stress,tq:S.Te,slip:S.s*100,pitch:S.th,g:S.acc/G0,fuel:S.fuel,odo:S.odo};
   TILES.forEach(t=>{
     const id=t[0],o=tileEl[id],v=V[id];setT(o,t[5](v));
     let c='';if(HI[id])c=v>=HI[id][1]?'crit':v>=HI[id][0]?'warn':'';
@@ -1427,6 +1651,8 @@ function readouts(){
   if(S.ect>112)setDtc('heat',true);else if(S.ect<106)setDtc('heat',false);
   if(S.run&&S.sev>1.5)S.knockHold=2;
   setDtc('knock',S.knockHold>0);
+  if(S.stress>=100)setDtc('stress',true);else if(S.stress<60)setDtc('stress',false);
+  if(!$('#tab-parts').hidden){stressBar.style.width=S.stress.toFixed(0)+'%';stressBar.className=S.stress>=85?'crit':S.stress>=60?'warn':'';stressO.textContent=S.stress.toFixed(0)+'%';}
   if(S.vb>11.5)setDtc('lowv',false);
   if(dtcDirty){dtcDirty=false;renderDtc();}
 }
@@ -1466,7 +1692,7 @@ function frame(now){
     if(!$('#tab-map').hidden)paintMap();if(!$('#tab-log').hidden)drawDyno();}
   requestAnimationFrame(frame);
 }
-setExh(EXH);readouts();
+applySetup();readouts();
 requestAnimationFrame(frame);
 </script>
 
