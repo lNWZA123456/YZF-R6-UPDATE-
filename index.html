@@ -45,7 +45,7 @@ p{margin:0}
 button{font:inherit;color:var(--fg);background:var(--panel2);border:1px solid var(--line2);border-radius:8px;padding:8px 14px;cursor:pointer;min-height:40px;touch-action:manipulation}
 button:hover{border-color:var(--accent-dim)}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-button.on,button[aria-pressed="true"]{background:var(--accent-dim);border-color:var(--accent);color:#fff}
+button.on,button[aria-pressed="true"],button[aria-selected="true"]{background:var(--accent-dim);border-color:var(--accent);color:#fff}
 button.start{background:#12361f;border-color:#256b40}
 button.start:active,button.start.held{background:#1d6a3a}
 button.kill{border-color:#6b2a2a}
@@ -112,6 +112,7 @@ button.kill{border-color:#6b2a2a}
 .ctl label{font-weight:500}
 .ctl output{font:500 13px var(--f-mono);text-align:right;color:var(--accent)}
 input[type=range]{width:100%;height:34px;margin:0;accent-color:var(--accent);background:transparent;touch-action:pan-y}
+@media (pointer:coarse){input[type=range]{height:44px}}
 .gears{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .gears button{min-width:64px}
 .seg{display:flex;flex-wrap:wrap;gap:6px}
@@ -182,18 +183,40 @@ td.code{font-family:var(--f-mono);white-space:nowrap}
 .hudRead small{color:var(--mute);font-size:11px}
 .chip{font:600 11px var(--f-disp)!important;letter-spacing:.04em}
 .pads{display:grid;grid-template-columns:1fr .85fr 1fr 1.3fr;gap:8px;height:150px}
-.pad{position:relative;border:1px solid var(--line2);border-radius:12px;background:var(--panel2);overflow:hidden;
-  display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:8px 4px;touch-action:none}
-.pad .fill{position:absolute;inset:0;transform-origin:bottom;transform:scaleY(0);background:var(--accent-dim);pointer-events:none}
-.pad.brake .fill{background:#6b2424} .pad.thr .fill{background:#1c6b3b}
+/* modern frosted-glass touch controls (shared by portrait and landscape) */
+.pad{position:relative;border:1px solid rgba(255,255,255,.14);border-radius:20px;overflow:hidden;
+  background:linear-gradient(180deg,rgba(255,255,255,.085),rgba(255,255,255,.025));
+  box-shadow:0 8px 22px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.09);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:10px 4px;touch-action:none;
+  transition:border-color .12s,box-shadow .12s}
+.pad .fill{position:absolute;inset:0;transform-origin:bottom;transform:scaleY(0);background:linear-gradient(0deg,rgba(82,196,255,.62),rgba(82,196,255,.12));pointer-events:none}
+.pad.brake .fill{background:linear-gradient(0deg,rgba(255,79,79,.66),rgba(255,79,79,.12))}
+.pad.thr .fill{background:linear-gradient(0deg,rgba(69,210,124,.66),rgba(69,210,124,.12))}
 .pad span,.pad b,.pad em{position:relative;pointer-events:none;text-align:center}
-.pad span{font:500 14px/1.2 var(--f-disp)}
-.pad em{font-style:normal;font-size:10px;color:var(--mute);line-height:1.2}
-.pad b{font:500 13px var(--f-mono)}
-.pad.on{border-color:var(--fg)}
-.mid{display:flex;flex-direction:column;gap:6px;min-width:0}
-.mid button{flex:1;padding:0;font-size:20px;min-height:0;touch-action:none}
+.pad span{font:600 13px/1.2 var(--f-disp);letter-spacing:.05em}
+.pad em{font-style:normal;font-size:10px;color:var(--mute);line-height:1.25}
+.pad b{font:500 13px var(--f-mono);padding:2px 9px;border-radius:10px;background:rgba(0,0,0,.38)}
+.pad.on{border-color:rgba(255,255,255,.5);box-shadow:0 8px 22px rgba(0,0,0,.35),0 0 20px rgba(82,196,255,.28)}
+.pad.brake.on{box-shadow:0 8px 22px rgba(0,0,0,.35),0 0 20px rgba(255,79,79,.32)}
+.pad.thr.on{box-shadow:0 8px 22px rgba(0,0,0,.35),0 0 20px rgba(69,210,124,.32)}
+.mid{display:flex;flex-direction:column;gap:8px;min-width:0}
+.mid button{flex:1;padding:0;font-size:20px;min-height:0;touch-action:none;border-radius:18px;border:1px solid rgba(255,255,255,.14);
+  background:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,.03));box-shadow:0 6px 16px rgba(0,0,0,.3);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.mid button:active{background:rgba(82,196,255,.3);border-color:var(--accent)}
 .mid button.sm{flex:.7;font-size:15px}
+/* glass pills for the key / start / exhaust / timer / menu row */
+.hudRow button{border-radius:999px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.hudRow button.on,.hudRow button[aria-pressed="true"]{background:rgba(82,196,255,.22);border-color:var(--accent);color:#fff}
+.hudRow button.start{background:linear-gradient(180deg,#1f9a52,#137038);border-color:#3fd27f;color:#fff;font-weight:600;padding-inline:18px}
+.hudRow button.start:active,.hudRow button.start.held{background:#25b865}
+.hudRow button.icon{width:44px;padding:0;font-size:18px;line-height:1}
+.hudRow button.icon.ready{background:var(--accent);border-color:var(--accent);color:#001824}
+.hudRow button.icon.running{background:var(--warn);border-color:var(--warn);color:#1b1200;animation:runPulse 1s ease-in-out infinite}
+.hudRow button.icon.done{background:var(--ok);border-color:var(--ok);color:#04170c}
+@keyframes runPulse{50%{box-shadow:0 0 0 6px rgba(255,178,31,.0),0 0 16px rgba(255,178,31,.6)}}
+.landOnly,.landClose{display:none}
 @media (max-width:900px),(pointer:coarse){
   .deck{display:flex;flex-direction:column;gap:8px;position:fixed;left:0;right:0;bottom:0;z-index:20;
     padding:8px max(10px,env(safe-area-inset-right,0px)) calc(8px + env(safe-area-inset-bottom,0px)) max(10px,env(safe-area-inset-left,0px));
@@ -214,19 +237,101 @@ td.code{font-family:var(--f-mono);white-space:nowrap}
 @media (max-height:500px){.pads{height:108px}.hudRow button{min-height:34px}}
 /* Avoid iOS Safari auto-zoom when focusing small text fields; page zoom remains intentionally locked. */
 @media (max-width:900px),(pointer:coarse){input:not([type=range]),select,textarea{font-size:16px!important}}
-/* phone held sideways: pads go to the left/right thumbs, readout sits in the middle */
-@media (orientation:landscape) and (max-height:500px) and ((max-width:900px) or (pointer:coarse)){
-  .deck{display:grid;grid-template-columns:1fr .7fr minmax(0,2.3fr) 1fr 1.3fr;grid-template-rows:auto auto minmax(0,1fr);gap:8px}
+/* ---------- phone held sideways: full-screen game HUD ----------
+   Stage (fixed, behind): shift lights across the top, status message + lit warning lamps, the TFT dash as large as it fits, ECT / fuel strip.
+   Controls (fixed, on top): clutch + gear keys under the left thumb, brake + throttle under the right thumb,
+   menu / key / start / exhaust / timer buttons between them. The timer panel and the ECU tabs open full-screen from the menu button. */
+@media (orientation:landscape) and (max-height:500px) and (max-width:900px),(orientation:landscape) and (max-height:500px) and (pointer:coarse){
+  :root{
+    --sl:max(10px,env(safe-area-inset-left,0px));--sr:max(10px,env(safe-area-inset-right,0px));
+    --st:max(8px,env(safe-area-inset-top,0px));--sb:max(8px,env(safe-area-inset-bottom,0px));
+    --dh:clamp(94px,26vh,112px);                                   /* height of the control row */
+    --deckH:calc(var(--dh) + 17px + env(safe-area-inset-bottom,0px)); /* whole bottom strip: padding + border + safe area */
+    --vh:100vh;
+    --tftH:calc(var(--vh) - var(--st) - 14px - var(--deckH) - 6px);  /* the TFT takes every pixel left above the strip */
+    --tftW:calc(var(--tftH)*1.6);
+  }
+  @supports (height:100dvh){:root{--vh:100dvh}}
+  html,body{height:100%;overflow:hidden}
+  body{padding:0!important}
+  .wrap,.grid,.leftcol{display:contents}
+  header.top,.timing,.controls{display:none}
+
+  /* stage: shift lights on top, TFT in the middle as large as it fits, status + warning lamps on its left, ECT / fuel on its right */
+  .cluster{position:fixed;inset:0;z-index:1;border:0;border-radius:0;padding:0;
+    background:radial-gradient(130% 95% at 50% 0%,#14222f 0%,#0a1016 55%,#06080b 100%)}
+  .dash{position:absolute;inset:0;display:grid;gap:8px 12px;
+    grid-template-columns:minmax(0,1fr) min(var(--tftW),64%) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;
+    padding:calc(var(--st) + 14px) var(--sr) calc(var(--deckH) + 6px) var(--sl)}
+  .cluster.off .dash{opacity:1;filter:none}
+  .cluster.off .tachwrap{opacity:.32;filter:saturate(.3)}
+  .shift{position:absolute;top:var(--st);left:var(--sl);right:var(--sr);gap:3px}
+  .shift i{height:7px}
+  .tachwrap{grid-column:2;grid-row:1/3;max-width:none;width:100%;height:100%;min-height:0;margin:0}
+  .tachwrap svg{width:100%;height:100%;filter:drop-shadow(0 10px 28px rgba(0,0,0,.6))}
+  .msg{grid-column:1;grid-row:1;align-self:start;min-height:0;height:auto;padding:6px 10px;border-radius:12px;font-size:11px;line-height:1.3;text-align:left;
+    display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:6;overflow:hidden;
+    background:rgba(17,22,27,.82);border:1px solid var(--line2)}
+  .lamps{grid-column:1;grid-row:2;align-self:end;flex-wrap:wrap;gap:4px}
+  .lamp{font-size:10px;padding:2px 6px}
+  .lamp:not(.on){display:none}
+  .bars{grid-column:3;grid-row:1/3;align-self:start;display:flex;flex-direction:column;gap:10px}
+  .bar{gap:3px}
+  .bar label{font-size:11px;line-height:1.2}
+  .bar b{font-size:11px}
+  .track{height:6px}
+  .ecuNote{display:none}
+  .bikeRow{display:none}
+
+  /* controls: one bottom strip, five columns — clutch | gear keys | key / start / readout / exhaust | brake | throttle */
+  .deck{display:grid;grid-template-columns:1fr .7fr 2.3fr 1fr 1.3fr;grid-template-rows:6px calc(var(--dh) - 14px);
+    column-gap:8px;row-gap:8px;align-items:stretch}
   .pads{display:contents}
-  #pad_clutch{grid-column:1;grid-row:1/4;min-height:118px}
-  .mid{grid-column:2;grid-row:1/4}
-  #pad_brake{grid-column:4;grid-row:1/4}
-  #pad_tps{grid-column:5;grid-row:1/4}
-  .hudBar{grid-column:3;grid-row:1;align-self:center}
-  .hudRow{grid-column:3;grid-row:2;flex-wrap:wrap;justify-content:center}
-  .hudRead{margin-left:0}
-  .sub{display:none!important}
-  .tachwrap{max-width:min(420px,64vh)}
+  #pad_clutch{grid-column:1;grid-row:1/3}
+  .mid{grid-column:2;grid-row:1/3}
+  #pad_brake{grid-column:4;grid-row:1/3}
+  #pad_tps{grid-column:5;grid-row:1/3}
+  .hudBar{display:block;grid-column:3;grid-row:1}
+  .hudRow{grid-column:3;grid-row:2;min-width:0;display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:0 8px}
+  .hudRow::after{content:"";order:4;flex:0 0 100%;height:0}       /* line break: key / start / readout above, menu / exhaust / timer below */
+  #dKey{order:1} #dStart{order:2} .hudRead{order:3;display:flex;margin:0 0 0 4px}
+  #dMenu{order:5!important} #hExh{order:6} #dRun{order:7}
+  #dMenu,#hExh,#dRun{margin-top:8px}
+  .hudRow .landOnly{display:inline-flex;align-items:center;justify-content:center}
+  .hudRead b{font-size:26px} .hudRead span{font-size:21px}
+  @media (max-width:940px){.hudRead small{display:none}}
+  @media (max-width:700px){.hudRead{display:none}}
+
+  /* flat dark buttons (same look as the reference screenshot) */
+  .pad{border:1px solid var(--line2);border-radius:16px;background:var(--panel2);box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;padding:10px 4px}
+  .pad .fill{background:var(--accent-dim)}
+  .pad.brake .fill{background:#7f2d2d}
+  .pad.thr .fill{background:#1c6b3b}
+  .pad.on,.pad.brake.on,.pad.thr.on{border-color:var(--fg);box-shadow:none}
+  .pad span{font:600 clamp(12px,1.7vw,15px)/1.2 var(--f-disp);letter-spacing:0}
+  .pad em{font-size:clamp(9px,1.25vw,11px);white-space:nowrap}
+  .pad b{font:500 clamp(13px,1.7vw,15px) var(--f-mono);padding:0;background:none}
+  .mid button{background:var(--panel2);border:1px solid var(--line2);border-radius:12px;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+  .mid button:active{background:var(--accent-dim);border-color:var(--accent)}
+  .hudRow button{min-height:34px;padding:4px 10px;border-radius:8px;background:var(--panel2);border:1px solid var(--line2);backdrop-filter:none;-webkit-backdrop-filter:none}
+  .hudRow button.on,.hudRow button[aria-pressed="true"]{background:var(--accent-dim);border-color:var(--accent);color:#fff}
+  .hudRow button.start{background:#12361f;border-color:#256b40;color:var(--fg);font-weight:400;padding-inline:10px}
+  .hudRow button.start:active,.hudRow button.start.held{background:#1d6a3a}
+  .hudRow button.icon{width:40px;padding:0}
+
+  /* menu: the timer panel + ECU tabs, full screen */
+  body.menuOpen .deck,body.menuOpen .cluster{display:none}
+  body.menuOpen header.top{display:flex;flex-wrap:nowrap;position:fixed;top:0;left:0;right:0;z-index:50;align-items:center;
+    padding:var(--st) var(--sr) 8px var(--sl);background:var(--bg);border-bottom:1px solid var(--line)}
+  body.menuOpen header.top h1{font-size:17px}
+  body.menuOpen header.top .sub{display:none!important}
+  body.menuOpen .landClose{display:inline-flex;align-items:center}
+  body.menuOpen .grid{display:grid;position:fixed;inset:0;z-index:40;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;
+    grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:12px;align-items:start;background:var(--bg);
+    padding:calc(var(--st) + 58px) var(--sr) calc(var(--sb) + 16px) var(--sl)}
+  body.menuOpen .leftcol{display:flex;flex-direction:column;gap:12px;min-width:0}
+  body.menuOpen .timing{display:block}
+  body.menuOpen .controls{display:flex}
 }
 
 /* ---------- engine parts + PS / HP tuning tab ---------- */
@@ -285,6 +390,25 @@ td.code{font-family:var(--f-mono);white-space:nowrap}
 .physIn button[aria-pressed="true"]{color:var(--dim);opacity:.5}
 .physIn em{font-style:normal;color:var(--warn);font-size:11px}
 .legRow{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:12px;color:var(--mute)}
+
+/* ---------- timed runs (0-100 / 0-200 / 1/4 mile / top speed) ---------- */
+.leftcol{display:flex;flex-direction:column;gap:14px;min-width:0}
+.tmHead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
+.tmHead h2{margin:0}
+.runBadge{font:500 11px var(--f-disp);letter-spacing:.06em;padding:3px 10px;border-radius:10px;border:1px solid var(--line2);color:var(--mute);white-space:nowrap}
+.runBadge.ready{color:#001824;background:var(--accent);border-color:var(--accent)}
+.runBadge.running{color:#1b1200;background:var(--warn);border-color:var(--warn)}
+.runBadge.done{color:#04170c;background:var(--ok);border-color:var(--ok)}
+.runClock{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.runClock b{font:600 44px/1 var(--f-mono);font-variant-numeric:tabular-nums}
+.runClock small{color:var(--mute);font-size:12px}
+.runLive{margin-left:auto;font:500 13px var(--f-mono);color:var(--mute);font-variant-numeric:tabular-nums}
+.runTiles{grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:10px}
+.runTiles .tile em{font:400 11px/1.35 var(--f-body);font-style:normal;color:var(--mute)}
+.runTiles .tile.pb{border-color:var(--ok)}
+.runTiles .tile em.pbTag{color:var(--ok);font-weight:500}
+.intT td.l,.intT th.l{text-align:left;white-space:nowrap}
+#runHist th{white-space:nowrap}
 </style>
 </head><body>
 <div class="wrap">
@@ -298,10 +422,12 @@ td.code{font-family:var(--f-mono);white-space:nowrap}
     <button id="keyBtn" class="deskOnly" aria-pressed="false">กุญแจ: ปิด</button>
     <button id="startBtn" class="start deskOnly">สตาร์ท (กดค้าง)</button>
     <button id="killBtn" class="kill deskOnly">ดับเครื่อง</button>
+    <button id="menuClose" class="landClose">✕ ปิดเมนู</button>
   </div>
 </header>
 
 <main class="grid">
+  <div class="leftcol">
   <section class="panel cluster off" id="cluster" aria-label="เรือนไมล์">
     <div class="dash">
       <div class="shift" id="shift"></div>
@@ -328,7 +454,7 @@ td.code{font-family:var(--f-mono);white-space:nowrap}
         </svg>
       </div>
       <div class="bars">
-        <div class="bar"><label>อุณหภูมิน้ำหล่อเย็น (ECU อ่านได้)<b id="ectTxt">--</b></label><div class="track"><i id="ectBar"></i></div></div>
+        <div class="bar"><label><span>อุณหภูมิน้ำหล่อเย็น<span class="ecuNote"> (ECU อ่านได้)</span></span><b id="ectTxt">--</b></label><div class="track"><i id="ectBar"></i></div></div>
         <div class="bar"><label>น้ำมันในถัง<b id="fuelTxt">--</b></label><div class="track"><i id="fuelBar"></i></div></div>
       </div>
       <div class="lamps" id="lamps"></div>
@@ -351,6 +477,22 @@ td.code{font-family:var(--f-mono);white-space:nowrap}
       <div class="msg" id="msg" role="status">เปิดสวิตช์กุญแจเพื่อเริ่มต้น</div>
     </div>
   </section>
+
+  <section class="panel timing" id="timing" aria-label="ทำเวลา">
+    <div class="tmHead"><h2>ทำเวลา</h2><span class="runBadge" id="runBadge">ว่าง</span></div>
+    <div class="runClock"><b id="runClock">0.00</b><small>วินาที</small><span class="runLive" id="runLive"></span></div>
+    <div class="tiles runTiles" id="runTiles"></div>
+    <p class="hint" id="runHint" role="status" aria-live="polite"></p>
+    <div class="toggles" style="margin-top:8px">
+      <button id="runArm">เตรียมจับเวลา</button>
+      <button id="runEnd" disabled>จบรอบ</button>
+      <button id="runClear">ล้างสถิติ</button>
+    </div>
+    <h2 style="margin:14px 0 6px">สถิติล่าสุด</h2>
+    <div style="overflow-x:auto"><table class="intT" id="runHist"></table></div>
+    <p class="note">จับเวลาจากความเร็วจริงของรถ (แบบ GPS) ไม่ใช่เลขบนไมล์ ซึ่งอ่านเกินราว 4% นาฬิกาเริ่มเมื่อรถเริ่มขยับจากหยุดนิ่ง และจบรอบเมื่อรถหยุด เครื่องดับ หรือกด “จบรอบ” (ถ้าอยากวัดความเร็วสูงสุด ให้เร่งต่อจนความเร็วนิ่งแล้วกดจบรอบ) บันทึกสถิติเมื่อถึง 100 กม./ชม. เป็นอย่างน้อย และไม่บันทึกถ้าเปิดโหมดเวลาช้า สถิติเก็บไว้ในเครื่องนี้ แยกจากเซฟการจูน</p>
+  </section>
+  </div>
 
   <section class="panel controls" aria-label="ตัวควบคุมผู้ขับขี่">
     <div>
@@ -423,9 +565,9 @@ td.code{font-family:var(--f-mono);white-space:nowrap}
     <h2>สมการที่ใช้ในรอบนี้</h2>
     <div class="eqGrid" id="eqGrid"></div>
     <h2 style="margin:14px 0 6px">ตรวจความสอดคล้องกันของตัวเลข (จุดกำลังสูงสุดของค่าที่จูนอยู่)</h2>
-    <table class="chk" id="chkTable"></table>
+    <div style="overflow-x:auto"><table class="chk" id="chkTable"></table></div>
     <h2 style="margin:16px 0 6px">ค่าบนแผงเซ็นเซอร์สด: ค่าไหนคำนวณจริง ค่าไหนแสดงผลเท่านั้น</h2>
-    <table class="chk" id="tileProv"></table>
+    <div style="overflow-x:auto"><table class="chk" id="tileProv"></table></div>
     <p class="note" id="chkNote" style="margin:6px 0 0"></p>
   </div>
 
@@ -534,6 +676,7 @@ td.code{font-family:var(--f-mono);white-space:nowrap}
         <div class="toggles" style="margin-top:10px">
           <button id="fuelLow">ถังน้ำมันเกือบเปล่า</button>
           <button id="fuelFull">เติมน้ำมันเต็มถัง</button>
+          <button id="engRepair">ซ่อมเครื่อง (ล้างความเสียหายถาวร)</button>
         </div>
       </div>
       <div>
@@ -566,10 +709,12 @@ td.code{font-family:var(--f-mono);white-space:nowrap}
 <div class="deck" id="deck" aria-label="แผงขับขี่สำหรับมือถือ">
   <div class="hudBar"><i id="hBar"></i></div>
   <div class="hudRow">
+    <button id="dMenu" class="landOnly icon" aria-label="เมนู: ทำเวลาและจูน ECU" style="order:-1">☰</button>
     <button id="dKey" aria-pressed="false">กุญแจ</button>
     <button id="dStart" class="start">สตาร์ท</button>
     <div class="hudRead"><b id="hGear">N</b><span id="hSpd">0</span><small>กม./ชม.</small></div>
     <button id="hExh" class="chip" aria-pressed="true">AKRA</button>
+    <button id="dRun" class="landOnly icon" aria-label="เตรียมจับเวลา" aria-pressed="false">⏱</button>
   </div>
   <div class="pads">
     <div class="pad" id="pad_clutch"><i class="fill"></i><span>คลัตช์</span><em>แตะ=กำ<br>ลากลง=ปล่อย</em><b>0%</b></div>
@@ -611,7 +756,9 @@ let gearBaseline={ratios:gearRatios.slice(),front:sprocketFront,rear:sprocketRea
 const CDA=.34, CRR=.015, G0=9.81, CGB=.60, CGH=.66, WB=1.375, TANK=17;
 /* ---- realism layer: rear wheel as its own body, tyre curve, tyre temperature, fuel mass ---- */
 const MASS_DRY=265-14*.74, FUEL_RHO=.74;   /* bike + rider without fuel; = 265 kg with the default 14 L, so the factory numbers are unchanged */
-const JWH=.75, MV_EXTRA=6, VMIN=2;          /* rear wheel + sprocket + disc inertia (kg·m²); front wheel as extra kg; low-speed floor for the slip ratio (m/s) */
+/* charging fault: the battery alone feeds the load. EST: ~5 Ah usable between 12.6 V (full) and the 9 V ECU/fuel-pump drop-out, so the drain per second = I_load x BATT_DV (about 20-35 min, not 4) */
+const BATT_DV=(12.6-9)/(5*3600);
+const JWH=.75, MV_EXTRA=6, VMIN=2, TCV0=10, QK=.45;          /* rear wheel + sprocket + disc inertia (kg·m²); front wheel as extra kg; low-speed floor for the slip ratio (m/s) */
 const SPEEDO=1.04;                          /* dashboards over-read: about +4% (legal rule: never under-read) */
 /* Longitudinal tyre, Magic-Formula shape: force / (mu·load) against slip ratio. Peak about 10% slip, then falls to ~0.9 when sliding */
 const TYB=29, TYC=1.26;
@@ -849,7 +996,7 @@ const SYS=[
    d:'บิ๊กบอร์ 636 ซีซี พร้อมปาดฝาสูบเพิ่มกำลังอัดเป็นราว 14.2:1 ได้กำลังเพิ่มอีกราว 1.5% แต่น็อคง่ายมาก ควรใช้น้ำมันออกเทนสูงและลดไทม์มิ่ง'}]}];
 const optOf=(sys,id)=>SYS.find(s=>s.id===sys).opts.find(o=>o.id===id);
 const STOCK_SEL={intake:'stock',fuel:'stock',exhaust:'stock',valve:'stock',engine:'stock'};
-const SEL={intake:'stock',fuel:'stock',exhaust:'akra',valve:'stock',engine:'stock'};   /* fitted parts (default: stock bike + Akrapovic) */
+const SEL={intake:'stock',fuel:'stock',exhaust:'akra',valve:'stock',engine:'stock'};const SEL_FACTORY={...SEL};   /* fitted parts (default: stock bike + Akrapovic) */
 /* Drivetrain loss (gearbox, chain, sprocket, wheel bearings): a part that scales with power (sliding / meshing, ~8%) plus a part that scales with rpm (oil churning, bearing drag).
    DT_B is set so the stock bike loses ~15% at its power peak (rear-wheel dyno vs crank, RideApart), which is also why the loss is a bigger share at low revs. EST: not split by gear. */
 const DT_A=.08, DT_B=4.2e-4;   /* -, kW per rpm */
@@ -969,12 +1116,17 @@ function internRaw(su,rpm,FF,mode,m,ect,iat){
   const sp=2*STROKE/1000*rpm/60, bmep=4*Math.PI*c.T/(Vd/1000)/1e5;                   /* m/s, bar */
   let fm=0,im=bmep;for(let n=0;n<3;n++){fm=.4+.004*5.5*im+.09*sp+.0009*sp*sp;im=bmep+fm;}   /* Chen-Flynn friction, 3 passes */
   const ei=.7*(1-Math.pow(su.cr,-.3));
-  /* ---- 1) VE ย้อนจากแรงบิด ต้อง "ไม่ขึ้นกับอุณหภูมิ" เพราะ VE เป็นอัตราส่วนปริมาตร ----
-     VE = IMEP·AFR / (η_th · ρ(IAT) · LHV)   ← ใช้ ρ ที่ IAT จริง
-     เพราะ IMEP ∝ ρ(IAT) (กฎเดียวกับแรงบิด) ρ จึงตัดกัน → VE ไม่ขึ้นกับอุณหภูมิ ✔
+  /* ---- 1) VE ย้อนจากแรงบิดที่ "อุณหภูมิอากาศอ้างอิง" — VE ไม่ขึ้นกับอุณหภูมิ ----
+     VE เป็นอัตราส่วนปริมาตร เป็นสมบัติของเครื่อง/ท่อ ณ รอบและโหลดนั้น
+     ต้นเหตุที่ VE เคยเปลี่ยน ~1.7% ที่ +30 °C: IMEP = BMEP + FMEP แต่ FMEP (แรงเสียดทาน) ไม่ลดตามความหนาแน่นอากาศ
+     ส่วน BMEP ลดตาม ρ → IMEP จึงไม่แปรผันตาม ρ แล้วเอาไปหารด้วย ρ(IAT) ก็ได้ VE เพี้ยนตามอุณหภูมิ
+     แก้ที่ต้นเหตุ: หา VE จากสภาวะอ้างอิง (IAT_REF) ครั้งเดียว แล้วคูณ ρ(IAT จริง) ตอนคิดมวลอากาศเท่านั้น
      (RHO_REF ยังใช้เป็นจุดอ้างอิงของ "ความจุท่อ" (veCapacity) ซึ่งเป็นคุณสมบัติของฮาร์ดแวร์ — ไม่ใช่ของอากาศวันนั้น) */
   const g=geo(su,true),rhoI=rhoOf(101325,T);
-  const veReq=im*1e5*c.afr/(ei*rhoI*LHV);
+  const cR=T===IAT_REF?c:calcTorque(rpm,1,m||maps,{F:FF||{},ect:Te,iat:IAT_REF,vb:13.8,mode:mode||{pw:1},derate:1,su});
+  const bmepR=4*Math.PI*cR.T/(Vd/1000)/1e5;
+  let imR=bmepR;for(let n=0;n<3;n++){imR=bmepR+(.4+.004*5.5*imR+.09*sp+.0009*sp*sp);}   /* IMEP ที่สภาวะอ้างอิง (Chen-Flynn เหมือนด้านบน) */
+  const veReq=imR*1e5*cR.afr/(ei*rhoOf(101325,IAT_REF)*LHV);
   const pRef=101325+.6*0;                          /* MAP อ้างอิง = ความดันบรรยากาศ (ทดสอบคันเร่งเต็ม) */
   const veMax=veCapacity(g,rpm,pRef);               /* VE สูงสุดที่ท่อไอดี + ลิ้นเร่ง + วาล์วส่งได้ */
   const ve=Math.min(veReq,veMax), veLimited=veReq>veMax*1.001;
@@ -1200,8 +1352,8 @@ function renderCheck(){
   add('ความจุหัวฉีด = 4 × Q(cc/min) × ρ_f ÷ 60',(4*(p.inj/60)*(RHO_F/1000)).toFixed(4)+' g/s',p.fuelCap.toFixed(4)+' g/s',Math.abs(4*(p.inj/60)*(RHO_F/1000)-p.fuelCap)<1e-6);
   {const r1=internRaw(su,su.act.pr,null,null,null,S.ect,S.iat),r2=internRaw(su,su.act.pr,null,null,null,S.ect,S.iat+30);
    const q1=rhoOf(101325,S.iat)/rhoOf(101325,S.iat+30);
-   add('ρ = p/(R·T): อากาศแปรผันตาม ρ(IAT)',q1.toFixed(4),(r1.air/r2.air).toFixed(4),Math.abs(r1.air/r2.air-q1)<.02);
-   add('VE ไม่ขึ้นกับอุณหภูมิอากาศ (ที่ +30 °C)',(r1.ve*100).toFixed(2)+' %',(r2.ve*100).toFixed(2)+' %',Math.abs(r2.ve/r1.ve-1)<.08);
+   add('ρ = p/(R·T): อากาศแปรผันตาม ρ(IAT) พอดี (VE คงที่)',q1.toFixed(5),(r1.air/r2.air).toFixed(5),Math.abs(r1.air/r2.air-q1)<1e-6);
+   add('VE ไม่ขึ้นกับอุณหภูมิอากาศ (+30 °C ต้องได้ค่าเดิม)',(r1.ve*100).toFixed(3)+' %',(r2.ve*100).toFixed(3)+' %',Math.abs(r2.ve/r1.ve-1)<1e-9);
    add('แรงบิด ∝ ρ(IAT) (กฎเดียวกัน ไม่มี √ ซ้อน)',q1.toFixed(4),(r1.c.T/r2.c.T).toFixed(4),Math.abs(r1.c.T/r2.c.T-q1)<.02);}
   add('อัตราหัวฉีด Q = Q₃·√(P_diff/3), P_diff = P_rail + P_atm − MAP',
     (177.9*Math.sqrt(pDiffBar(p.geo,fuelpFault(),p.fs.map)/3)).toFixed(1)+' cc/min',p.inj.toFixed(1)+' cc/min',
@@ -1224,13 +1376,16 @@ function renderCheck(){
   add('เพดานรอบ ≤ ระยะปลอดวาล์วลอย',(Math.round(su.float/50)*50-250).toLocaleString(),su.lim.toLocaleString(),su.lim<=Math.round(su.float/50)*50-250);
   add('ชิ้นส่วนแคตตาล็อกไม่ถูกบวกแรงม้าซ้ำ (ตัวคูณกายภาพ = 1)',su.ovr?'แก้ค่าอยู่ — ตัวคูณ ≠ 1 ได้':'1.0000',(su.ovr?'–':physTorque(geo(su,true),geo(su,false),su.act.pr,WA0*su.air).toFixed(5)),su.ovr||Math.abs(physTorque(geo(su,true),geo(su,false),su.act.pr,WA0*su.air)-1)<1e-3);
   add('แรงม้าไม่โตจากการเปลี่ยนตัวเลขเปล่า (กำลังที่ล้อ ≤ ที่เพลาข้อเหวี่ยง)','≤ P_crank',(wheelPS(su.act.ps,su.act.pr)).toFixed(2)+' PS',wheelPS(su.act.ps,su.act.pr)<=su.act.ps+1e-9);
+  /* external anchors: factory bike against the published Yamaha figures (not recomputed from the same variables) */
+  add('รถเดิม: กำลังสูงสุดเทียบสเปก Yamaha (118.4 PS @14,500)','118.4 PS @14,500',FSETUP.act.ps.toFixed(1)+' PS @'+FSETUP.act.pr.toLocaleString(),Math.abs(FSETUP.act.ps-118.4)<1.5&&FSETUP.act.pr===14500);
+  add('รถเดิม: แรงบิดสูงสุดเทียบสเปก Yamaha (61.7 Nm)','61.7 Nm',FSETUP.act.nm.toFixed(1)+' Nm',Math.abs(FSETUP.act.nm-61.7)<1.5);
   // one DTC row per code
   const codes={};FDEF.forEach(([k])=>{if(DTCDEF[k]){const c=DTCDEF[k][0];codes[c]=(codes[c]||0)+1;}});
   const dupe=Object.keys(DTCDEF).filter(k=>k!=='chg').map(k=>DTCDEF[k][0]);
   add('ไม่มีรหัส P0562/P0563 ซ้ำจากสาเหตุเดียวกัน','1 แถวต่อรหัส',`P0562 ×${dupe.filter(c=>c==='P0562').length}, P0563 ×${dupe.filter(c=>c==='P0563').length}`,dupe.filter(c=>c==='P0562').length===1&&dupe.filter(c=>c==='P0563').length===1);
   t.innerHTML='<tr><th>การตรวจ</th><th>ควรได้</th><th>ได้จริง</th><th>ผล</th></tr>'+rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td class="${r[3]?'ok':'no'}">${r[3]?'✓ ผ่าน':'✗ ไม่ผ่าน'}</td></tr>`).join('');
   const bad=rows.filter(r=>!r[3]).length;
-  $('#chkNote').innerHTML=bad?`<span style="color:var(--crit)">มี ${bad} รายการไม่ผ่าน — ดูรายละเอียดด้านบน</span>`:`<span style="color:var(--ok)">ผ่านทั้งหมด ${rows.length} รายการ</span> — ชุดตรวจนี้คือชุดเดียวกับที่ผมใช้ทดสอบรีเกรสชันของรอบนี้ (แรงบิด/กำลัง/AFR/VE/น้ำมัน/Duty ต้องสอดคล้องกันทุกสมการ)`;
+  $('#chkNote').innerHTML=bad?`<span style="color:var(--crit)">มี ${bad} รายการไม่ผ่าน — ดูรายละเอียดด้านบน</span>`:`<span style="color:var(--ok)">ผ่านทั้งหมด ${rows.length} รายการ</span> — ส่วนใหญ่เป็นการตรวจความสอดคล้องของสมการภายใน ส่วนแถว "รถเดิม" เทียบกับสเปกจริงจากภายนอก`;
 }
 
 /* ---------- v2: manual physical overrides (parts tab) ---------- */
@@ -1302,8 +1457,8 @@ const FDEF=[
  ['o2','ตัวรับรู้ออกซิเจน (O₂) เสีย','เปลี่ยนเป็นระบบเปิดลูป ส่วนผสมเพี้ยนไปทางบาง'],
  ['miss','จุดระเบิดพลาดสูบที่ 3','กำลังตกประมาณ 24% และรอบเครื่องสั่น'],
  ['fuelp','ความดันน้ำมันต่ำ (P0087)','แรงดันรางลดเหลือราว 62% → อัตราการไหลหัวฉีดลดตาม √P (Q ∝ √P) Duty พุ่งชนเพดาน และส่วนผสมบางลง'],
- ['chg','ระบบชาร์จเสีย','แบตเตอรี่ค่อยๆ หมดขณะเครื่องวิ่ง เครื่องจะดับเมื่อแรงดันต่ำมาก'],
- ['fan','พัดลมหม้อน้ำเสีย','ลองจอดติดเครื่องในวันร้อน เครื่องจะร้อนเกินและ ECU ลดกำลัง'],
+ ['chg','ระบบชาร์จเสีย','แบตเตอรี่ค่อยๆ หมดขณะเครื่องวิ่งตามกระแสโหลดจริง (ราว 20–35 นาที) เครื่องจะดับเมื่อแรงดันต่ำมาก'],
+ ['fan','พัดลมหม้อน้ำเสีย','ลองจอดติดเครื่องในวันร้อน เครื่องจะร้อนเกินและ ECU ลดกำลัง ถ้าฝืนใช้ต่อจนเกิน ~115 °C นานเครื่องจะเสียหายถาวร'],
  ['ksn','ตัวรับรู้น็อค (Knock Sensor) วงจรขัดข้อง','ECU ไม่ได้ยินการน็อค จึงถอยไทม์มิ่งตายตัว 4° เพื่อความปลอดภัย และถอยเพิ่มเมื่อน็อคจริงไม่ได้'],
  ['ovc','ตัวควบคุมแรงดันไฟ (Regulator) เสีย — จ่ายไฟเกิน','แรงดันระบบขึ้นไป 16–17 V แบตเตอรี่เดือด ECU บันทึก P0563 และตัดโหลดเพื่อป้องกัน']];
 const DTCDEF={
@@ -1317,7 +1472,8 @@ const DTCDEF={
  highv:['P0563','System Voltage High · แรงดันบัสสูงเกิน 15 V (ตัวควบคุมแรงดันไฟจ่ายเกิน)','fault'],
  ovpro:['EVT','ระบบป้องกันไฟเกินทำงาน ECU ตัดโหลด/จำกัดกำลังเมื่อแรงดันบัสเกิน 16.5 V นานผิดปกติ (เหตุการณ์ ไม่ใช่รหัสวงจร)','event'],
  oilp:['P0524','แรงดันน้ำมันเครื่องต่ำเกินไป (Engine Oil Pressure Too Low)'],
- stress:['P1650','เครื่องยนต์รับภาระเกินพิกัด ชิ้นส่วนภายในเสี่ยงเสียหาย']};
+ dmg:['EVT','เครื่องยนต์เสียหายถาวรจากความร้อนเกิน (ประเก็นฝาสูบ/ลูกสูบ) กำลังตกถาวรจนกว่าจะซ่อม (เหตุการณ์ ไม่ใช่รหัสวงจร)','event'],
+  stress:['P1650','เครื่องยนต์รับภาระเกินพิกัด ชิ้นส่วนภายในเสี่ยงเสียหาย']};
 const dtcLog={};
 function setDtc(k,active){
   const r=dtcLog[k];
@@ -1330,12 +1486,30 @@ const S={key:false,run:false,starting:false,crankT:0,selfT:0,w:0,v:0,gear:0,s:0,
   ect:33,iat:33,vb:12.6,fuel:14,odo:0,iscI:0,lim:false,cutT:1,cutW:1,qsT:0,pendT:0,pendGear:0,blipT:0,fan:false,
   sh:0,map:101,afr:14.7,adv:0,sev:0,pw:0,duty:0,ff:0,Te:0,absAct:0,lockAct:0,knockHold:0,ecuEct:33,tpsRead:0,
   mode:2,surf:0,amb:33,tscale:1,time:0,derate:1,stall:false,interlock:false,lcOn:false,limRpm:LIMIT,stress:0,eot:33,eop:0,opT:0,thS:0,prot:0,load:0,cEff:0,lowOil:false,
-  ld:0,ww:0,tyT:33,Tcp:0,sus:0,rotF:0,rotR:0,Fx:0,
+  ld:0,sTC:0,stp:0,stv:0,ww:0,tyT:33,Tcp:0,sus:0,rotF:0,rotR:0,Fx:0,
   /* v2: 12 V electrical system */
-  vbAct:12.6,loadA:0,vReg:14.5,hiT:0,loT:0,ovT:0,afrTarget:14.7,dutySat:false,pDiff:0,fmass:0};
+  vbAct:12.6,loadA:0,vReg:14.5,hiT:0,loT:0,ovT:0,afrTarget:14.7,dutySat:false,pDiff:0,fmass:0,
+  /* permanent engine damage (0-100 %), only cleared by a repair */
+  dmg:0,blown:false,
+  /* starting: crank time needed for the current attempt; gear shock: lurch from a clutchless shift with the quickshifter off */
+  crankNeed:.7,shockA:0,shockT:0,shockMsgT:0};
 const U={tps:0,clutch:0,brake:0};
+/* timed-run state (logic lives in the "timed runs" block before the main loop) */
+const RUN={st:'idle',t:0,d:0,vmax:0,vPrev:0,still:0,s100:null,s200:null,q:null,qv:null,cfg:'',slow:false,why:'',saved:false,skip:'',pb:{},doneAt:0};
 const opts={qs:true,lc:false,abs:true,tc:2,wc:2};
 let EXH='akra';   /* exhaust sound class for the audio engine: 'stock' or 'akra' (any aftermarket exhaust). The fitted exhaust is SEL.exhaust */
+
+/* ---------- starting effort ----------
+   Normal start: ~0.7 s of cranking. Fuel at or below 1.2 L: the pump is sucking air, so every attempt needs 3-10 s (re-rolled each time
+   the button is pressed). An engine that has ever been damaged cranks longer the worse it is, and only a repair brings it back to normal. */
+const START_BASE=.7, LOWFUEL_L=1.2, LOWFUEL_MIN=3, LOWFUEL_MAX=10;
+const lowFuel=()=>S.fuel<=LOWFUEL_L+1e-9;
+function startNeed(){
+  let t=START_BASE;
+  if(lowFuel())t=LOWFUEL_MIN+Math.random()*(LOWFUEL_MAX-LOWFUEL_MIN);
+  if(S.dmg>0)t+=(1+6*S.dmg/100)*(.8+.5*Math.random());   /* +1 s at the first scratch, up to about +7-9 s when nearly blown */
+  return t;
+}
 
 /* ---------- physics step ---------- */
 function step(dt){
@@ -1372,8 +1546,10 @@ function step(dt){
   /* traction + wheelie control */
   let cT=1,cW=1;
   /* TC works on the real slip ratio of the rear tyre (peak grip is ~10%): level 1 lets it slide, level 5 holds it just under the peak */
-  if(opts.tc>0){const thr=[0,.30,.20,.13,.09,.06][opts.tc]; if(S.s>thr)cT=clamp(1-(S.s-thr)*5,.4,1);}
-  if(opts.wc>0){const thr=[0,10,5,1.5][opts.wc]; if(S.th>thr)cW=clamp(1-(S.th-thr)*.07,.12,1);}
+  if(opts.tc>0){const thr=[0,.30,.20,.13,.09,.06][opts.tc]; if(S.sTC>thr)cT=clamp(1-(S.sTC-thr)*5,.4,1);}
+  /* WC: ระดับ 1 ปล่อยให้ล้อหน้ายกได้มาก (เริ่มตัดที่ 15°), ระดับ 2 เริ่มตัดที่ 10° แล้วค่อย ๆ ลดแรง (ลดแรงบิด 3% ต่อองศา), ระดับ 3 คุมแน่นที่ 1.5°
+     ระดับ 2 เดิมเริ่มตัดที่ 5° ชัน 4%/° ทำให้ออกตัว 0–100 ช้ากว่าปิดระบบ ~11% (ผลจริงในรถสปอร์ตอยู่ราว 3–6%) → ปรับเหลือ ~5% */
+  if(opts.wc>0){const thr=[0,15,10,1.5][opts.wc], gain=[0,.03,.03,.04][opts.wc]; if(S.th>thr)cW=clamp(1-(S.th-thr)*gain,.35,1);}
   const k=Math.min(1,dt*40); S.cutT+=(cT-S.cutT)*k; S.cutW+=(cW-S.cutW)*k;
 
   /* overheat derate and shutdown */
@@ -1383,6 +1559,7 @@ function step(dt){
   else S.stress=Math.max(0,S.stress-dt*1.5);
   if(S.stress>80)S.derate*=1-clamp((S.stress-80)/20,0,1)*.45;
   if(S.prot===2)S.derate*=.75;   /* protection mode: ECU also pulls 25% of the torque */
+  if(S.dmg>0)S.derate*=1-Math.min(.5,S.dmg*.005);   /* damaged head gasket / pistons: power stays down (up to -50%) until the engine is repaired */
   if(S.run&&S.ect>122){S.run=false;S.stall=true;}
 
   /* engine torque */
@@ -1398,7 +1575,7 @@ function step(dt){
     if(U.tps<.03){
       const idle=1350+550*(1-clamp((S.ecuEct-35)/55,0,1)), err=idle-rpm;
       S.iscI=clamp(S.iscI+.05*err*dt,0,25);
-      Te+=clamp(.03*err+S.iscI,-6,30);
+      Te+=clamp(.03*err+S.iscI,0,30);
     }
     if(F.miss)Te+=(Math.random()-.5)*16;
   }
@@ -1436,7 +1613,14 @@ function step(dt){
   const vs=Math.max(S.v,VMIN), k0=(S.ww*R-S.v)/vs, Fz=Math.max(muR*Nr,1);
   const F0=Fz*tyreF(k0), Cs=Math.max(Fz*tyreK(k0),Fz*.8), bF=F0-Cs*k0, qs=Cs/vs;
   const mc=KC/(JE+dt*KC), Tc0=mc*(JE*S.w+dt*Te), Tc1=mc*JE*G;      /* viscous clutch: Tc = Tc0 - Tc1*ww' */
-  const c1=Fres+Fbf, rv=Mv*S.v-dt*c1+dt*bF, bq=-dt*R*qs, Dv=Mv+dt*qs;
+  /* driveline lurch from a clutchless shift (quickshifter off): a damped 3.5 Hz push-pull on the bike, only when it is actually rolling */
+  let Fsh=0;
+  if(S.shockMsgT>0)S.shockMsgT-=dt;
+  if(S.shockA>0){
+    S.shockT+=dt;const sk=Math.exp(-S.shockT/.3);
+    if(sk<.02)S.shockA=0;else if(S.v>1)Fsh=S.shockA*M*G0*sk*Math.cos(2*Math.PI*3.5*S.shockT);
+  }
+  const c1=Fres+Fbf+Fsh, rv=Mv*S.v-dt*c1+dt*bF, bq=-dt*R*qs, Dv=Mv+dt*qs;
   const solve=(Aw,rw)=>{const det=Aw*Dv-bq*bq;return[(rw*Dv-bq*rv)/det,(Aw*rv-bq*rw)/det];};
   const rw0=JWH*S.ww-dt*Tbr-dt*R*bF, Aq=JWH+dt*R*R*qs;
   let Tc=0, sol;
@@ -1454,6 +1638,7 @@ function step(dt){
   /* slip ratio, tyre force and rear tyre temperature (rolling heat + sliding heat, cooled by the air stream) */
   const kN=(S.ww*R-S.v)/Math.max(S.v,VMIN), Fx=F0+Cs*(kN-k0);
   S.s+=(clamp(kN,0,1)-S.s)*Math.min(1,dt/.02);
+  S.sTC+=(clamp((S.ww*R-S.v)/Math.max(S.v,TCV0),0,1)-S.sTC)*Math.min(1,dt/.02);   /* TC reads wheel-speed excess against a 10 m/s floor so a standing start is not seen as 100% slip */
   S.Fx=Fx;
   if(!opts.abs&&U.brake>.3&&S.v>3&&S.ww*R<.3*S.v)S.lockAct=1;      /* rear wheel locked */
   S.tyT=clamp(S.tyT+dt*(.5*Math.abs(Fx*(S.ww*R-S.v))+.7*crr*grav*S.v-(5+.5*S.v)*(S.tyT-amb))/2500,amb-5,160);
@@ -1463,12 +1648,15 @@ function step(dt){
   const thT=clamp((S.accS/aLift-.97)*140,0,70);
   S.thv+=(25*(thT-S.th)-7*S.thv)*dt; S.th+=S.thv*dt;
   if(S.th<0){S.th=0;S.thv=Math.max(0,S.thv);}
+  const stT=clamp((-S.accS/(G0*(WB-CGB)/CGH)-.97)*110,0,25);
+  S.stv+=(25*(stT-S.stp)-7*S.stv)*dt; S.stp+=S.stv*dt; if(S.stp<0){S.stp=0;S.stv=Math.max(0,S.stv);}
 
   /* start / stall logic */
   S.interlock=S.gear>0&&U.clutch<.5;
-  if(S.key&&!S.run&&S.starting&&!S.interlock&&S.vb>8.5){
+  if(S.key&&!S.run&&S.starting&&!S.interlock&&S.vb>8.5&&!S.blown){
+    if(S.crankT===0)S.crankNeed=startNeed();   /* a fresh attempt: roll how long this one takes */
     S.crankT+=dt;
-    if(S.crankT>.7&&S.fuel>.05&&S.ect<122){S.run=true;S.stall=false;S.w=WRPM(900);S.iscI=9;S.crankT=0;}
+    if(S.crankT>S.crankNeed&&S.fuel>.05&&S.ect<122){S.run=true;S.stall=false;S.w=WRPM(900);S.iscI=9;S.crankT=0;}
   }else S.crankT=0;
   if(S.run){
     if(RPMW(S.w)<420){S.run=false;S.stall=true;}
@@ -1477,9 +1665,9 @@ function step(dt){
   if(!S.key)S.run=false;
 
   /* thermal model: coolant temperature (hot-weather idle can trip the fan or overheat) */
-  const Psh=Math.max(0,S.Te*S.w/1000), q=S.run?2.5+.14*Psh:0;
-  const therm=clamp((S.ect-76)/14,.12,1);
-  const kc=(.028+.0032*kmh+(S.fan?.055:0))*therm;
+  const Psh=Math.max(0,S.Te*S.w/1000), q=S.run?2.5+QK*Psh:0;
+  const therm=clamp((S.ect-87)/14,.12,1);   /* thermostat: starts opening at 87 °C and is fully open by ~101 °C, so the coolant settles ~90 °C when cruising and ~100 °C under hard riding */
+  const kcRun=.028+.0032*kmh+(S.fan?.055:0), kc=S.run?kcRun*therm:.0045+.0006*kmh;   /* engine off: no pump flow, thermostat shut -> slow cool-down (tens of minutes) */
   S.ect+=dt*(q-kc*(S.ect-amb))/7;      /* engine + coolant thermal mass: a cold engine needs minutes, not seconds, to warm up */
   S.iat=amb+(S.ect-amb)*.18*(1-clamp(kmh/70,0,1));
 
@@ -1487,10 +1675,16 @@ function step(dt){
   const rp=RPMW(S.w),ldF=S.run?clamp((S.map-30)/70,0,1):0,rpF=clamp(rp/16000,0,1.1);
   S.load=ldF*100;
   S.eot+=dt*((S.run?S.ect+4+26*ldF*(.4+.6*rpF):S.ect)-S.eot)/(S.run?28:60);   /* oil runs hotter than coolant under load, slow thermal mass */
+  /* permanent damage: coolant past ~115 °C (or oil past ~140 °C) while running cooks the head gasket / pistons and the damage does not heal.
+     Rate 0.35 %/s at 122 °C coolant (the shutdown point): a single overheat stall costs roughly 15-30 % of the power, ~5 min of that (or restarting again and again) ends in a blown engine. Uses the REAL temperatures: a dead ECT sensor leaves the ECU blind but not the engine */
+  {const cook=Math.max(0,S.ect-115)/7+Math.max(0,S.eot-140)/20;
+   if(S.run&&cook>0)S.dmg=Math.min(100,S.dmg+dt*.35*Math.pow(cook,1.5));
+   if(S.dmg>=100)S.blown=true;
+   if(S.blown){S.run=false;S.stall=false;}}
   const vis=clamp(1.15-.0075*(S.eot-40),.55,1.5);                              /* thick cold oil, thin hot oil */
-  S.opT=S.run?S.opT+dt:0;
-  S.eop=S.run?S.eop+(clamp((.9+.00032*rp)*vis,0,5.5)-S.eop)*Math.min(1,dt*3):Math.max(0,S.eop-dt*4);   /* bar, relief valve ~5.5 */
-  S.cEff=clamp(kc/therm*(110-amb)/(2.5+.14*SETUP.act.ps/KW2PS)*100,0,150);   /* radiator + fan capacity with the thermostat open; 100% = can hold 110°C at full power */
+  S.opT=S.run?S.opT+dt:0;   /* the oil pump is driven by the crank: pressure follows rpm almost at once (the old slow follow made hot oil flag 'low pressure' during every hard pull) */
+  S.eop=S.run?S.eop+(clamp((.9+.00032*rp)*vis,0,5.5)-S.eop)*Math.min(1,dt*8):Math.max(0,S.eop-dt*4);   /* bar, relief valve ~5.5 */
+  S.cEff=clamp(kcRun*(110-amb)/(2.5+QK*SETUP.act.ps/KW2PS)*100,0,150);   /* radiator + fan capacity with the thermostat open; 100% = can hold 110°C at full power */
   const hot=Math.max(0,S.ecuEct-105)/10+Math.max(0,S.eot-125)/15;
   S.thS=S.run&&hot>0?Math.min(100,S.thS+dt*hot*3):Math.max(0,S.thS-dt*1.2);
   S.lowOil=S.run&&S.opT>2&&S.eop<.6+.00012*rp;
@@ -1504,7 +1698,7 @@ function step(dt){
      S.vb = สถานะแบตเตอรี่ (ใช้ตัดสินสตาร์ท/ดับเหมือนเดิม) · S.vbAct = แรงดันบัสที่ ECU อ่านและหน้าปัดแสดง */
   if(!S.key){S.vb=Math.min(12.6,S.vb+dt*.002);S.vbAct=Math.min(12.6,S.vbAct+dt*.6);}
   else if(S.run){
-    if(F.chg)S.vb=Math.max(0,S.vb-dt*.014);
+    if(F.chg)S.vb=Math.max(0,S.vb-dt*S.loadA*BATT_DV);
     else S.vb=Math.min(12.7,S.vb+dt*(F.ovc?.03:.05));
   }else S.vb=Math.max(0,S.vb-dt*(S.starting?.05:.0006));
   {
@@ -1525,6 +1719,7 @@ function step(dt){
   if(S.ovT>3&&S.run){S.derate*=1-clamp((S.ovT-3)/12,0,1)*.35;setDtc('ovpro',true);}else if(S.ovT<1)setDtc('ovpro',false);
   if(S.run&&S.vb<9){S.run=false;S.stall=true;}
   S.odo+=S.v*dt/1000;
+  runStep(dt);
 }
 
 /* derived values for the sensor panel, once per frame */
@@ -1544,7 +1739,8 @@ function derive(){
      สมการเดียวกับ internRaw (หน่วย m³/s → g/s) คูณด้วยสัดส่วนความดันท่อไอดี (MAP) ของการขับขี่จริง
      ค่านี้เป็นการไหล "ตาม MAP" (DISP): ที่คันเร่งเต็มจะเท่ากับค่าฟิสิกส์ในตารางชิ้นส่วน/ไดโน */
   const air=ph.air*(S.map/101.3);          /* g/s ที่ MAP ปัจจุบัน (คันเร่งเต็ม = ค่าเดียวกับตาราง) */
-  const cut=S.lim||S.qsT>0||!run;
+  S.dfco=run&&U.tps<.03&&S.ecuEct>50&&rpm>(S.dfco?2200:2800);   /* decel fuel cut: closed throttle above ~2,800 rpm, back on below ~2,200 */
+  const cut=S.lim||S.qsT>0||!run||S.dfco;
   /* ส่ง MAP ของการขับขี่จริงเข้าไป: คันเร่งบาง → P_diff สูงขึ้น → หัวฉีดจ่ายได้มากขึ้น (ตามสมการ orifice) */
   const fstate=fuelState(SETUP,air,afrTarget,S.map);
   const dead=.9+(14-clamp(S.vbAct,8,15))*.12;                                            /* dead-time ตามแรงดันบัสจริง */
@@ -1848,27 +2044,52 @@ $('#keyBtn').addEventListener('click',()=>{
 });
 $('#killBtn').addEventListener('click',()=>{S.run=false;S.stall=false;});
 
-function hint(){$('#gHint').textContent=opts.qs?'Quickshifter เปิด: เปลี่ยนเกียร์ได้โดยไม่ต้องกำคลัตช์ เมื่อเปิดคันเร่งอยู่':'Quickshifter ปิด: ต้องกำคลัตช์ก่อนเปลี่ยนเกียร์ ไม่เช่นนั้นรถจะกระชาก';}
+function hint(){$('#gHint').textContent=opts.qs?'Quickshifter เปิด: เปลี่ยนเกียร์ได้โดยไม่ต้องกำคลัตช์ เมื่อเปิดคันเร่งอยู่':'Quickshifter ปิด: ต้องกำคลัตช์ก่อนเปลี่ยนเกียร์ ถ้าไม่กำ เกียร์จะไม่เปลี่ยนและรถจะกระชาก';}
+/* Quickshifter off and the engine running: the lever only works with the clutch pulled in (same 50% as the start interlock).
+   Without it the dogs clash: the gear stays, the driveline lurches (harder the bigger the rev mismatch) and the bike rocks. */
+const SHIFT_CLUTCH=.5;
+function clutchlessShift(g){
+  if(opts.qs||!S.run||U.clutch>=SHIFT_CLUTCH)return false;
+  const Gg=g>0?gearRatios[g-1]*(sprocketRear/sprocketFront)/(STOCK_REAR/STOCK_FRONT):0;
+  const mis=Math.abs(RPMW(S.w)-RPMW(S.ww*Gg));   /* engine rpm vs the rpm the wheel would force in the target gear */
+  const amp=clamp(.3+mis/6000,.3,1.2);
+  S.shockA=amp;S.shockT=0;S.shockMsgT=2.5;S.sus+=2.5*amp;
+  buzz(45);
+  return true;
+}
 function shiftUp(){
   if(S.gear>=6||S.pendT>0)return;const g=S.gear+1;
+  if(clutchlessShift(g))return;
   if(opts.qs&&S.run&&S.gear>=1&&U.clutch<.3&&U.tps>.25){S.qsT=.075;S.pendGear=g;S.pendT=.03;}else S.gear=g;
 }
 function shiftDn(){
   if(S.gear<=0||S.pendT>0)return;const g=S.gear-1;
+  if(clutchlessShift(g))return;
   if(opts.qs&&S.run&&g>=1&&U.clutch<.3)S.blipT=.18;
   S.gear=g;
 }
 $('#gUp').addEventListener('click',shiftUp);$('#gDn').addEventListener('click',shiftDn);$('#gN').addEventListener('click',()=>{S.gear=0;});
 function isEditingTarget(target){return !!(target&&target.closest&&target.closest('input,textarea,select,button,[contenteditable="true"],[role="textbox"]'));}
+/* letter keys only yield to fields you can type in; Space also yields to buttons/sliders so keyboard activation still works */
+function isTypingTarget(target){return !!(target&&target.closest&&target.closest('textarea,select,[contenteditable="true"],[role="textbox"],input:not([type=range]):not([type=checkbox]):not([type=button])'));}
+/* use the physical key position (e.code) so W/S/E/Q/N/R work with a Thai keyboard layout too */
+function keyName(e){return e.code==='Space'?' ':/^Key[A-Z]$/.test(e.code||'')?e.code.slice(3).toLowerCase():(e.key||'').toLowerCase();}
+/* a mouse/touch click leaves focus on the pressed button or slider, which used to swallow the driving keys: drop that focus after pointer use */
+addEventListener('pointerup',e=>{
+  if(e.pointerType==='keyboard')return;
+  const a=document.activeElement;
+  if(a&&a!==document.body&&a.matches&&a.matches('button,input[type=range],input[type=checkbox]'))setTimeout(()=>{if(document.activeElement===a)a.blur();},0);
+});
 addEventListener('keydown',e=>{
-  if(e.ctrlKey||e.metaKey||e.altKey||isEditingTarget(e.target))return;
-  const k=e.key.toLowerCase();
+  if(e.ctrlKey||e.metaKey||e.altKey)return;
+  const k=keyName(e);
+  if(k===' '?isEditingTarget(e.target):isTypingTarget(e.target))return;
   if(k===' ')e.preventDefault();
   if(['w','s',' '].includes(k)){keys[k]=true;return;}
   if(e.repeat)return;
   if(k==='e')shiftUp();else if(k==='q')shiftDn();else if(k==='n')S.gear=0;else if(k==='r')setStart(true);
 });
-addEventListener('keyup',e=>{const k=e.key.toLowerCase();keys[k]=false;if(k==='r')setStart(false);if(k===' '&&!isEditingTarget(e.target))e.preventDefault();});
+addEventListener('keyup',e=>{const k=keyName(e);keys[k]=false;if(k==='r')setStart(false);if(k===' '&&!isEditingTarget(e.target))e.preventDefault();});
 
 /* ---------- mobile driving deck ----------
    Throttle and brake: finger height = amount (absolute).
@@ -2073,13 +2294,40 @@ $('#partsReset').addEventListener('click',()=>{
 });
 
 /* tabs */
-$$('#tabs button').forEach(b=>b.addEventListener('click',()=>{
-  $$('#tabs button').forEach(x=>{const on=x===b;x.setAttribute('aria-pressed',on);$('#tab-'+x.dataset.tab).hidden=!on;});
+/* WAI-ARIA tab pattern: aria-selected + tabpanel roles, roving tabindex, arrow / Home / End keys */
+const tabBtns=$$('#tabs button');
+tabBtns.forEach(x=>{
+  x.id='tabbtn-'+x.dataset.tab;x.setAttribute('aria-controls','tab-'+x.dataset.tab);x.removeAttribute('aria-pressed');
+  const pn=$('#tab-'+x.dataset.tab);pn.setAttribute('role','tabpanel');pn.setAttribute('aria-labelledby',x.id);
+});
+function showTab(b,focus){
+  tabBtns.forEach(x=>{const on=x===b;x.setAttribute('aria-selected',on);x.tabIndex=on?0:-1;$('#tab-'+x.dataset.tab).hidden=!on;});
+  if(focus)b.focus();
   if(b.dataset.tab==='map')paintMap();
   if(b.dataset.tab==='parts')refreshParts();
   if(b.dataset.tab==='chk'){renderEquations();renderCheck();renderTileProv();renderProvLegend();}
   if(b.dataset.tab==='log')drawDyno();
-}));
+}
+tabBtns.forEach((b,i)=>{
+  b.addEventListener('click',()=>showTab(b));
+  b.addEventListener('keydown',e=>{
+    const n=tabBtns.length;let j=-1;
+    if(e.key==='ArrowRight')j=(i+1)%n;else if(e.key==='ArrowLeft')j=(i+n-1)%n;else if(e.key==='Home')j=0;else if(e.key==='End')j=n-1;
+    if(j>=0){e.preventDefault();showTab(tabBtns[j],true);}
+  });
+});
+showTab(tabBtns[0]);
+
+/* landscape phone HUD: the timer panel + ECU tabs live in a full-screen menu (the CSS only shows it in that layout) */
+function setMenu(open){
+  document.body.classList.toggle('menuOpen',open);
+  if(open){const cur=tabBtns.find(b=>b.getAttribute('aria-selected')==='true');if(cur)requestAnimationFrame(()=>showTab(cur));}   /* repaint canvases that were hidden */
+}
+$('#dMenu').addEventListener('click',()=>{setMenu(true);buzz(10);});
+$('#menuClose').addEventListener('click',()=>setMenu(false));
+addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('menuOpen'))setMenu(false);});
+/* control hints on the pads disappear after the first touch */
+deck.addEventListener('pointerdown',()=>document.body.classList.add('padsUsed'),{once:true,capture:true});
 
 
 /* ---------- gear ratio tuning + local persistence ---------- */
@@ -2200,8 +2448,14 @@ function resetGearTune(){
   $('#saveStatus').textContent='คืนค่าอัตราทดมาตรฐานแล้ว';
 }
 /* B1: Delete Save removes the stored data for real, then resets in memory only (autosave stays blocked until the next edit). */
+/* Delete Save wipes the whole tune (maps, parts, trims, overrides), otherwise the next edit would autosave the old tune again */
+function resetAllTune(){
+  maps={afr:clone(FAFR),ign:clone(FIGN)};ECUT.ign=0;ECUT.fc=0;
+  Object.assign(SEL,SEL_FACTORY);GRADE='95';TRIM=1;VIEW='crank';resetPhysicalOverrides();S.stress=0;
+  syncEcuUI();applySetup();renderMap();if(typeof syncPhysInputs==='function')syncPhysInputs();
+}
 function deleteGearSave(){
-  clearTimeout(saveTimer);gearDeleted=true;gearTouched=false;lastGearJson='';
+  clearTimeout(saveTimer);gearDeleted=true;gearTouched=false;lastGearJson='';resetAllTune();
   try{localStorage.removeItem(GEAR_SAVE_KEY);}catch(e){}
   SNAP=null;storeSnap();   /* Delete Save also removes the saved dyno snapshot */
   resetGearTune();
@@ -2294,6 +2548,7 @@ FDEF.forEach(([k,t,d])=>{
   l.querySelector('input').addEventListener('change',e=>{F[k]=e.target.checked?1:0;if(!$('#tab-log').hidden)drawDyno();});$('#faults').appendChild(l);
 });
 $('#fuelLow').addEventListener('click',()=>{S.fuel=1.2;});$('#fuelFull').addEventListener('click',()=>{S.fuel=TANK;});
+$('#engRepair').addEventListener('click',()=>{S.dmg=0;S.blown=false;S.thS=0;});
 $('#dtcClear').addEventListener('click',()=>{for(const k in dtcLog)delete dtcLog[k];dtcDirty=true;});
 function renderDtc(){
   const ks=Object.keys(dtcLog),b=$('#dtcBody');
@@ -2424,15 +2679,22 @@ function message(){
   if(!S.key)return['เปิดสวิตช์กุญแจเพื่อเริ่มต้น',''];
   if(S.selfT>0)return['ECU ตรวจสอบระบบ ไฟเตือนทั้งหมดติดชั่วคราว',''];
   if(!S.run){
-    if(S.ect>120)return['เครื่องดับเพราะร้อนจัด รอให้เย็นลงก่อนสตาร์ท','crit'];
+    if(S.blown)return['เครื่องพังถาวรจากความร้อน (ประเก็นฝาสูบ/ลูกสูบเสียหาย) สตาร์ทไม่ติด ต้องซ่อมที่แท็บรหัสข้อผิดพลาด','crit'];
+    if(S.ect>120)return['เครื่องดับเพราะร้อนจัด รอให้เย็นลงก่อนสตาร์ท ความร้อนเกินสะสมอาจทำให้เครื่องเสียหายถาวร','crit'];
     if(S.fuel<=0)return['น้ำมันหมด เติมน้ำมันได้ที่แท็บรหัสข้อผิดพลาด','crit'];
     if(S.vb<9.2)return['แบตเตอรี่หมด สตาร์ทไม่ได้','crit'];
     if(S.interlock&&S.starting)return['เข้าเกียร์อยู่ กำคลัตช์หรือเข้าเกียร์ว่างก่อนสตาร์ท','warn'];
+    if(S.starting&&S.crankT>0&&S.crankNeed>1.2)   /* a hard start is in progress: keep holding */
+      return[[lowFuel()?'น้ำมันเหลือน้อย':'',S.dmg>0?'เครื่องเคยเสียหาย':''].filter(Boolean).join(' และ ')+' สตาร์ทติดยาก กำลังหมุนสตาร์ท '+S.crankT.toFixed(0)+' วินาที ค้างปุ่มสตาร์ทไว้ต่อ','warn'];
     if(S.stall)return['เครื่องดับ กดสตาร์ทค้างไว้เพื่อสตาร์ทใหม่','warn'];
+    if(lowFuel())return['น้ำมันเหลือ '+S.fuel.toFixed(1)+' ลิตร สตาร์ทอาจใช้เวลา 3–10 วินาที กดปุ่มสตาร์ทค้างไว้ (เกียร์ว่าง หรือกำคลัตช์) หรือเติมน้ำมัน','warn'];
+    if(S.dmg>0)return['เครื่องเคยเสียหาย สตาร์ทติดยากกว่าปกติ กดปุ่มสตาร์ทค้างไว้ให้นานขึ้น ซ่อมเครื่องที่แท็บรหัสข้อผิดพลาดเพื่อให้สตาร์ทปกติ','warn'];
     return['กดปุ่มสตาร์ทค้างไว้ (เกียร์ว่าง หรือกำคลัตช์)',''];
   }
+  if(S.shockMsgT>0)return['เปลี่ยนเกียร์ไม่สำเร็จ: Quickshifter ปิดอยู่ ต้องกำคลัตช์ก่อน รถจึงกระชาก','warn'];
   if(S.vbAct>15.2)return['แรงดันระบบไฟสูงเกิน (P0563) ตัวควบคุมแรงดันไฟจ่ายเกิน ECU กำลังป้องกันระบบ','crit'];
   if(S.ect>112)return['เครื่องร้อนเกินไป ECU ลดกำลัง ควรจอดและปล่อยให้เย็นลง','crit'];
+  if(S.dmg>=5)return['เครื่องเสียหายถาวรจากความร้อน '+S.dmg.toFixed(0)+'% กำลังตกลงจนกว่าจะซ่อม','crit'];
   if(S.lockAct)return['ล้อล็อก! ABS ปิดอยู่ เบรกแรงเกินกว่าแรงยึดเกาะ','crit'];
   if(S.sev>.5)return['ตรวจพบการน็อค ECU ถอยไทม์มิ่งเพื่อปกป้องเครื่อง','warn'];
   if(S.stress>=100)return['เครื่องยนต์รับภาระเกินพิกัด ECU ลดกำลังเพื่อป้องกันชิ้นส่วนภายใน','crit'];
@@ -2450,6 +2712,15 @@ function message(){
   if(S.lcOn)return['Launch Control พร้อม','' ];
   if(S.tyT<45&&S.v>2)return['ยางยังเย็น ยึดเกาะน้อยกว่าปกติ ออกตัวและเบรกเบาๆ จนยางอุ่น ('+S.tyT.toFixed(0)+'°C)','warn'];
   if(Object.keys(F).some(k=>F[k]))return['ECU ตรวจพบความผิดปกติ ดูรหัสในแท็บรหัสข้อผิดพลาด','warn'];
+  /* timer status (low priority, so warnings always win); the TFT TIME field carries the live clock */
+  if(RUN.st==='ready')return[!S.run?'จับเวลา: สตาร์ทเครื่องก่อน':S.v>=RUN_V0?'จับเวลา: จอดรถให้นิ่งก่อน แล้วค่อยออกตัว':'จับเวลา: พร้อมแล้ว ออกตัวได้เลย','' ];
+  if(RUN.st==='running')return['กำลังจับเวลา เร่งให้ถึง ¼ ไมล์หรือ 200 กม./ชม. แล้วจอด หรือกด “จบรอบ”',''];
+  if(RUN.st==='done'&&performance.now()-RUN.doneAt<15000){
+    const f=v=>v.toFixed(2);
+    if(RUN.s100===null)return['จบรอบ: ยังไม่ถึง 100 กม./ชม. ไม่บันทึกสถิติ',''];
+    return['จบรอบ: 0–100 '+f(RUN.s100)+' วิ'+(RUN.s200!==null?' · 0–200 '+f(RUN.s200)+' วิ':'')+(RUN.q!==null?' · ¼ ไมล์ '+f(RUN.q)+' วิ @ '+(RUN.qv*3.6).toFixed(0):'')+' · สูงสุด '+(RUN.vmax*3.6).toFixed(0)
+      +(RUN.saved?(Object.keys(RUN.pb).length?' · สถิติใหม่!':''):' · ไม่บันทึก ('+RUN.skip+')'),''];
+  }
   if(rpm<2000&&S.gear===0)return['เครื่องยนต์เดินเบา ระบบปกติ',''];
   return['ระบบปกติ',''];
 }
@@ -2492,6 +2763,7 @@ function readouts(){
   /* DTC bookkeeping */
   FDEF.forEach(([k])=>{if(DTCDEF[k])setDtc(k,S.key&&!!F[k]);});   /* สวิตช์ที่ไม่มีรหัสของตัวเอง (chg, ovc) รายงานผ่าน P0562/P0563 ด้านล่าง */
   if(S.ect>112)setDtc('heat',true);else if(S.ect<106)setDtc('heat',false);
+  setDtc('dmg',S.dmg>=5);
   if(S.lowOil)setDtc('oilp',true);else if(S.prot<2)setDtc('oilp',false);
   if(S.run&&S.sev>1.5)S.knockHold=2;
   setDtc('knock',S.knockHold>0&&!F.ksn);   /* with the knock sensor circuit failed the ECU cannot detect knock: no event, P0325 is raised instead */
@@ -2501,7 +2773,131 @@ function readouts(){
   setDtc('vlow',S.loT>2||(F.chg&&S.key&&S.run));   /* ไฟต่ำ: บัสต่ำกว่า 11.2 V ต่อเนื่อง 2 วินาที หรือระบบชาร์จไม่จ่ายไฟ */
   setDtc('highv',S.key&&S.hiT>2);
   if(dtcDirty){dtcDirty=false;renderDtc();}
+  runUI();
 }
+
+/* ---------- timed runs: 0-100, 0-200, 1/4 mile + trap speed, top speed; records kept in LocalStorage ----------
+   Timing runs inside the 240 Hz physics step on the TRUE speed (the dashboard over-reads by SPEEDO). Line crossings are
+   interpolated inside the step, so a result does not depend on the frame rate or on the time-scale setting. */
+const RUN_KEY='ecuLab.r6.timedRuns.v1';
+const RUNQ=402.336, RUNV1=100/3.6, RUNV2=200/3.6, RUN_V0=.3, RUN_TMAX=120, RUN_KEEP=20;   /* 1/4 mile in m, line speeds in m/s, launch speed (~1 km/h), longest run in s */
+const RUN_WHY={stop:'รถหยุดนิ่ง',manual:'กดจบรอบเอง',engine:'เครื่องดับ',time:'ครบ 2 นาที'};
+const RUN_KEYS=['s100','s200','q','qv','vmax'];
+const runNum=v=>typeof v==='number'&&Number.isFinite(v);
+const runEsc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function runEmpty(){return{best:{s100:null,s200:null,q:null,qv:null,vmax:null},runs:[]};}
+function runValid(r){return !!r&&typeof r==='object'&&runNum(r.ts)&&typeof r.cfg==='string'&&RUN_KEYS.every(k=>r[k]===null||runNum(r[k]));}
+function runLoad(){
+  try{
+    const d=JSON.parse(localStorage.getItem(RUN_KEY)||'null');
+    if(!d||typeof d!=='object'||!Array.isArray(d.runs)||!d.best||typeof d.best!=='object')return runEmpty();   /* corrupt or foreign data is ignored */
+    const best={};RUN_KEYS.forEach(k=>{best[k]=runNum(d.best[k])?d.best[k]:null;});
+    return{best,runs:d.runs.filter(runValid).slice(0,RUN_KEEP).map(r=>({ts:r.ts,s100:r.s100,s200:r.s200,q:r.q,qv:r.qv,vmax:r.vmax,cfg:r.cfg.slice(0,90)}))};
+  }catch(e){return runEmpty();}
+}
+function runSave(){try{localStorage.setItem(RUN_KEY,JSON.stringify(runStore));}catch(e){}}
+let runStore=runLoad();
+
+/* the setup the run was made with, so a time can be matched to a tune */
+function runCfg(){
+  const p=[MODES[S.mode].n,SETUP.act.ps.toFixed(0)+' PS',optOf('exhaust',SEL.exhaust).s,`TC ${opts.tc||'ปิด'}/WC ${opts.wc||'ปิด'}`,
+    ['แห้ง','เปียก','ลื่น'][S.surf]+' '+S.amb+'°',S.fuel.toFixed(0)+' ล.'];
+  if(opts.lc)p.push('LC');
+  if(!opts.qs)p.push('QS ปิด');
+  if(sprocketFront!==STOCK_FRONT||sprocketRear!==STOCK_REAR||gearRatios.some((r,i)=>Math.abs(r-GR[i+1])>1e-9))p.push('เกียร์ '+sprocketFront+'/'+sprocketRear);
+  return p.join(' · ');
+}
+function runArm(){
+  if(RUN.st==='running')return;
+  if(RUN.st==='ready'){RUN.st='idle';return;}   /* second press cancels */
+  Object.assign(RUN,{st:'ready',t:0,d:0,vmax:0,vPrev:S.v,still:0,s100:null,s200:null,q:null,qv:null,why:'',saved:false,skip:'',pb:{}});
+}
+function runFinish(why){
+  if(RUN.st!=='running')return;
+  RUN.st='done';RUN.why=why;RUN.pb={};RUN.saved=false;RUN.skip='';RUN.doneAt=performance.now();
+  const r={ts:Date.now(),s100:RUN.s100,s200:RUN.s200,q:RUN.q,qv:RUN.qv===null?null:RUN.qv*3.6,vmax:RUN.vmax*3.6,cfg:RUN.cfg};
+  if(r.s100===null)RUN.skip='ยังไม่ถึง 100 กม./ชม.';
+  else if(RUN.slow)RUN.skip='เปิดโหมดเวลาช้า';
+  else{
+    const b=runStore.best;
+    ['s100','s200','q'].forEach(k=>{if(r[k]!==null&&(b[k]===null||r[k]<b[k])){b[k]=r[k];RUN.pb[k]=true;if(k==='q')b.qv=r.qv;}});
+    if(b.vmax===null||r.vmax>b.vmax){b.vmax=r.vmax;RUN.pb.vmax=true;}
+    runStore.runs.unshift(r);runStore.runs.length=Math.min(runStore.runs.length,RUN_KEEP);
+    runSave();RUN.saved=true;runHistTxt='';
+  }
+}
+function runStep(dt){
+  const v=S.v;
+  if(RUN.st==='ready'){
+    /* launch = crossing ~1 km/h upwards with the engine running, so rolling starts and engine-off coasting never count */
+    if(RUN.vPrev<RUN_V0&&v>=RUN_V0&&S.run)
+      Object.assign(RUN,{st:'running',t:0,d:0,vmax:v,still:0,s100:null,s200:null,q:null,qv:null,slow:false,why:'',saved:false,skip:'',pb:{},cfg:runCfg()});
+    RUN.vPrev=v;
+    return;
+  }
+  if(RUN.st!=='running')return;
+  const vp=RUN.vPrev,dp=RUN.d,tp=RUN.t;
+  RUN.t=tp+dt;RUN.d=dp+v*dt;RUN.vPrev=v;
+  if(v>RUN.vmax)RUN.vmax=v;
+  if(S.tscale!==1)RUN.slow=true;
+  if(RUN.s100===null&&v>=RUNV1&&vp<RUNV1)RUN.s100=tp+dt*(RUNV1-vp)/(v-vp);
+  if(RUN.s200===null&&v>=RUNV2&&vp<RUNV2)RUN.s200=tp+dt*(RUNV2-vp)/(v-vp);
+  if(RUN.q===null&&RUN.d>=RUNQ){const f=(RUNQ-dp)/(RUN.d-dp);RUN.q=tp+dt*f;RUN.qv=vp+(v-vp)*f;}
+  if(!S.run){runFinish(v<2?'stop':'engine');return;}   /* braking to a standstill in gear stalls the engine: that is a stop, not a failure */
+  if(RUN.t>=RUN_TMAX){runFinish('time');return;}
+  if(v<RUN_V0&&RUN.t>1){RUN.still+=dt;if(RUN.still>.4)runFinish('stop');}else RUN.still=0;
+}
+
+const RUI={},RUN_TILES=[['0–100 กม./ชม.','s100','วินาที'],['0–200 กม./ชม.','s200','วินาที'],['¼ ไมล์ (402 ม.)','q','วินาที'],['ความเร็วสูงสุด','vmax','กม./ชม.']];
+let runTxt={badge:'',clock:'',live:'',hint:'',tiles:'',arm:'',end:null};let runHistTxt='';
+const runFmt=(k,v)=>v===null||v===undefined?'—':k==='vmax'?v.toFixed(1):v.toFixed(2);
+function runUI(){
+  if(!RUI.tiles)return;
+  const st=RUN.st,live=st==='running'||st==='done';
+  const badge={idle:['ว่าง',''],ready:['พร้อมออกตัว','ready'],running:['กำลังจับเวลา','running'],done:['จบรอบ','done']}[st];
+  const bt=badge[0]+'|'+badge[1];if(runTxt.badge!==bt){runTxt.badge=bt;RUI.badge.textContent=badge[0];RUI.badge.className='runBadge '+badge[1];}
+  const ck=live?RUN.t.toFixed(2):'0.00';if(runTxt.clock!==ck){runTxt.clock=ck;RUI.clock.textContent=ck;}
+  const lv=st==='running'?`${RUN.d.toFixed(0)} ม. · ${(S.v*3.6).toFixed(0)} กม./ชม.`:st==='done'?`${RUN.d.toFixed(0)} ม.`:'';
+  if(runTxt.live!==lv){runTxt.live=lv;RUI.live.textContent=lv;}
+  let h;
+  if(st==='idle')h=S.key&&S.run?'กด “เตรียมจับเวลา” แล้วออกตัวได้เลย นาฬิกาเริ่มเมื่อรถเริ่มขยับ':'เปิดกุญแจและสตาร์ทเครื่องก่อน แล้วกด “เตรียมจับเวลา”';
+  else if(st==='ready')h=!S.run?'สตาร์ทเครื่องก่อน':S.v>=RUN_V0?'จอดรถให้นิ่งก่อน แล้วค่อยออกตัว':'พร้อมแล้ว ออกตัวได้เลย นาฬิกาเริ่มเมื่อรถขยับ';
+  else if(st==='running')h='กำลังจับเวลา เร่งให้ถึง ¼ ไมล์หรือ 200 กม./ชม. แล้วจอด หรือกด “จบรอบ”';
+  else h='จบรอบ: '+RUN_WHY[RUN.why]+' · '+(RUN.saved?'บันทึกลงสถิติแล้ว':'ไม่บันทึก ('+RUN.skip+')');
+  if(runTxt.hint!==h){runTxt.hint=h;RUI.hint.textContent=h;}
+  const armT=st==='ready'?'ยกเลิก':'เตรียมจับเวลา';if(runTxt.arm!==armT){runTxt.arm=armT;RUI.arm.textContent=armT;}
+  const endOff=st!=='running';if(runTxt.end!==endOff){runTxt.end=endOff;RUI.end.disabled=endOff;}
+  if(runTxt.dRun!==st){runTxt.dRun=st;RUI.dRun.className='landOnly icon '+(st==='idle'?'':st);RUI.dRun.setAttribute('aria-pressed',st==='ready');
+    RUI.dRun.setAttribute('aria-label',st==='ready'?'ยกเลิกการจับเวลา':st==='running'?'กำลังจับเวลา':'เตรียมจับเวลา');}
+  const b=runStore.best;
+  const tiles=RUN_TILES.map(([lab,k,unit])=>{
+    const cur=!live?null:k==='vmax'?RUN.vmax*3.6:RUN[k],pb=st==='done'&&RUN.pb[k];
+    const trap=k==='q'?`<em>ปลายทาง ${!live||RUN.qv===null?'—':(RUN.qv*3.6).toFixed(0)} กม./ชม.</em>`:'';
+    return`<div class="tile${pb?' pb':''}"><span>${lab}</span><strong>${runFmt(k,cur)}<small>${unit}</small></strong>${trap}<em>ดีที่สุด ${runFmt(k,b[k])}</em>${pb?'<em class="pbTag">สถิติใหม่!</em>':''}</div>`;
+  }).join('');
+  if(runTxt.tiles!==tiles){runTxt.tiles=tiles;RUI.tiles.innerHTML=tiles;}
+  if(runHistTxt!==JSON.stringify(runStore.runs))renderRunHist();
+}
+function renderRunHist(){
+  runHistTxt=JSON.stringify(runStore.runs);
+  const t=RUI.hist,rs=runStore.runs;
+  if(!rs.length){t.innerHTML='<tbody><tr><td class="l" style="color:var(--mute)">ยังไม่มีสถิติ กด “เตรียมจับเวลา” แล้วออกตัวเลย</td></tr></tbody>';return;}
+  const f=(k,v)=>v===null?'—':runFmt(k,v),dateT=ts=>new Date(ts).toLocaleString('th-TH',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+  t.innerHTML='<thead><tr><th class="l">เมื่อ</th><th>0–100</th><th>0–200</th><th>¼ ไมล์</th><th>ปลายทาง</th><th>สูงสุด</th><th class="l">ตั้งค่า</th></tr></thead><tbody>'+
+    rs.map(r=>`<tr><td class="l">${runEsc(dateT(r.ts))}</td><td>${f('s100',r.s100)}</td><td>${f('s200',r.s200)}</td><td>${f('q',r.q)}</td><td>${r.qv===null?'—':r.qv.toFixed(0)}</td><td>${r.vmax.toFixed(0)}</td><td class="l"><small>${runEsc(r.cfg)}</small></td></tr>`).join('')+'</tbody>';
+}
+(function runInit(){
+  Object.assign(RUI,{tiles:$('#runTiles'),badge:$('#runBadge'),clock:$('#runClock'),live:$('#runLive'),hint:$('#runHint'),arm:$('#runArm'),end:$('#runEnd'),hist:$('#runHist'),dRun:$('#dRun')});
+  RUI.arm.addEventListener('click',runArm);
+  RUI.dRun.addEventListener('click',()=>{runArm();buzz(15);});   /* landscape HUD shortcut: arm / cancel the timer without opening the menu */
+  RUI.end.addEventListener('click',()=>runFinish('manual'));
+  let clearT=0;const cb=$('#runClear');
+  cb.addEventListener('click',()=>{   /* two presses: the first asks, the second wipes */
+    if(!clearT){cb.textContent='กดอีกครั้งเพื่อยืนยัน';clearT=setTimeout(()=>{clearT=0;cb.textContent='ล้างสถิติ';},3000);return;}
+    clearTimeout(clearT);clearT=0;cb.textContent='ล้างสถิติ';
+    runStore=runEmpty();runSave();RUN.pb={};runTxt.tiles='';
+  });
+})();
 
 /* ---------- main loop ---------- */
 let last=performance.now(),acc20=0,accLog=0,accDyno=0,gearTxt='',rpmTxt='',spdTxt='',tmTxt='';
@@ -2527,12 +2923,12 @@ function frame(now){
   const rs=rt.toLocaleString();if(rs!==rpmTxt){rpmTxt=rs;$('#rpmTxt').textContent=rs;}
   const flash=S.run&&S.lim&&Math.floor(now/90)%2===0;
   tachDraw(shown,flash);
-  const tm=Math.floor(driveT/60)+':'+(driveT%60).toFixed(1).padStart(4,'0');if(tm!==tmTxt){tmTxt=tm;$('#dTime').textContent=tm;}
+  const tt=Math.floor((RUN.st==='running'||RUN.st==='ready'?RUN.t:driveT)*10),tm=Math.floor(tt/600)+':'+((tt%600)/10).toFixed(1).padStart(4,'0');if(tm!==tmTxt){tmTxt=tm;$('#dTime').textContent=tm;}
   shiftEl.className='shift'+(flash?' flash':'');
   [...shiftEl.children].forEach((e,i)=>{e.className=S.key&&shown>=SHL[i]?'on '+e.dataset.c:'';});
   /* suspension: the rear squats on the gas (front rises a little), the fork dives on the brakes (up to ~4 degrees), plus real wheelie angle */
   const gx=clamp(S.accS/G0,-1.3,1.2); S.sus+=((gx>0?gx*1.6:gx*3.2)-S.sus)*Math.min(1,sdt*12);
-  $('#bikeG').setAttribute('transform',`rotate(${(-(S.th+S.sus)).toFixed(1)} 26 61)`);
+  $('#bikeG').setAttribute('transform',`rotate(${(-(S.th+S.sus)+S.stp).toFixed(1)} 26 61)`);
   $('#spkF').setAttribute('transform',`rotate(${(S.rotF*57.3%360).toFixed(1)} 104 47)`);
   $('#spkR').setAttribute('transform',`rotate(${(S.rotR*57.3%360).toFixed(1)} 26 47)`);
   deckUpdate(shown,gt,st,flash);
