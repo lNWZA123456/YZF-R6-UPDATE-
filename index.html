@@ -751,6 +751,199 @@ html.hud .povMeta b{color:#fff;font:600 inherit}
 }
 </style>
 
+
+<style id="m1000rr-tft-deck">
+/* Floating, integrated TFT control screen: BMW M-style inspiration without copying logos. */
+@media (max-width:900px),(pointer:coarse){
+  html.hud{
+    --dh:clamp(108px,calc(var(--LH)*.31),132px);
+    --deckH:calc(var(--dh) + 22px + var(--ib));
+  }
+  html.hud .cluster .dash{
+    padding-bottom:calc(var(--deckH) + 8px)!important;
+  }
+  html.hud .deck{
+    display:grid!important;
+    position:fixed!important;
+    left:50%!important;
+    right:auto!important;
+    bottom:8px!important;
+    transform:translateX(-50%);
+    width:min(calc(var(--LW)*.94),1060px)!important;
+    max-width:calc(var(--LW) - var(--sl) - var(--sr));
+    height:var(--deckH)!important;
+    box-sizing:border-box;
+    padding:10px 14px calc(10px + var(--ib))!important;
+    border:0!important;
+    border-radius:20px!important;
+    background:transparent!important;
+    box-shadow:none!important;
+    overflow:visible!important;
+    isolation:isolate;
+    container-type:inline-size;
+    grid-template-columns:minmax(0,1fr) .68fr minmax(0,2.25fr) minmax(0,1fr) minmax(0,1.2fr)!important;
+    grid-template-rows:6px minmax(0,calc(var(--dh) - 14px))!important;
+    column-gap:8px!important;
+    row-gap:8px!important;
+    align-items:stretch;
+    touch-action:none;
+    user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
+    z-index:30;
+  }
+  html.hud .deck::before{
+    content:"";
+    position:absolute;
+    inset:0;
+    z-index:-1;
+    border:1px solid rgba(112,205,246,.52);
+    border-radius:20px;
+    background:
+      linear-gradient(135deg,rgba(25,42,54,.94),rgba(5,10,16,.91) 48%,rgba(10,20,29,.94));
+    box-shadow:
+      0 12px 32px rgba(0,0,0,.42),
+      0 0 0 1px rgba(4,10,16,.75),
+      0 0 20px rgba(55,174,230,.12),
+      inset 0 1px 0 rgba(255,255,255,.14),
+      inset 0 -12px 24px rgba(0,0,0,.22);
+    backdrop-filter:blur(16px) saturate(135%);
+    -webkit-backdrop-filter:blur(16px) saturate(135%);
+    pointer-events:none;
+  }
+  html.hud .deck::after{
+    content:"";
+    position:absolute;
+    top:1px;left:18px;right:18px;height:1px;
+    background:linear-gradient(90deg,transparent,rgba(82,196,255,.75),rgba(255,255,255,.3),rgba(82,196,255,.75),transparent);
+    pointer-events:none;
+  }
+  html.hud .deck>*{position:relative;z-index:1;pointer-events:auto}
+  html.hud .deck .vmTools{
+    display:flex!important;
+    position:absolute!important;
+    top:6px!important;
+    right:12px!important;
+    left:auto!important;
+    z-index:5!important;
+    gap:4px!important;
+    justify-content:flex-end;
+    pointer-events:auto!important;
+  }
+  html.hud .deck .vmTools button{
+    min-width:27px!important;width:29px!important;height:25px!important;min-height:25px!important;
+    padding:2px 5px!important;border-radius:6px!important;
+    color:#dceaf2!important;
+    background:rgba(5,12,19,.72)!important;
+    border:1px solid rgba(125,190,220,.34)!important;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.08);
+  }
+  html.hud .deck .vmTools button span{display:none}
+  html.hud .deck .vmTools svg{width:13px!important;height:13px!important}
+  html.hud .hudBar{
+    display:block!important;
+    grid-column:3!important;grid-row:1!important;
+    align-self:center;
+    height:4px!important;
+    margin:0 5px;
+    border-radius:2px;
+    background:rgba(148,177,194,.2)!important;
+    box-shadow:0 0 6px rgba(82,196,255,.08);
+  }
+  html.hud .hudBar i{height:100%;border-radius:2px;box-shadow:0 0 7px rgba(82,196,255,.35)}
+  html.hud .hudRow{
+    grid-column:3!important;grid-row:2!important;
+    min-width:0;min-height:0;
+    display:flex!important;flex-wrap:wrap;
+    align-content:center;align-items:center;justify-content:center;
+    gap:5px 7px!important;
+    padding:2px 0 0;
+  }
+  html.hud .hudRow::after{content:"";order:4;flex:0 0 100%;height:0}
+  html.hud #dKey{order:1}
+  html.hud #dStart{order:2}
+  html.hud .hudRead{order:3;display:flex!important;margin:0 0 0 3px!important;gap:5px!important;align-items:baseline}
+  html.hud #dMenu{order:5!important}
+  html.hud #hExh{order:6}
+  html.hud #dRun{order:7}
+  html.hud #dMenu,html.hud #hExh,html.hud #dRun{margin-top:2px!important}
+  html.hud .hudRow button{
+    min-height:31px!important;
+    padding:4px 9px!important;
+    border-radius:7px!important;
+    color:#e8f2f7!important;
+    background:linear-gradient(180deg,rgba(34,52,65,.94),rgba(15,25,34,.96))!important;
+    border:1px solid rgba(131,177,202,.42)!important;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 2px 5px rgba(0,0,0,.22);
+    backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+    font-size:clamp(10px,1.35vw,13px)!important;
+  }
+  html.hud .hudRow button.on,html.hud .hudRow button[aria-pressed="true"]{
+    color:#fff!important;background:rgba(25,104,143,.75)!important;border-color:#52c4ff!important;
+  }
+  html.hud .hudRow button.start{
+    color:#eafff1!important;
+    background:linear-gradient(180deg,#187a48,#10512f)!important;
+    border-color:rgba(72,220,137,.72)!important;
+  }
+  html.hud .hudRow button.start:active,html.hud .hudRow button.start.held{background:#238e55!important}
+  html.hud .hudRow button.icon{width:34px!important;min-width:34px!important;height:31px;padding:0!important}
+  html.hud .hudRead{
+    padding:4px 8px 3px!important;
+    border:1px solid rgba(82,196,255,.3);
+    border-radius:8px;
+    background:linear-gradient(135deg,rgba(4,13,21,.8),rgba(10,26,38,.68));
+    box-shadow:inset 0 0 12px rgba(0,0,0,.24);
+  }
+  html.hud .hudRead b{font:600 clamp(21px,3.2vw,30px)/1 var(--f-disp)!important;color:#52c4ff!important;min-width:20px}
+  html.hud .hudRead span{font:600 clamp(20px,3vw,27px)/1 var(--f-mono)!important;color:#f4f8fb!important;min-width:2ch}
+  html.hud .hudRead small{display:inline!important;color:#a8bac5;font-size:9px!important}
+  html.hud .pads{display:contents!important}
+  html.hud #pad_clutch{grid-column:1!important;grid-row:1/3!important}
+  html.hud .mid{grid-column:2!important;grid-row:1/3!important;display:flex!important;gap:5px!important;min-width:0;min-height:0;padding:3px 0;z-index:2}
+  html.hud #pad_brake{grid-column:4!important;grid-row:1/3!important}
+  html.hud #pad_tps{grid-column:5!important;grid-row:1/3!important}
+  html.hud .pad{
+    min-width:0;min-height:0;
+    border:1px solid rgba(133,190,216,.42)!important;
+    border-radius:11px!important;
+    background:linear-gradient(180deg,rgba(29,47,60,.94),rgba(9,17,25,.94))!important;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 3px 8px rgba(0,0,0,.22)!important;
+    backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+    padding:8px 3px!important;
+    justify-content:space-between;
+  }
+  html.hud .pad .fill{background:linear-gradient(0deg,rgba(33,157,214,.6),rgba(33,157,214,.08))!important}
+  html.hud .pad.brake .fill{background:linear-gradient(0deg,rgba(212,61,61,.66),rgba(212,61,61,.08))!important}
+  html.hud .pad.thr .fill{background:linear-gradient(0deg,rgba(35,178,102,.66),rgba(35,178,102,.08))!important}
+  html.hud .pad.on,html.hud .pad.brake.on,html.hud .pad.thr.on{
+    border-color:#d5f2ff!important;
+    box-shadow:0 0 0 1px rgba(82,196,255,.34),0 0 13px rgba(82,196,255,.2)!important;
+  }
+  html.hud .pad span{font:600 clamp(10px,1.35vw,13px)/1.2 var(--f-disp)!important;color:#f0f7fb;letter-spacing:0}
+  html.hud .pad em{font-size:clamp(8px,.95vw,10px)!important;color:#93a8b5;white-space:normal}
+  html.hud .pad b{font:500 clamp(11px,1.4vw,14px) var(--f-mono)!important;padding:2px 6px!important;background:rgba(0,0,0,.38)!important;color:#e9f7ff}
+  html.hud .mid button{
+    min-height:0!important;flex:1 1 0;
+    padding:0!important;border-radius:8px!important;
+    color:#dceaf2!important;
+    background:linear-gradient(180deg,rgba(39,60,74,.96),rgba(12,22,30,.96))!important;
+    border:1px solid rgba(133,190,216,.42)!important;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.1)!important;
+    backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+    font-size:clamp(12px,1.7vw,17px)!important;
+  }
+  html.hud .mid button.sm{flex:.72;font-size:clamp(10px,1.3vw,13px)!important}
+  html.hud .mid button:active{background:rgba(24,110,151,.92)!important;border-color:#52c4ff!important}
+  html.hud body.menuOpen .deck,html.hud body.menuOpen .cluster{display:none!important}
+}
+@media(max-height:370px) and (pointer:coarse){
+  html.hud{--dh:108px;--deckH:calc(var(--dh) + 22px + var(--ib))}
+  html.hud .deck{width:min(calc(var(--LW)*.96),1060px)!important;max-width:calc(var(--LW) - var(--sl) - var(--sr));padding:8px 10px calc(8px + var(--ib))!important;grid-template-rows:5px minmax(0,94px)!important;column-gap:6px!important;row-gap:6px!important}
+  html.hud .pad{padding:5px 2px!important}
+  html.hud .hudRow{gap:3px 5px!important}
+  html.hud .hudRow button{min-height:28px!important;padding:3px 7px!important}
+}
+</style>
+
 </head><body>
 <div class="wrap">
 <header class="top">
@@ -801,11 +994,7 @@ html.hud .povMeta b{color:#fff;font:600 inherit}
         <div class="bar"><label>น้ำมันในถัง<b id="fuelTxt">--</b></label><div class="track"><i id="fuelBar"></i></div></div>
       </div>
       <div class="lamps" id="lamps"></div>
-      <div class="vmTools" id="vmTools">
-        <button id="vmPort" aria-label="กลับไปเล่นแนวตั้ง" title="แนวตั้ง"><svg class="icoP" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.2"/><path d="M12 18.2h.01"/></svg><span>แนวตั้ง</span></button>
-        <button id="vmFs" aria-pressed="false" aria-label="เต็มจอ" title="เต็มจอ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
-        <button id="vmFlip" class="vmFlip" aria-label="กลับด้านหน้าจอ" title="กลับด้านหน้าจอ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8h12l-3-3M18 16H6l3 3"/></svg></button>
-      </div>
+
       <div class="bikeRow">
         <svg viewBox="0 0 130 70" aria-label="ท่าทางรถ มุมยกล้อหน้า">
           <line class="bk-ground" x1="0" y1="62" x2="130" y2="62"/>
@@ -1065,6 +1254,12 @@ html.hud .povMeta b{color:#fff;font:600 inherit}
 </div>
 
 <div class="deck" id="deck" aria-label="แผงขับขี่สำหรับมือถือ">
+  <div class="vmTools" id="vmTools">
+        <button id="vmPort" aria-label="กลับไปเล่นแนวตั้ง" title="แนวตั้ง"><svg class="icoP" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.2"/><path d="M12 18.2h.01"/></svg><span>แนวตั้ง</span></button>
+        <button id="vmFs" aria-pressed="false" aria-label="เต็มจอ" title="เต็มจอ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+        <button id="vmFlip" class="vmFlip" aria-label="กลับด้านหน้าจอ" title="กลับด้านหน้าจอ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8h12l-3-3M18 16H6l3 3"/></svg></button>
+      </div>
+
   <div class="hudBar"><i id="hBar"></i></div>
   <div class="hudRow">
     <button id="dMenu" class="landOnly icon" aria-label="เมนู: ทำเวลาและจูน ECU" style="order:-1">☰</button>
