@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="th" class="hud">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0a0d10">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ECU R6 Mobile">
+<title>Yamaha YZF-R6 3D - Mobile Edition</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600&family=IBM+Plex+Sans+Thai:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+:root{
+  --bg:#0a0d10; --panel:#11161b; --panel2:#171e25; --line:#232c35; --line2:#2f3a45;
+  --fg:#e7ecf1; --mute:#8b97a3; --dim:#4a5560;
+  --accent:#52c4ff; --accent-dim:#15506f; --ok:#45d27c; --warn:#ffb21f; --crit:#ff4f4f;
+  --f-disp:'Kanit','IBM Plex Sans Thai',system-ui,sans-serif;
+  --f-body:'IBM Plex Sans Thai','Noto Sans Thai',system-ui,sans-serif;
+  --f-mono:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{background:var(--bg);min-height:100%;overscroll-behavior-x:none;margin:0;padding:0;color:var(--fg);font:14px/1.55 var(--f-body)}
+@supports (-webkit-touch-callout:none){
+  html,body,*{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+  .deck,.pad,.mid button{touch-action:none}
+  input[type=range]{touch-action:pan-y}
+}
+html.hud{--it:env(safe-area-inset-top,0px);--ir:env(safe-area-inset-right,0px);--ib:env(safe-area-inset-bottom,0px);--il:env(safe-area-inset-left,0px);--LW:100vw;--LH:100vh}
+@supports (height:100dvh){html.hud{--LH:100dvh}}
+html.hud{
+  --sl:max(10px,var(--il));--sr:max(10px,var(--ir));
+  --st:max(8px,var(--it));--sb:max(8px,var(--ib));
+  --dh:clamp(94px,calc(var(--LH)*.26),112px);
+  --deckH:calc(var(--dh) + 17px + var(--ib));
+  --vh:var(--LH);
+}
+html.hud,html.hud body{height:100%;overflow:hidden}
+html.hud .cluster{position:fixed;inset:0;z-index:1;border:0;border-radius:0;padding:0;background:#080d13}
+.povScene{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none;background:#080d13}
+.povScene canvas{display:block;width:100%!important;height:100%!important;border:0;background:transparent}
+html.hud .povScene{display:block!important;position:absolute!important;inset:0!important;z-index:0!important}
+html.hud .dash{position:absolute!important;inset:0!important;z-index:2!important;display:block!important;padding:0!important;pointer-events:none;background:transparent!important}
+html.hud .shift{position:absolute!important;top:var(--st)!important;left:25%!important;right:25%!important;width:50%!important;margin:0!important;gap:3px!important;display:flex}
+.shift i{height:6px;flex:1;border-radius:2px;background:var(--line)}
+.shift i.on{background:var(--accent)}
+.shift i.on.a{background:var(--warn)}
+.shift i.on.r{background:var(--crit)}
+html.hud .msg{position:absolute!important;top:calc(var(--st) + 16px)!important;left:var(--sl)!important;width:min(30vw,260px)!important;max-width:260px!important;min-height:0!important;padding:6px 10px!important;border-radius:9px!important;color:#f1f5f8!important;font-size:11px!important;background:rgba(7,13,19,.75)!important;border:1px solid rgba(255,255,255,.24)!important}
+.msg{min-height:40px;border-radius:8px;background:var(--panel2);border:1px solid var(--line);padding:8px 12px;font-size:13px;display:flex;align-items:center}
+html.hud .bars{position:absolute!important;top:calc(var(--st) + 17px)!important;right:var(--sr)!important;width:140px!important;display:flex!important;flex-direction:column!important;gap:6px!important;padding:8px!important;border:1px solid rgba(255,255,255,.17)!important;border-radius:10px!important;background:rgba(7,13,19,.75)!important}
+.bars{display:flex;flex-direction:column;gap:6px}
+.bar{display:flex;flex-direction:column;gap:2px}
+.bar label{display:flex;justify-content:space-between;color:var(--mute);font-size:11px}
+.bar b{font:500 11px var(--f-mono);color:var(--fg)}
+.track{height:5px;border-radius:3px;background:var(--line);overflow:hidden}
+.track i{display:block;height:100%;width:0;background:var(--accent);transition:width .1s}
+html.hud .povGauge{display:block!important;position:absolute!important;z-index:4!important;right:var(--sr)!important;bottom:calc(var(--deckH) + 8px)!important;width:140px!important;aspect-ratio:1/1;pointer-events:none}
+.povGauge{display:none}
+.povDial{position:relative;width:100%;height:100%;border-radius:50%;padding:6px;background:rgba(4,9,14,.88);border:1px solid rgba(255,255,255,.28);box-shadow:0 4px 20px rgba(0,0,0,.5)}
+.povDialInner{position:relative;display:flex;width:100%;height:100%;flex-direction:column;align-items:center;justify-content:center;border-radius:50%;color:#fff;text-align:center}
+.povGaugeTop{display:flex;align-items:center;justify-content:space-between;width:88%;font:500 9px var(--f-mono);color:#9eb0bc}
+.povSpeed{margin-top:2px;color:#f4f7fa;font:600 34px/.9 var(--f-mono)}
+.povUnit{color:#a7b4be;font:500 9px var(--f-disp);letter-spacing:.1em}
+.povMeta{display:flex;justify-content:center;gap:6px;width:92%;margin-top:5px;padding-top:4px;border-top:1px solid rgba(255,255,255,.15);color:#b8c4cc;font:500 8px var(--f-disp)}
+
+.deck{display:grid;position:fixed;left:0;right:0;bottom:0;z-index:20;padding:8px var(--sr) calc(8px + var(--ib)) var(--sl);background:rgba(10,13,16,.96);border-top:1px solid var(--line2);grid-template-columns:1fr .7fr 2.3fr 1fr 1.3fr;grid-template-rows:6px calc(var(--dh) - 14px);column-gap:8px;row-gap:8px;align-items:stretch}
+.hudBar{grid-column:3;grid-row:1;height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.hudBar i{display:block;height:100%;width:0;background:var(--accent)}
+.hudRow{grid-column:3;grid-row:2;display:flex;align-items:center;justify-content:center;gap:8px}
+.hudRow button{min-height:34px;padding:4px 12px;border-radius:8px;background:var(--panel2);border:1px solid var(--line2);color:var(--fg);cursor:pointer;font-size:12px}
+.hudRow button.start{background:#12361f;border-color:#256b40;color:#fff}
+.hudRead{margin-left:auto;display:flex;align-items:baseline;gap:4px}
+.hudRead b{font:600 24px/1 var(--f-disp);color:var(--accent)}
+.hudRead span{font:600 18px/1 var(--f-mono)}
+.hudRead small{color:var(--mute);font-size:10px}
+
+#pad_clutch{grid-column:1;grid-row:1/3}
+.mid{grid-column:2;grid-row:1/3;display:flex;flex-direction:column;gap:6px}
+#pad_brake{grid-column:4;grid-row:1/3}
+#pad_tps{grid-column:5;grid-row:1/3}
+
+.pad{position:relative;border:1px solid var(--line2);border-radius:16px;overflow:hidden;background:var(--panel2);display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:8px 4px;touch-action:none}
+.pad .fill{position:absolute;inset:0;transform-origin:bottom;transform:scaleY(0);background:var(--accent-dim);pointer-events:none}
+.pad.brake .fill{background:#7f2d2d}
+.pad.thr .fill{background:#1c6b3b}
+.pad span{font:600 12px var(--f-disp)}
+.pad em{font-style:normal;font-size:9px;color:var(--mute)}
+.pad b{font:500 11px var(--f-mono)}
+.mid button{flex:1;font-size:18px;border-radius:10px;border:1px solid var(--line2);background:var(--panel2);color:var(--fg);cursor:pointer}
+.mid button:active{background:var(--accent-dim);border-color:var(--accent)}
+</style>
+</head>
+<body>
+
+<div class="cluster" id="cluster">
+  <div class="povScene" id="povScene"></div>
+  <div class="dash">
+    <div class="shift" id="shift"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="msg" id="msg">แตะกุญแจและกดสตาร์ทเพื่อเริ่มขับขี่</div>
+    <div class="bars">
+      <div class="bar"><label><span>ความร้อน</span><b id="ectTxt">33°C</b></label><div class="track"><i id="ectBar" style="width:20%"></i></div></div>
+      <div class="bar"><label><span>น้ำมัน</span><b id="fuelTxt">14.0 L</b></label><div class="track"><i id="fuelBar" style="width:80%"></i></div></div>
+    </div>
+  </div>
+  <div class="povGauge">
+    <div class="povDial">
+      <div class="povDialInner">
+        <div class="povGaugeTop"><span id="povRpm">0 rpm</span><b><span id="povGear">N</span></b></div>
+        <div class="povSpeed" id="povSpeed">0</div>
+        <div class="povUnit">km/h</div>
+        <div class="povMeta"><span>SPORT</span><span>TC <b>2</b></span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="deck" id="deck">
+  <div class="hudBar"><i id="hBar"></i></div>
+  <div class="hudRow">
+    <button id="dKey">กุญแจ</button>
+    <button id="dStart" class="start">สตาร์ท</button>
+    <div class="hudRead"><b id="hGear">N</b><span id="hSpd">0</span><small>km/h</small></div>
+    <button id="hExh">AKRA</button>
+  </div>
+  <div class="pad" id="pad_clutch"><i class="fill"></i><span>คลัตช์</span><em>แตะ=กำ ลากลง=ปล่อย</em><b>0%</b></div>
+  <div class="mid">
+    <button id="dUp">▲</button>
+    <button id="dN" style="font-size:13px">N</button>
+    <button id="dDn">▼</button>
+  </div>
+  <div class="pad brake" id="pad_brake"><i class="fill"></i><span>เบรก</span><em>ลากขึ้น=เบรก</em><b>0%</b></div>
+  <div class="pad thr" id="pad_tps"><i class="fill"></i><span>คันเร่ง ▲</span><em>ลากขึ้น=บิด</em><b>0%</b></div>
+</div>
+
+<script>
+const $=s=>document.querySelector(s);
+let S={key:false,run:false,gear:0,v:0,w:0,rpm:0,th:0};
+let U={tps:0,clutch:0,brake:0};
+
+['clutch','brake','tps'].forEach(id=>{
+  const el=$('#pad_'+id), fill=el.querySelector('.fill'), txt=el.querySelector('b');
+  let pid=null, y0=0;
+  el.addEventListener('pointerdown',e=>{pid=e.pointerId; y0=e.clientY; el.setPointerCapture(e.pointerId);});
+  el.addEventListener('pointermove',e=>{
+    if(e.pointerId!==pid)return;
+    const r=el.getBoundingClientRect(), y=e.clientY;
+    let v=id==='clutch'?Math.max(0,Math.min(1,1-(y-y0)/(r.height*.75))):Math.max(0,Math.min(1,((r.bottom-y)/r.height-.1)/.8));
+    U[id]=v; fill.style.transform=`scaleY(${v})`; txt.textContent=Math.round(v*100)+'%';
+  });
+  const up=e=>{if(e.pointerId===pid){pid=null; if(id!=='clutch'){U[id]=0; fill.style.transform='scaleY(0)'; txt.textContent='0%';}}};
+  ['pointerup','pointercancel'].forEach(ev=>el.addEventListener(ev,up));
+});
+
+$('#dKey').addEventListener('click',()=>{
+  S.key=!S.key;
+  $('#dKey').style.background=S.key?'var(--accent-dim)':'';
+  $('#msg').textContent=S.key?'เปิดสวิตช์กุญแจแล้ว กดปุ่ม "สตาร์ท" ค้างไว้':'ปิดกุญแจ';
+});
+$('#dStart').addEventListener('pointerdown',()=>{
+  if(S.key){S.run=true; S.gear=1; $('#msg').textContent='เครื่องยนต์ติดแล้ว บิดคันเร่งเพื่อออกตัว!';}
+  else{$('#msg').textContent='กรุณาเปิดกุญแจก่อนสตาร์ทเครื่อง';}
+});
+$('#dUp').addEventListener('click',()=>{if(S.gear<6)S.gear++; updateGearUI();});
+$('#dDn').addEventListener('click',()=>{if(S.gear>0)S.gear--; updateGearUI();});
+$('#dN').addEventListener('click',()=>{S.gear=0; updateGearUI();});
+function updateGearUI(){
+  const gTxt=S.gear===0?'N':S.gear;
+  $('#hGear').textContent=gTxt; $('#povGear').textContent=gTxt;
+}
+
+let scene, camera, renderer, roadMesh, buildings=[];
+function init3D(){
+  const container = $('#povScene');
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x17232c);
+  scene.fog = new THREE.FogExp2(0x17232c, 0.015);
+
+  camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+  camera.position.set(0, 1.6, 0);
+
+  renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  container.appendChild(renderer.domElement);
+
+  const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+  scene.add(ambientLight);
+  const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
+  dirLight.position.set(10, 20, 10);
+  scene.add(dirLight);
+
+  const roadGeo = new THREE.PlaneGeometry(12, 1000);
+  const roadMat = new THREE.MeshStandardMaterial({ color: 0x343b3f, roughness: 0.8 });
+  roadMesh = new THREE.Mesh(roadGeo, roadMat);
+  roadMesh.rotation.x = -Math.PI / 2;
+  roadMesh.position.z = -500;
+  scene.add(roadMesh);
+
+  const buildMat = new THREE.MeshStandardMaterial({ color: 0x4a5560, roughness: 0.9 });
+  for(let i=0; i<40; i++){
+    const h = 10 + Math.random() * 20;
+    const bGeo = new THREE.BoxGeometry(4, h, 6);
+    const bMesh = new THREE.Mesh(bGeo, buildMat);
+    bMesh.position.set(i % 2 === 0 ? -8 : 8, h/2, -i * 25);
+    scene.add(bMesh);
+    buildings.push(bMesh);
+  }
+
+  window.addEventListener('resize', onWindowResize);
+}
+
+function onWindowResize() {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+}
+
+init3D();
+
+let clock = new THREE.Clock();
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = clock.getDelta();
+
+  if(S.run){
+    let targetV = U.tps * 60 * (S.gear / 1.5);
+    S.v += (targetV - S.v) * 0.05;
+    S.rpm = S.gear > 0 ? Math.min(16000, Math.round(1400 + S.v * 380 * S.gear)) : 1400;
+  } else {
+    S.v *= 0.94;
+    S.rpm = S.key ? 1400 : 0;
+  }
+
+  const kmh = Math.round(S.v * 3.6);
+  $('#hSpd').textContent = kmh; 
+  $('#povSpeed').textContent = kmh;
+  $('#povRpm').textContent = S.rpm.toLocaleString() + ' rpm';
+
+  const moveDist = S.v * dt * 5;
+  buildings.forEach(b => {
+    b.position.z += moveDist;
+    if(b.position.z > 10) b.position.z -= 1000;
+  });
+
+  if(S.run){
+    camera.position.y = 1.6 + Math.sin(Date.now() * 0.02) * (S.rpm / 150000);
+    camera.rotation.z = Math.sin(Date.now() * 0.01) * (S.rpm / 250000);
+  }
+
+  renderer.render(scene, camera);
+}
+animate();
+</script>
+</body>
+</html>
