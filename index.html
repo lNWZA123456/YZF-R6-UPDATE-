@@ -1,5 +1,82 @@
 <!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0a0d10">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ECU R6">
+<script>
+/* view manager: decides portrait layout vs full-screen landscape HUD before first paint.
+   mode 'auto' = follow the phone, 'port' = always portrait layout, 'land' = always landscape HUD (turned sideways by CSS when the phone is locked to portrait) */
+(function(){
+  var root=document.documentElement,KEY='ecuLab.r6.view.v1',TIPKEY='ecuLab.r6.fsTip.v1';
+  var VM=window.VM={mode:'auto',flip:false,hud:false,rot:0};
+  var mq=matchMedia('(orientation:landscape) and (max-height:500px) and (max-width:900px),(orientation:landscape) and (max-height:500px) and (pointer:coarse)');
+  try{var s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){if(s.mode==='port'||s.mode==='land')VM.mode=s.mode;VM.flip=!!s.flip;}}catch(e){}
+  var ua=navigator.userAgent||'';
+  VM.ios=/iPad|iPhone|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  VM.standalone=navigator.standalone===true||matchMedia('(display-mode:standalone)').matches||matchMedia('(display-mode:fullscreen)').matches;
+  VM.fsOk=!!(root.requestFullscreen||root.webkitRequestFullscreen);
+  var fsEl=function(){return document.fullscreenElement||document.webkitFullscreenElement||null;};
+  VM.isFs=function(){return !!fsEl();};
+  VM.save=function(){try{localStorage.setItem(KEY,JSON.stringify({mode:VM.mode,flip:VM.flip}));}catch(e){}};
+  VM.apply=function(){
+    var land=VM.mode==='land',hud=land||(VM.mode==='auto'&&mq.matches);
+    var rot=(hud&&land&&innerHeight>innerWidth)?(VM.flip?-1:1):0;
+    VM.hud=hud;VM.rot=rot;
+    var c=root.classList;
+    c.toggle('hud',hud);c.toggle('rot',rot!==0);c.toggle('rot90',rot===1);c.toggle('rotN',rot===-1);c.toggle('standalone',VM.standalone);
+    if(!hud&&document.body)document.body.classList.remove('menuOpen');
+    window.dispatchEvent(new Event('vmchange'));
+  };
+  VM.refresh=function(){requestAnimationFrame(function(){window.dispatchEvent(new Event('resize'));});};
+  VM.set=function(mode){VM.mode=mode;VM.save();VM.apply();VM.refresh();};
+  /* must run inside the tap handler (user gesture) */
+  VM.enterFs=function(){
+    if(VM.standalone||fsEl())return;
+    var f=root.requestFullscreen||root.webkitRequestFullscreen;if(!f)return;
+    var lock=function(){try{if(screen.orientation&&screen.orientation.lock)screen.orientation.lock('landscape').catch(function(){});}catch(e){}};
+    try{var p=f.call(root,{navigationUI:'hide'});if(p&&p.then)p.then(lock,function(){});else lock();}catch(e){}
+  };
+  VM.leaveFs=function(){
+    try{if(screen.orientation&&screen.orientation.unlock)screen.orientation.unlock();}catch(e){}
+    try{var x=document.exitFullscreen||document.webkitExitFullscreen;if(fsEl()&&x)x.call(document);}catch(e){}
+  };
+  VM.toggle=function(){
+    if(VM.hud){VM.set('port');VM.leaveFs();}
+    else{VM.enterFs();VM.set('land');if(VM.ios&&!VM.fsOk&&!VM.standalone)VM.tipOnce();}
+  };
+  VM.tipOnce=function(){try{if(localStorage.getItem(TIPKEY))return;localStorage.setItem(TIPKEY,'1');}catch(e){}var t=document.getElementById('vmTip');if(t)t.hidden=false;};
+  /* pointer position in the page's own (possibly turned) coordinates: the pads read finger height, the dyno chart reads finger x */
+  VM.py=function(e){return VM.rot===1?root.clientWidth-e.clientX:VM.rot===-1?e.clientX:e.clientY;};
+  VM.px=function(e){return VM.rot===1?e.clientY:VM.rot===-1?root.clientHeight-e.clientY:e.clientX;};
+  VM.rect=function(el){
+    var r=el.getBoundingClientRect(),W=root.clientWidth,H=root.clientHeight;
+    if(VM.rot===1)return{left:r.top,right:r.bottom,top:W-r.right,bottom:W-r.left,width:r.height,height:r.width};
+    if(VM.rot===-1)return{left:H-r.bottom,right:H-r.top,top:r.left,bottom:r.right,width:r.height,height:r.width};
+    return r;
+  };
+  if(mq.addEventListener)mq.addEventListener('change',VM.apply);else if(mq.addListener)mq.addListener(VM.apply);
+  addEventListener('resize',VM.apply);addEventListener('orientationchange',VM.apply);
+  ['fullscreenchange','webkitfullscreenchange'].forEach(function(ev){document.addEventListener(ev,function(){
+    if(!fsEl()){try{if(screen.orientation&&screen.orientation.unlock)screen.orientation.unlock();}catch(e){}}
+    window.dispatchEvent(new Event('vmchange'));VM.refresh();});});
+  VM.apply();
+  document.addEventListener('DOMContentLoaded',function(){
+    var $=function(s){return document.querySelector(s);},vb=function(){try{navigator.vibrate&&navigator.vibrate(10);}catch(e){}};
+    var bm=$('#vmBtn'),bp=$('#vmPort'),bf=$('#vmFs'),bx=$('#vmFlip'),tip=$('#vmTip');
+    var paint=function(){
+      if(bm){bm.querySelector('span').textContent=VM.hud?'แนวตั้ง':'แนวนอน';bm.setAttribute('aria-pressed',String(VM.hud));
+        bm.setAttribute('aria-label',VM.hud?'กลับไปเล่นแนวตั้ง':'เล่นแนวนอนเต็มจอ');}
+      if(bf)bf.setAttribute('aria-pressed',String(VM.isFs()));
+    };
+    [bm,bp].forEach(function(b){if(b)b.addEventListener('click',function(){vb();VM.toggle();});});
+    if(bf)bf.addEventListener('click',function(){vb();if(VM.fsOk){if(VM.isFs())VM.leaveFs();else VM.enterFs();}else if(tip)tip.hidden=false;});
+    if(bx)bx.addEventListener('click',function(){vb();VM.flip=!VM.flip;VM.save();VM.apply();VM.refresh();});
+    if(tip)tip.addEventListener('click',function(e){if(e.target===tip||e.target.id==='vmTipOk')tip.hidden=true;});
+    window.addEventListener('vmchange',paint);paint();
+  });
+})();
+</script>
 <meta name="description" content="ซิมูเลเตอร์ Yamaha YZF-R6: ทดลองขับ จูน ECU ปรับชิ้นส่วน และดูไดโนจำลอง"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
 <title>ECU YZF-R6</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -241,98 +318,132 @@ td.code{font-family:var(--f-mono);white-space:nowrap}
    Stage (fixed, behind): shift lights across the top, status message + lit warning lamps, the TFT dash as large as it fits, ECT / fuel strip.
    Controls (fixed, on top): clutch + gear keys under the left thumb, brake + throttle under the right thumb,
    menu / key / start / exhaust / timer buttons between them. The timer panel and the ECU tabs open full-screen from the menu button. */
-@media (orientation:landscape) and (max-height:500px) and (max-width:900px),(orientation:landscape) and (max-height:500px) and (pointer:coarse){
-  :root{
-    --sl:max(10px,env(safe-area-inset-left,0px));--sr:max(10px,env(safe-area-inset-right,0px));
-    --st:max(8px,env(safe-area-inset-top,0px));--sb:max(8px,env(safe-area-inset-bottom,0px));
-    --dh:clamp(94px,26vh,112px);                                   /* height of the control row */
-    --deckH:calc(var(--dh) + 17px + env(safe-area-inset-bottom,0px)); /* whole bottom strip: padding + border + safe area */
-    --vh:100vh;
+/* the full-screen game HUD is switched by the html.hud class (set by the script in <head>): automatically when a phone is held sideways,
+   or by hand with the portrait / landscape button. html.rot90 / html.rotN turn the whole page sideways when the phone is locked to portrait. */
+
+  /* logical screen size + safe-area insets. Normally the real screen; when the page is turned sideways (html.rot) the sides swap. */
+  html.hud{--it:env(safe-area-inset-top,0px);--ir:env(safe-area-inset-right,0px);--ib:env(safe-area-inset-bottom,0px);--il:env(safe-area-inset-left,0px);--LW:100vw;--LH:100vh}
+  @supports (height:100dvh){html.hud{--LH:100dvh}}
+  html.hud.rot90{--it:env(safe-area-inset-right,0px);--ir:env(safe-area-inset-bottom,0px);--ib:env(safe-area-inset-left,0px);--il:env(safe-area-inset-top,0px);--LW:100vh;--LH:100vw}
+  html.hud.rotN{--it:env(safe-area-inset-left,0px);--ir:env(safe-area-inset-top,0px);--ib:env(safe-area-inset-right,0px);--il:env(safe-area-inset-bottom,0px);--LW:100vh;--LH:100vw}
+  @supports (height:100dvh){html.hud.rot{--LW:100dvh}}
+  html.hud{
+    --sl:max(10px,var(--il));--sr:max(10px,var(--ir));
+    --st:max(8px,var(--it));--sb:max(8px,var(--ib));
+    --dh:clamp(94px,calc(var(--LH)*.26),112px);                    /* height of the control row */
+    --deckH:calc(var(--dh) + 17px + var(--ib));                     /* whole bottom strip: padding + border + safe area */
+    --vh:var(--LH);
     --tftH:calc(var(--vh) - var(--st) - 14px - var(--deckH) - 6px);  /* the TFT takes every pixel left above the strip */
     --tftW:calc(var(--tftH)*1.6);
   }
-  @supports (height:100dvh){:root{--vh:100dvh}}
-  html,body{height:100%;overflow:hidden}
-  body{padding:0!important}
-  .wrap,.grid,.leftcol{display:contents}
-  header.top,.timing,.controls{display:none}
-
+  /* held sideways while the phone is locked to portrait: the whole page is turned 90 degrees and given the swapped size */
+  html.hud.rot{padding:0}
+  html.hud.rot body{position:fixed;left:0;top:0;width:var(--LW);height:var(--LH);min-height:0;transform-origin:0 0}
+  html.hud.rot90 body{transform:translateX(var(--LH)) rotate(90deg)}
+  html.hud.rotN body{transform:translateY(var(--LW)) rotate(-90deg)}
+  html.hud,html.hud body{height:100%;overflow:hidden}
+  html.hud body{padding:0!important}
+  html.hud .wrap,html.hud .grid,html.hud .leftcol{display:contents}
+  html.hud header.top,html.hud .timing,html.hud .controls{display:none}
   /* stage: shift lights on top, TFT in the middle as large as it fits, status + warning lamps on its left, ECT / fuel on its right */
-  .cluster{position:fixed;inset:0;z-index:1;border:0;border-radius:0;padding:0;
+  html.hud .cluster{position:fixed;inset:0;z-index:1;border:0;border-radius:0;padding:0;
     background:radial-gradient(130% 95% at 50% 0%,#14222f 0%,#0a1016 55%,#06080b 100%)}
-  .dash{position:absolute;inset:0;display:grid;gap:8px 12px;
+  html.hud .dash{position:absolute;inset:0;display:grid;gap:8px 12px;
     grid-template-columns:minmax(0,1fr) min(var(--tftW),64%) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;
     padding:calc(var(--st) + 14px) var(--sr) calc(var(--deckH) + 6px) var(--sl)}
-  .cluster.off .dash{opacity:1;filter:none}
-  .cluster.off .tachwrap{opacity:.32;filter:saturate(.3)}
-  .shift{position:absolute;top:var(--st);left:var(--sl);right:var(--sr);gap:3px}
-  .shift i{height:7px}
-  .tachwrap{grid-column:2;grid-row:1/3;max-width:none;width:100%;height:100%;min-height:0;margin:0}
-  .tachwrap svg{width:100%;height:100%;filter:drop-shadow(0 10px 28px rgba(0,0,0,.6))}
-  .msg{grid-column:1;grid-row:1;align-self:start;min-height:0;height:auto;padding:6px 10px;border-radius:12px;font-size:11px;line-height:1.3;text-align:left;
+  html.hud .cluster.off .dash{opacity:1;filter:none}
+  html.hud .cluster.off .tachwrap{opacity:.32;filter:saturate(.3)}
+  html.hud .shift{position:absolute;top:var(--st);left:var(--sl);right:var(--sr);gap:3px}
+  html.hud .shift i{height:7px}
+  html.hud .tachwrap{grid-column:2;grid-row:1/3;max-width:none;width:100%;height:100%;min-height:0;margin:0}
+  html.hud .tachwrap svg{width:100%;height:100%;filter:drop-shadow(0 10px 28px rgba(0,0,0,.6))}
+  html.hud .msg{grid-column:1;grid-row:1;align-self:start;min-height:0;height:auto;padding:6px 10px;border-radius:12px;font-size:11px;line-height:1.3;text-align:left;
     display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:6;overflow:hidden;
     background:rgba(17,22,27,.82);border:1px solid var(--line2)}
-  .lamps{grid-column:1;grid-row:2;align-self:end;flex-wrap:wrap;gap:4px}
-  .lamp{font-size:10px;padding:2px 6px}
-  .lamp:not(.on){display:none}
-  .bars{grid-column:3;grid-row:1/3;align-self:start;display:flex;flex-direction:column;gap:10px}
-  .bar{gap:3px}
-  .bar label{font-size:11px;line-height:1.2}
-  .bar b{font-size:11px}
-  .track{height:6px}
-  .ecuNote{display:none}
-  .bikeRow{display:none}
-
+  html.hud .lamps{grid-column:1;grid-row:2;align-self:end;flex-wrap:wrap;gap:4px}
+  html.hud .lamp{font-size:10px;padding:2px 6px}
+  html.hud .lamp:not(.on){display:none}
+  html.hud .bars{grid-column:3;grid-row:1;align-self:start;display:flex;flex-direction:column;gap:10px}
+  html.hud .bar{gap:3px}
+  html.hud .bar label{font-size:11px;line-height:1.2}
+  html.hud .bar b{font-size:11px}
+  html.hud .track{height:6px}
+  html.hud .ecuNote{display:none}
+  html.hud .bikeRow{display:none}
   /* controls: one bottom strip, five columns — clutch | gear keys | key / start / readout / exhaust | brake | throttle */
-  .deck{display:grid;grid-template-columns:1fr .7fr 2.3fr 1fr 1.3fr;grid-template-rows:6px calc(var(--dh) - 14px);
+  html.hud .deck{display:grid;position:fixed;left:0;right:0;bottom:0;z-index:20;padding:8px var(--sr) calc(8px + var(--ib)) var(--sl);background:rgba(10,13,16,.95);border-top:1px solid var(--line2);container-type:inline-size;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;grid-template-columns:1fr .7fr 2.3fr 1fr 1.3fr;grid-template-rows:6px calc(var(--dh) - 14px);
     column-gap:8px;row-gap:8px;align-items:stretch}
-  .pads{display:contents}
-  #pad_clutch{grid-column:1;grid-row:1/3}
-  .mid{grid-column:2;grid-row:1/3}
-  #pad_brake{grid-column:4;grid-row:1/3}
-  #pad_tps{grid-column:5;grid-row:1/3}
-  .hudBar{display:block;grid-column:3;grid-row:1}
-  .hudRow{grid-column:3;grid-row:2;min-width:0;display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:0 8px}
-  .hudRow::after{content:"";order:4;flex:0 0 100%;height:0}       /* line break: key / start / readout above, menu / exhaust / timer below */
-  #dKey{order:1} #dStart{order:2} .hudRead{order:3;display:flex;margin:0 0 0 4px}
-  #dMenu{order:5!important} #hExh{order:6} #dRun{order:7}
-  #dMenu,#hExh,#dRun{margin-top:8px}
-  .hudRow .landOnly{display:inline-flex;align-items:center;justify-content:center}
-  .hudRead b{font-size:26px} .hudRead span{font-size:21px}
-  @media (max-width:940px){.hudRead small{display:none}}
-  @media (max-width:700px){.hudRead{display:none}}
-
+  html.hud .pads{display:contents}
+  html.hud #pad_clutch{grid-column:1;grid-row:1/3}
+  html.hud .mid{grid-column:2;grid-row:1/3}
+  html.hud #pad_brake{grid-column:4;grid-row:1/3}
+  html.hud #pad_tps{grid-column:5;grid-row:1/3}
+  html.hud .hudBar{display:block;grid-column:3;grid-row:1}
+  html.hud .hudRow{grid-column:3;grid-row:2;min-width:0;display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:0 8px}
+  html.hud .hudRow::after{content:"";order:4;flex:0 0 100%;height:0}
+  /* line break: key / start / readout above, menu / exhaust / timer below */
+  html.hud #dKey{order:1}
+  html.hud #dStart{order:2}
+  html.hud .hudRead{order:3;display:flex;margin:0 0 0 4px}
+  html.hud #dMenu{order:5!important}
+  html.hud #hExh{order:6}
+  html.hud #dRun{order:7}
+  html.hud #dMenu,html.hud #hExh,html.hud #dRun{margin-top:8px}
+  html.hud .hudRow .landOnly{display:inline-flex;align-items:center;justify-content:center}
+  html.hud .hudRead b{font-size:26px}
+  html.hud .hudRead span{font-size:21px}
   /* flat dark buttons (same look as the reference screenshot) */
-  .pad{border:1px solid var(--line2);border-radius:16px;background:var(--panel2);box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;padding:10px 4px}
-  .pad .fill{background:var(--accent-dim)}
-  .pad.brake .fill{background:#7f2d2d}
-  .pad.thr .fill{background:#1c6b3b}
-  .pad.on,.pad.brake.on,.pad.thr.on{border-color:var(--fg);box-shadow:none}
-  .pad span{font:600 clamp(12px,1.7vw,15px)/1.2 var(--f-disp);letter-spacing:0}
-  .pad em{font-size:clamp(9px,1.25vw,11px);white-space:nowrap}
-  .pad b{font:500 clamp(13px,1.7vw,15px) var(--f-mono);padding:0;background:none}
-  .mid button{background:var(--panel2);border:1px solid var(--line2);border-radius:12px;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
-  .mid button:active{background:var(--accent-dim);border-color:var(--accent)}
-  .hudRow button{min-height:34px;padding:4px 10px;border-radius:8px;background:var(--panel2);border:1px solid var(--line2);backdrop-filter:none;-webkit-backdrop-filter:none}
-  .hudRow button.on,.hudRow button[aria-pressed="true"]{background:var(--accent-dim);border-color:var(--accent);color:#fff}
-  .hudRow button.start{background:#12361f;border-color:#256b40;color:var(--fg);font-weight:400;padding-inline:10px}
-  .hudRow button.start:active,.hudRow button.start.held{background:#1d6a3a}
-  .hudRow button.icon{width:40px;padding:0}
-
+  html.hud .pad{border:1px solid var(--line2);border-radius:16px;background:var(--panel2);box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;padding:10px 4px}
+  html.hud .pad .fill{background:var(--accent-dim)}
+  html.hud .pad.brake .fill{background:#7f2d2d}
+  html.hud .pad.thr .fill{background:#1c6b3b}
+  html.hud .pad.on,html.hud .pad.brake.on,html.hud .pad.thr.on{border-color:var(--fg);box-shadow:none}
+  html.hud .pad span{font:600 clamp(12px,calc(var(--LW)*.017),15px)/1.2 var(--f-disp);letter-spacing:0}
+  html.hud .pad em{font-size:clamp(9px,calc(var(--LW)*.0125),11px);white-space:nowrap}
+  html.hud .pad b{font:500 clamp(13px,calc(var(--LW)*.017),15px) var(--f-mono);padding:0;background:none}
+  html.hud .mid button{background:var(--panel2);border:1px solid var(--line2);border-radius:12px;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+  html.hud .mid button:active{background:var(--accent-dim);border-color:var(--accent)}
+  html.hud .hudRow button{min-height:34px;padding:4px 10px;border-radius:8px;background:var(--panel2);border:1px solid var(--line2);backdrop-filter:none;-webkit-backdrop-filter:none}
+  html.hud .hudRow button.on,html.hud .hudRow button[aria-pressed="true"]{background:var(--accent-dim);border-color:var(--accent);color:#fff}
+  html.hud .hudRow button.start{background:#12361f;border-color:#256b40;color:var(--fg);font-weight:400;padding-inline:10px}
+  html.hud .hudRow button.start:active,html.hud .hudRow button.start.held{background:#1d6a3a}
+  html.hud .hudRow button.icon{width:40px;padding:0}
   /* menu: the timer panel + ECU tabs, full screen */
-  body.menuOpen .deck,body.menuOpen .cluster{display:none}
-  body.menuOpen header.top{display:flex;flex-wrap:nowrap;position:fixed;top:0;left:0;right:0;z-index:50;align-items:center;
+  html.hud body.menuOpen .deck,html.hud body.menuOpen .cluster{display:none}
+  html.hud body.menuOpen header.top{display:flex;flex-wrap:nowrap;position:fixed;top:0;left:0;right:0;z-index:50;align-items:center;
     padding:var(--st) var(--sr) 8px var(--sl);background:var(--bg);border-bottom:1px solid var(--line)}
-  body.menuOpen header.top h1{font-size:17px}
-  body.menuOpen header.top .sub{display:none!important}
-  body.menuOpen .landClose{display:inline-flex;align-items:center}
-  body.menuOpen .grid{display:grid;position:fixed;inset:0;z-index:40;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;
+  html.hud body.menuOpen header.top h1{font-size:17px}
+  html.hud body.menuOpen header.top .sub{display:none!important}
+  html.hud body.menuOpen .landClose{display:inline-flex;align-items:center}
+  html.hud body.menuOpen .grid{display:grid;position:fixed;inset:0;z-index:40;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;
     grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:12px;align-items:start;background:var(--bg);
     padding:calc(var(--st) + 58px) var(--sr) calc(var(--sb) + 16px) var(--sl)}
-  body.menuOpen .leftcol{display:flex;flex-direction:column;gap:12px;min-width:0}
-  body.menuOpen .timing{display:block}
-  body.menuOpen .controls{display:flex}
-}
+  html.hud body.menuOpen .leftcol{display:flex;flex-direction:column;gap:12px;min-width:0}
+  html.hud body.menuOpen .timing{display:block}
+  html.hud body.menuOpen .controls{display:flex}
+
+  /* readout shrinks away on narrow decks (these were viewport media queries before) */
+  @container (max-width:900px){html.hud .hudRead small{display:none}}
+  @container (max-width:660px){html.hud .hudRead{display:none}}
+
+/* ---------- portrait / landscape switch + full-screen button ---------- */
+.vmBtn{display:inline-flex;align-items:center;gap:6px}
+.vmBtn svg,.vmTools svg{width:18px;height:18px;flex:none}
+html.hud .vmBtn .icoL,html:not(.hud) .vmBtn .icoP{display:none}
+.vmTools{display:none}
+html.hud .dash .vmTools{display:flex;grid-column:3;grid-row:2;align-self:end;justify-self:end;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.vmTools button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:40px;min-height:36px;padding:4px 10px;border-radius:8px;background:var(--panel2);border:1px solid var(--line2)}
+.vmTools button[aria-pressed="true"]{background:var(--accent-dim);border-color:var(--accent)}
+.vmTools .vmFlip{display:none}
+html.hud.rot .vmTools .vmFlip{display:inline-flex}
+html.standalone #vmFs{display:none}
+.vmTip{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(3,6,9,.82)}
+.vmTipBox{max-width:420px;max-height:100%;overflow:auto;background:var(--panel);border:1px solid var(--line2);border-radius:14px;padding:16px 18px;display:flex;flex-direction:column;gap:10px}
+.vmTipBox h3{margin:0;font:500 16px var(--f-disp)}
+.vmTipBox p,.vmTipBox li{font-size:13px;line-height:1.5;color:var(--mute)}
+.vmTipBox ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px}
+.vmTipBox button{align-self:flex-end}
+
 
 /* ---------- engine parts + PS / HP tuning tab ---------- */
 .pwrTune{display:flex;flex-direction:column;gap:12px;min-width:0}
@@ -422,6 +533,7 @@ td.code{font-family:var(--f-mono);white-space:nowrap}
     <button id="keyBtn" class="deskOnly" aria-pressed="false">กุญแจ: ปิด</button>
     <button id="startBtn" class="start deskOnly">สตาร์ท (กดค้าง)</button>
     <button id="killBtn" class="kill deskOnly">ดับเครื่อง</button>
+    <button id="vmBtn" class="vmBtn" aria-pressed="false" aria-label="เล่นแนวนอนเต็มจอ" title="สลับแนวตั้ง / แนวนอน"><svg class="icoL" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="7" width="19" height="10" rx="2.2"/><path d="M18.2 12h.01"/></svg><svg class="icoP" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.2"/><path d="M12 18.2h.01"/></svg><span>แนวนอน</span></button>
     <button id="menuClose" class="landClose">✕ ปิดเมนู</button>
   </div>
 </header>
@@ -458,6 +570,11 @@ td.code{font-family:var(--f-mono);white-space:nowrap}
         <div class="bar"><label>น้ำมันในถัง<b id="fuelTxt">--</b></label><div class="track"><i id="fuelBar"></i></div></div>
       </div>
       <div class="lamps" id="lamps"></div>
+      <div class="vmTools" id="vmTools">
+        <button id="vmPort" aria-label="กลับไปเล่นแนวตั้ง" title="แนวตั้ง"><svg class="icoP" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.2"/><path d="M12 18.2h.01"/></svg><span>แนวตั้ง</span></button>
+        <button id="vmFs" aria-pressed="false" aria-label="เต็มจอ" title="เต็มจอ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+        <button id="vmFlip" class="vmFlip" aria-label="กลับด้านหน้าจอ" title="กลับด้านหน้าจอ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8h12l-3-3M18 16H6l3 3"/></svg></button>
+      </div>
       <div class="bikeRow">
         <svg viewBox="0 0 130 70" aria-label="ท่าทางรถ มุมยกล้อหน้า">
           <line class="bk-ground" x1="0" y1="62" x2="130" y2="62"/>
@@ -725,6 +842,18 @@ td.code{font-family:var(--f-mono);white-space:nowrap}
     </div>
     <div class="pad brake" id="pad_brake"><i class="fill"></i><span>เบรก</span><em>ลากขึ้น<br>=แรงขึ้น</em><b>0%</b></div>
     <div class="pad thr" id="pad_tps"><i class="fill"></i><span>คันเร่ง ▲</span><em>ลากขึ้น<br>=บิดมากขึ้น</em><b>0%</b></div>
+  </div>
+</div>
+<div class="vmTip" id="vmTip" hidden role="dialog" aria-modal="true" aria-labelledby="vmTipT">
+  <div class="vmTipBox">
+    <h3 id="vmTipT">เล่นเต็มจอแบบแอปบน iPhone</h3>
+    <p>Safari บน iPhone ไม่ยอมให้เว็บสั่งเต็มจอเอง แต่ทำแบบนี้ได้:</p>
+    <ol>
+      <li>กดปุ่มแชร์ของ Safari (สี่เหลี่ยมมีลูกศรชี้ขึ้น)</li>
+      <li>เลือก “เพิ่มไปยังหน้าจอโฮม”</li>
+      <li>เปิดเกมจากไอคอนบนหน้าจอโฮม จะไม่มีแถบ Safari เหมือนแอปจริง</li>
+    </ol>
+    <button id="vmTipOk">เข้าใจแล้ว</button>
   </div>
 </div>
 <script>
@@ -2101,13 +2230,13 @@ ctls.forEach(c=>{
   const el=$('#pad_'+c.id),p={el,held:false,v:0,pid:null,y0:0,fill:el.querySelector('.fill'),txt:el.querySelector('b'),t:''};
   c.pad=p;
   const setV=e=>{
-    const r=el.getBoundingClientRect();
-    if(c.id==='clutch')p.v=clamp(1-(e.clientY-p.y0)/(r.height*.75),0,1);
-    else p.v=clamp(((r.bottom-e.clientY)/r.height-.1)/.8,0,1);
+    const r=VM.rect(el),y=VM.py(e);   /* VM turns the pointer into page coordinates when the screen is held sideways */
+    if(c.id==='clutch')p.v=clamp(1-(y-p.y0)/(r.height*.75),0,1);
+    else p.v=clamp(((r.bottom-y)/r.height-.1)/.8,0,1);
   };
   el.addEventListener('pointerdown',e=>{
     e.preventDefault();if(p.pid!==null)return;
-    p.pid=e.pointerId;p.y0=e.clientY;p.held=true;
+    p.pid=e.pointerId;p.y0=VM.py(e);p.held=true;
     try{el.setPointerCapture(e.pointerId);}catch(_){}
     setV(e);
   });
@@ -2633,8 +2762,8 @@ $('#dynoSnap').addEventListener('click',()=>{SNAP={pts:curve(maps,F,MODES[S.mode
 $('#dynoSnapClear').addEventListener('click',()=>{SNAP=null;storeSnap();drawDyno();});
 /* touch / mouse scrub: drag across the dyno chart to read any rpm (vertical swipes still scroll the page) */
 (()=>{const cv=$('#dynoC'),sl=$('#dynoRpm');cv.style.touchAction='pan-y';
-  const set=e=>{const b=cv.getBoundingClientRect(),iw=(DW||b.width)-80;if(iw<=0)return;
-    sl.value=Math.round((2000+(DRM-2000)*clamp((e.clientX-b.left-40)/iw,0,1))/250)*250;drawDyno();};
+  const set=e=>{const b=VM.rect(cv),iw=(DW||b.width)-80;if(iw<=0)return;
+    sl.value=Math.round((2000+(DRM-2000)*clamp((VM.px(e)-b.left-40)/iw,0,1))/250)*250;drawDyno();};
   cv.addEventListener('pointerdown',set);cv.addEventListener('pointermove',e=>{if(e.buttons)set(e);});})();
 function curve(m,FF,mode,su,cond){
   const pts=[],top=Math.max(16500,su.lim+1500),c0=cond||dynoCond();
