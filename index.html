@@ -131,9 +131,12 @@ button.kill{border-color:#6b2a2a}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;min-width:0}
 
 /* cluster */
-.cluster{display:flex;flex-direction:column;gap:12px}
+.cluster{display:flex;flex-direction:column;gap:12px;position:relative;overflow:hidden}
+.povScene{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none;background:#080d13}
+.povScene canvas{display:block;width:100%;height:100%;border:0;border-radius:0;background:transparent}
+.cluster.off .povScene{filter:brightness(.2) saturate(.35)}
 .cluster.off .dash{opacity:.28;filter:saturate(.3)}
-.dash{transition:opacity .4s,filter .4s;display:flex;flex-direction:column;gap:12px}
+.dash{position:relative;z-index:1;transition:opacity .4s,filter .4s;display:flex;flex-direction:column;gap:12px}
 .shift{display:grid;grid-template-columns:repeat(10,1fr);gap:4px}
 .shift i{height:8px;border-radius:2px;background:var(--line)}
 .shift i.on{background:var(--accent)} .shift i.on.a{background:var(--warn)} .shift i.on.r{background:var(--crit)}
@@ -345,10 +348,10 @@ td.code{font-family:var(--f-mono);white-space:nowrap}
   html.hud body{padding:0!important}
   html.hud .wrap,html.hud .grid,html.hud .leftcol{display:contents}
   html.hud header.top,html.hud .timing,html.hud .controls{display:none}
-  /* stage: shift lights on top, TFT in the middle as large as it fits, status + warning lamps on its left, ECT / fuel on its right */
+  /* stage: first-person road canvas behind the existing instruments */
   html.hud .cluster{position:fixed;inset:0;z-index:1;border:0;border-radius:0;padding:0;
-    background:radial-gradient(130% 95% at 50% 0%,#14222f 0%,#0a1016 55%,#06080b 100%)}
-  html.hud .dash{position:absolute;inset:0;display:grid;gap:8px 12px;
+    background:#080d13}
+  html.hud .dash{position:absolute;inset:0;z-index:1;display:grid;gap:8px 12px;
     grid-template-columns:minmax(0,1fr) min(var(--tftW),64%) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;
     padding:calc(var(--st) + 14px) var(--sr) calc(var(--deckH) + 6px) var(--sl)}
   html.hud .cluster.off .dash{opacity:1;filter:none}
@@ -357,6 +360,7 @@ td.code{font-family:var(--f-mono);white-space:nowrap}
   html.hud .shift i{height:7px}
   html.hud .tachwrap{grid-column:2;grid-row:1/3;max-width:none;width:100%;height:100%;min-height:0;margin:0}
   html.hud .tachwrap svg{width:100%;height:100%;filter:drop-shadow(0 10px 28px rgba(0,0,0,.6))}
+  html.hud .tachwrap .d-bg{fill:rgba(5,7,10,.91)}
   html.hud .msg{grid-column:1;grid-row:1;align-self:start;min-height:0;height:auto;padding:6px 10px;border-radius:12px;font-size:11px;line-height:1.3;text-align:left;
     display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:6;overflow:hidden;
     background:rgba(17,22,27,.82);border:1px solid var(--line2)}
@@ -541,6 +545,7 @@ html.standalone #vmFs{display:none}
 <main class="grid">
   <div class="leftcol">
   <section class="panel cluster off" id="cluster" aria-label="เรือนไมล์">
+    <div class="povScene" aria-hidden="true"><canvas id="povCanvas"></canvas></div>
     <div class="dash">
       <div class="shift" id="shift"></div>
       <div class="tachwrap">
@@ -2168,7 +2173,7 @@ $('#keyBtn').addEventListener('click',()=>{
   S.key=!S.key;const b=$('#keyBtn');b.setAttribute('aria-pressed',S.key);b.textContent='กุญแจ: '+(S.key?'เปิด':'ปิด');
   const d=$('#dKey');d.setAttribute('aria-pressed',S.key);d.textContent=S.key?'กุญแจ: เปิด':'กุญแจ';
   $('#cluster').classList.toggle('off',!S.key);
-  if(S.key){S.selfT=1.8;driveT=0;} else{S.run=false;S.starting=false;S.stall=false;}
+  if(S.key){S.selfT=1.8;driveT=0;POV.fadeAt=performance.now();} else{S.run=false;S.starting=false;S.stall=false;U.tps=0;}
   keepAwake(S.key);
 });
 $('#killBtn').addEventListener('click',()=>{S.run=false;S.stall=false;});
@@ -3028,6 +3033,142 @@ function renderRunHist(){
   });
 })();
 
+/* ---------- first-person POV road view (local canvas; no external assets) ---------- */
+const povCanvas=$('#povCanvas'),povCtx=povCanvas&&povCanvas.getContext('2d');
+const POV={w:0,h:0,dpr:1,travel:0,fadeAt:0};
+function resizePOV(){
+  if(!povCanvas||!povCtx)return;
+  const r=povCanvas.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,1.6);
+  if(r.width<2||r.height<2)return;
+  POV.w=r.width;POV.h=r.height;POV.dpr=dpr;
+  const bw=Math.max(1,Math.round(r.width*dpr)),bh=Math.max(1,Math.round(r.height*dpr));
+  if(povCanvas.width!==bw||povCanvas.height!==bh){povCanvas.width=bw;povCanvas.height=bh;}
+  povCtx.setTransform(dpr,0,0,dpr,0,0);
+}
+if(povCanvas){
+  if(typeof ResizeObserver!=='undefined'){const povRO=new ResizeObserver(resizePOV);povRO.observe(povCanvas.parentElement);}
+  window.addEventListener('resize',resizePOV,{passive:true});
+  resizePOV();
+}
+function drawPOV(now,dt){
+  if(!povCtx||POV.w<2||POV.h<2)return;
+  const c=povCtx,w=POV.w,h=POV.h;
+  const kmh=S.v*3.6, speed=S.key&&S.run?S.v:0;
+  POV.travel+=speed*dt;
+  const rpm=S.run?RPMW(S.w):0;
+  const shake=S.run?Math.sin(now*.025)*(.25+rpm/16000*1.3):0;
+  const brakeDive=S.run?clamp(U.brake,0,1):0;
+  const wheelie=clamp(S.th/55,0,1);
+  const horizon=h*(.39+wheelie*.055+brakeDive*.012)+shake;
+  const fade=S.key?clamp((now-POV.fadeAt)/950,0,1):.12;
+
+  c.clearRect(0,0,w,h);
+  c.fillStyle='#080d13';c.fillRect(0,0,w,h);
+  if(fade<=0)return;
+  c.save();c.globalAlpha=fade;
+
+  /* Sky and distant landscape */
+  let g=c.createLinearGradient(0,0,0,horizon*1.5);
+  g.addColorStop(0,'#172a3b');g.addColorStop(.58,'#526b7a');g.addColorStop(1,'#a5aaa0');
+  c.fillStyle=g;c.fillRect(0,0,w,horizon+8);
+  const sun=c.createRadialGradient(w*.76,horizon*.28,2,w*.76,horizon*.28,w*.23);
+  sun.addColorStop(0,'rgba(255,238,195,.25)');sun.addColorStop(1,'rgba(255,238,195,0)');
+  c.fillStyle=sun;c.fillRect(w*.48,0,w*.52,horizon*1.2);
+  function ridge(y,amp,color,phase){
+    c.beginPath();c.moveTo(0,horizon);
+    for(let x=0;x<=w+8;x+=Math.max(8,w/32)){
+      const yy=y+Math.sin(x/w*5.4+phase)*amp+Math.sin(x/w*11.3+phase*1.7)*amp*.32;
+      c.lineTo(x,yy);
+    }
+    c.lineTo(w,horizon+20);c.lineTo(0,horizon+20);c.closePath();c.fillStyle=color;c.fill();
+  }
+  ridge(horizon*.72,horizon*.12,'#334955',.6);
+  ridge(horizon*.82,horizon*.075,'#253c42',2.2);
+  let ground=c.createLinearGradient(0,horizon,0,h);
+  ground.addColorStop(0,'#596b48');ground.addColorStop(1,'#18271e');
+  c.fillStyle=ground;c.fillRect(0,horizon,w,h-horizon);
+
+  /* The road's far point bends gently; the road texture scrolls with actual simulated speed. */
+  const centerAt=z=>w*.5+(Math.sin(POV.travel*.012+z*3.05)*.17+Math.sin(POV.travel*.006+z*1.55)*.075)*w*z*.7;
+  const halfAt=z=>w*(.012+z*.475);
+  const point=(z,edge)=>({x:centerAt(z)+edge*halfAt(z),y:horizon+z*(h-horizon)*1.16});
+  for(let i=0;i<30;i++){
+    const z1=i/30,z2=(i+1)/30;
+    const a=point(z1,-1.16),b=point(z1,1.16),d=point(z2,1.16),e=point(z2,-1.16);
+    c.beginPath();c.moveTo(a.x,a.y);c.lineTo(b.x,b.y);c.lineTo(d.x,d.y);c.lineTo(e.x,e.y);c.closePath();
+    c.fillStyle=i%2?'#555b5b':'#666a68';c.fill();
+  }
+  for(let i=0;i<30;i++){
+    const z1=i/30,z2=(i+1)/30;
+    const a=point(z1,-1),b=point(z1,1),d=point(z2,1),e=point(z2,-1);
+    c.beginPath();c.moveTo(a.x,a.y);c.lineTo(b.x,b.y);c.lineTo(d.x,d.y);c.lineTo(e.x,e.y);c.closePath();
+    c.fillStyle=i%2?'#343a3e':'#383e42';c.fill();
+  }
+  /* Road edges */
+  [-1,1].forEach(side=>{
+    c.beginPath();for(let i=0;i<=34;i++){const p=point(i/34,side);if(!i)c.moveTo(p.x,p.y);else c.lineTo(p.x,p.y);}
+    c.strokeStyle='rgba(235,239,232,.8)';c.lineWidth=Math.max(1,w*.002);c.stroke();
+    c.beginPath();for(let i=0;i<=34;i++){const p=point(i/34,side*1.12);if(!i)c.moveTo(p.x,p.y);else c.lineTo(p.x,p.y);}
+    c.strokeStyle='rgba(220,218,197,.35)';c.lineWidth=Math.max(1,w*.003);c.stroke();
+  });
+  /* Broken center line: the dash spacing scrolls in step with road speed. */
+  const phase=(POV.travel*.035)%0.105;
+  for(let i=0;i<12;i++){
+    const z=(i*.105+phase)%1,z2=Math.min(1,z+.018+z*.025);
+    const a=point(z,0),b=point(z2,0);
+    c.beginPath();c.moveTo(a.x,a.y);c.lineTo(b.x,b.y);
+    c.strokeStyle='rgba(245,242,220,.9)';c.lineWidth=Math.max(1,w*(.002+z*.006));c.stroke();
+  }
+  /* Roadside trees and reflective posts move toward the rider as distance accumulates. */
+  const treePhase=(POV.travel*.018)%0.105;
+  for(const side of [-1,1])for(let i=0;i<9;i++){
+    const z=.07+((i*.105+treePhase)% .86),edge=point(z,side*1.28),size=4+z*Math.min(w*.075,54);
+    const x=edge.x+side*size*.8,y=edge.y;
+    c.fillStyle='#26332b';c.fillRect(x-size*.09,y-size*.05,size*.18,size*.64);
+    c.beginPath();c.moveTo(x,y-size*1.05);c.lineTo(x-size*.56,y-size*.08);c.lineTo(x+size*.56,y-size*.08);c.closePath();c.fillStyle=i%2?'#263d31':'#314936';c.fill();
+    if(i%3===0){
+      const p=point(z,side*1.08),postH=2+z*16;
+      c.fillStyle='#d7d8cb';c.fillRect(p.x-1,p.y-postH,Math.max(1,z*2),postH);
+    }
+  }
+
+  /* A restrained R6 cockpit silhouette: mirrors, screen edge, clip-ons and upper fairing. */
+  c.lineCap='round';c.lineJoin='round';
+  c.strokeStyle='#090d12';c.lineWidth=Math.max(4,w*.012);
+  c.beginPath();c.moveTo(w*.48,h*.94);c.lineTo(w*.31,h*.69);c.lineTo(w*.19,h*.65);c.moveTo(w*.52,h*.94);c.lineTo(w*.69,h*.69);c.lineTo(w*.81,h*.65);c.stroke();
+  function mirror(x,y,flip){
+    c.save();c.translate(x,y);if(flip)c.scale(-1,1);
+    c.fillStyle='#090e14';c.strokeStyle='#596570';c.lineWidth=Math.max(1,w*.0025);
+    c.beginPath();c.moveTo(-w*.018,h*.014);c.quadraticCurveTo(-w*.045,-h*.055,-w*.095,-h*.045);c.quadraticCurveTo(-w*.12,-h*.035,-w*.105,h*.005);c.quadraticCurveTo(-w*.07,h*.035,-w*.018,h*.014);c.fill();c.stroke();
+    c.restore();
+  }
+  mirror(w*.205,h*.655,false);mirror(w*.795,h*.655,true);
+  /* Windshield glint */
+  const glass=c.createLinearGradient(0,h*.58,0,h*.87);
+  glass.addColorStop(0,'rgba(133,183,204,.05)');glass.addColorStop(.55,'rgba(91,139,160,.12)');glass.addColorStop(1,'rgba(10,18,26,.2)');
+  c.beginPath();c.moveTo(w*.37,h*.91);c.quadraticCurveTo(w*.5,h*.56,w*.63,h*.91);c.lineTo(w*.59,h*.96);c.lineTo(w*.41,h*.96);c.closePath();c.fillStyle=glass;c.fill();
+  c.strokeStyle='rgba(164,197,211,.28)';c.lineWidth=Math.max(1,w*.002);
+  c.beginPath();c.moveTo(w*.37,h*.91);c.quadraticCurveTo(w*.5,h*.56,w*.63,h*.91);c.stroke();
+  /* Clip-on grips and front fairing */
+  c.strokeStyle='#111820';c.lineWidth=Math.max(6,w*.018);
+  c.beginPath();c.moveTo(w*.27,h*.88);c.lineTo(w*.43,h*.84);c.moveTo(w*.73,h*.88);c.lineTo(w*.57,h*.84);c.stroke();
+  c.strokeStyle='#65717a';c.lineWidth=Math.max(1,w*.003);
+  c.beginPath();c.moveTo(w*.29,h*.875);c.lineTo(w*.41,h*.845);c.moveTo(w*.71,h*.875);c.lineTo(w*.59,h*.845);c.stroke();
+  const fair=c.createLinearGradient(0,h*.88,0,h);
+  fair.addColorStop(0,'#27313a');fair.addColorStop(.45,'#111820');fair.addColorStop(1,'#05080c');
+  c.beginPath();c.moveTo(w*.29,h);c.quadraticCurveTo(w*.34,h*.87,w*.5,h*.86);c.quadraticCurveTo(w*.66,h*.87,w*.71,h);c.closePath();c.fillStyle=fair;c.fill();
+  c.strokeStyle='rgba(123,151,167,.22)';c.lineWidth=Math.max(1,w*.002);
+  c.beginPath();c.moveTo(w*.32,h);c.quadraticCurveTo(w*.37,h*.9,w*.5,h*.885);c.quadraticCurveTo(w*.63,h*.9,w*.68,h);c.stroke();
+
+  /* Subtle display reflection/vibration follows engine rpm and brake dive. */
+  if(S.run){
+    const vignette=c.createRadialGradient(w*.5,h*.42,h*.12,w*.5,h*.48,h*.78);
+    vignette.addColorStop(0,'rgba(0,0,0,0)');vignette.addColorStop(1,`rgba(0,0,0,${.18+brakeDive*.08})`);
+    c.fillStyle=vignette;c.fillRect(0,0,w,h);
+  }
+  c.restore();
+}
+
 /* ---------- main loop ---------- */
 let last=performance.now(),acc20=0,accLog=0,accDyno=0,gearTxt='',rpmTxt='',spdTxt='',tmTxt='';
 function frame(now){
@@ -3042,6 +3183,7 @@ function frame(now){
   if(S.knockHold>0)S.knockHold-=sdt;
   derive();
   audioUpdate();
+  drawPOV(now,dt);
   if(S.run)S.fuel=Math.max(0,S.fuel-S.ff/3600*sdt);
   /* instrument cluster every frame */
   const rpm=RPMW(S.w), shown=S.selfT>0?TMAX*Math.sin(Math.PI*(1-S.selfT/1.8)):(S.key?rpm:0);
