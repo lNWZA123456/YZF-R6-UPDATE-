@@ -1019,6 +1019,78 @@ html.hud .povMeta b{color:#fff;font:600 inherit}
 }
 </style>
 
+<style id="landscape-tft-dash">
+/* Landscape HUD: the race-style TFT (same one as the portrait view) fills the whole middle of the bottom control strip,
+   stretched wide, and the key / start / exhaust buttons sit on the TFT itself, in that order, in its empty middle.
+   A script at the end of <body> moves the .tachwrap node into #deck while the HUD is on (and back for portrait), re-lays the SVG out to the
+   real cell shape, and places the buttons on top of it, so every id the simulator updates stays the same.
+   Strip: clutch | gear keys (stacked) | TFT with buttons | brake | throttle */
+html.hud{
+  --dh:clamp(122px,calc(var(--LH)*.36),156px);
+  --deckH:calc(var(--dh) + 22px + var(--ib));
+}
+html.hud .povGauge{display:none!important}
+html.hud .deck{
+  width:min(calc(var(--LW)*.97),1100px)!important;
+  padding:10px 12px calc(10px + var(--ib))!important;
+  grid-template-columns:minmax(0,1fr) minmax(52px,.58fr) minmax(0,3.05fr) minmax(0,1fr) minmax(0,1.05fr)!important;
+  grid-template-rows:minmax(0,1fr)!important;
+  column-gap:8px!important;row-gap:0!important;
+}
+/* the portrait style paints a red rev line along the top of the strip; in the HUD keep the blue highlight line */
+html.hud .deck::after{background:linear-gradient(90deg,transparent,rgba(82,196,255,.75),rgba(255,255,255,.3),rgba(82,196,255,.75),transparent)!important}
+html.hud #pad_clutch{grid-column:1!important;grid-row:1!important}
+html.hud .mid{grid-column:2!important;grid-row:1!important;flex-direction:column!important}
+html.hud #pad_brake{grid-column:4!important;grid-row:1!important}
+html.hud #pad_tps{grid-column:5!important;grid-row:1!important}
+html.hud .hudBar{display:none!important}
+html.hud .hudRead{display:none!important}
+
+/* the TFT */
+html.hud .deck>.tachwrap{
+  display:block!important;
+  position:relative!important;
+  grid-column:3!important;grid-row:1!important;
+  top:auto!important;left:auto!important;right:auto!important;bottom:auto!important;
+  width:100%!important;height:100%!important;
+  min-width:0!important;min-height:0!important;max-width:none!important;margin:0!important;
+  pointer-events:none;
+}
+html.hud .deck>.tachwrap svg{display:block;width:100%!important;height:100%!important;filter:none}
+html.hud .deck>.tachwrap .d-bg{fill:rgba(5,8,12,.94);stroke:rgba(112,205,246,.4);stroke-width:1.5}
+html.hud .deck>.tachwrap .d-cl{font-size:12.5px}
+html.hud .deck>.tachwrap .d-cv{font-size:16px}
+html.hud .deck>.tachwrap .d-lbl{font-size:14px}
+html.hud .deck>.tachwrap .d-num{font-size:12px}
+html:has(#cluster.off).hud .deck>.tachwrap{opacity:.45;filter:saturate(.35)}
+
+/* buttons on the TFT: an overlay in the same cell as the TFT. Left / top / size are set by the script from the real cell size;
+   the percentages here are only a fallback. key -> start -> exhaust left to right; menu and timer are small icons in the TFT's top-left corner. */
+html.hud .hudRow{
+  grid-column:3!important;grid-row:1!important;
+  display:block!important;position:relative!important;z-index:3!important;
+  width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;
+  padding:0!important;gap:0!important;
+  pointer-events:none;
+}
+html.hud .hudRow::after{display:none!important}
+html.hud .hudRow button,html.hud .hudRow button.icon{
+  position:absolute!important;margin:0!important;
+  min-width:0!important;min-height:0!important;
+  padding:2px 3px!important;
+  display:flex!important;align-items:center;justify-content:center;text-align:center;
+  white-space:normal!important;line-height:1.15!important;overflow:hidden;
+  font-size:clamp(9px,1.15vw,12px)!important;
+  pointer-events:auto;
+}
+html.hud #dKey{left:19%;top:51%;width:13.7%;height:29.6%}
+html.hud #dStart{left:33.7%;top:51%;width:13.7%;height:29.6%}
+html.hud #hExh{left:48.4%;top:51%;width:13.7%;height:29.6%}
+html.hud #dMenu{left:2.6%;top:2.4%;width:7.6%;height:18.8%;font-size:16px!important}
+html.hud #dRun{left:11.1%;top:2.4%;width:7.6%;height:18.8%;font-size:16px!important}
+html.hud #dMenu,html.hud #dRun{display:flex!important}   /* the portrait style hides them; the HUD needs them to reach the timer and ECU tabs */
+</style>
+
 </head><body>
 <div class="wrap">
 <header class="top">
@@ -1212,6 +1284,10 @@ html.hud .povMeta b{color:#fff;font:600 inherit}
     <h2 style="margin:12px 0 6px">ปรับรวมทั้งแผนที่ (ECU Trim)</h2>
     <div class="gear-row"><label>ไทม์มิ่งรวม</label><input type="range" id="ecuIgn" min="-5" max="5" step=".5" value="0" aria-label="ปรับไทม์มิ่งรวมทั้งแผนที่"><output id="ecuIgnO">0°</output></div>
     <div class="gear-row"><label>ปรับน้ำมัน</label><input type="range" id="ecuFc" min="-10" max="10" step="1" value="0" aria-label="ปรับปริมาณน้ำมันรวม บวกคือหนาขึ้น"><output id="ecuFcO">0%</output></div>
+    <h2 style="margin:12px 0 6px">ปลดล็อกรอบตัด (Rev Limiter)</h2>
+    <div class="toggles"><button id="revUnlock" aria-pressed="false">ปลดล็อกรอบตัด: ปิด</button></div>
+    <div class="gear-row"><label>รอบตัดที่ ECU ตั้ง</label><input type="range" id="ecuRev" min="10000" max="18000" step="50" value="16000" disabled aria-label="รอบตัดที่ ECU ตั้ง"><output id="ecuRevO">16,000</output></div>
+    <p class="note" id="revNote" style="margin:6px 0 0"></p>
     <h2 style="margin:12px 0 6px">นำเข้า / ส่งออกแผนที่ ECU</h2>
     <textarea id="mapJson" rows="4" spellcheck="false" aria-label="ข้อมูลแผนที่ ECU แบบ JSON" style="width:100%;font:16px var(--f-mono);background:var(--panel2);color:var(--fg);border:1px solid var(--line2);border-radius:8px;padding:8px"></textarea>
     <div class="toggles" style="margin-top:8px"><button id="mapExport">ส่งออก</button><button id="mapImport">นำเข้า</button></div>
@@ -1408,7 +1484,7 @@ function tyreK(k){const e=.004;return(tyreF(k+e)-tyreF(k-e))/(2*e);}
 function tyreMu(T){return 1-.30*Math.pow(clamp((70-T)/55,0,1),1.3)-.004*Math.max(0,T-105);}
 let LIMIT=16000;   /* rev limit; the valve train raises it (see LIMIT0 in the parts catalog) */
 /* Base torque envelope before the AFR / ignition corrections in calcTorque (applied once, not pre-applied here). */
-const TQ=[[0,15],[1000,29],[2000,39],[3000,45],[4000,49],[5000,52],[6000,54],[7000,56],[8000,58.5],[9000,61],[10000,62.5],[10500,63],[11000,62.9],[12000,62],[13000,60.5],[14000,59.5],[14500,58.4],[15000,55.5],[16000,47],[17000,36]];
+const TQ=[[0,15],[1000,29],[2000,39],[3000,45],[4000,49],[5000,52],[6000,54],[7000,56],[8000,58.5],[9000,61],[10000,62.5],[10500,63],[11000,62.9],[12000,62],[13000,60.5],[14000,59.5],[14500,58.4],[15000,55.5],[16000,47],[17000,36],[17500,29],[18000,22],[19000,8],[20000,0]];   /* เกิน 17,000 ตารางเดิมแบน (กำลังเลยโตต่อ) จึงต่อช่วงตกลงไป เพื่อให้การปลดล็อกรอบตัดไม่ได้กำลังเพิ่มช่วงนั้น */
 const MODES=[
   {n:'ฝน',pw:.6,ex:1.5,tc:5,wc:3},
   {n:'ถนน',pw:.8,ex:1.2,tc:4,wc:2},
@@ -1434,7 +1510,7 @@ const FIGN=[
  [8,14,18,22,25,27,28,28]];
 const OPT=FIGN.map((r,i)=>r.map(v=>v+(i>=4?2:i>=3?1.5:1)));   /* hidden best-torque timing */
 let maps={afr:clone(FAFR),ign:clone(FIGN)};
-const ECUT={ign:0,fc:0};   /* player ECU trims on top of the maps: ignition advance (deg), fuel correction (%, + = richer) */
+const ECUT={ign:0,fc:0,revOn:false,rev:16000};   /* player ECU trims on top of the maps: ignition advance (deg), fuel correction (%, + = richer) */
 function bin(b,x){
   const n=b.length; if(x<=b[0])return[0,0,0]; if(x>=b[n-1])return[n-1,n-1,0];
   let i=0; while(x>b[i+1])i++; return[i,i+1,(x-b[i])/(b[i+1]-b[i])];
@@ -1560,6 +1636,16 @@ function valveFlow(g,bore,rpm){
 const floatRpm=g=>16500+34*g.valve.spring-160*(g.valve.lift-9.5)-4*(g.valve.dur-250);
 /* เพดานรอบจริง = ต่ำกว่าระหว่างเพดานกลไกของชุดวาล์วกับระยะปลอดวาล์วลอย 250 rpm */
 const limOf=su=>Math.min(LIMIT0+su.rev,Math.round((floatRpm(geo(su,true))-250)/50)*50);
+/* ปลดล็อกรอบตัด (ECU): ล็อกอยู่ = ตัดที่เพดานคำนวณ su.lim · ปลดแล้ว = ตัดที่รอบที่ผู้จูนตั้งเอง ซึ่งอาจสูงกว่าเพดานได้ถึง 18,000 (สุดหน้าปัด)
+   ใช้กับชุดของผู้เล่นเท่านั้น (m===maps) ค่าโรงงานอ้างอิงยังล็อกเสมอ */
+const REV_MIN=10000,REV_MAX=18000,REV_TOL=150;   /* REV_TOL = ระยะที่ตัวตัดรอบเองเด้งเกินเพดานได้ (ไม่นับเป็นรอบเกิน) */
+const cutOf=(su,m)=>m===maps&&ECUT.revOn?clamp(Math.round(ECUT.rev/50)*50,REV_MIN,REV_MAX):su.lim;
+/* อัตราความเสียหายถาวร (%/วินาที) ขณะเครื่องหมุนเกินเพดานปลอดภัย su.lim:
+   ท่อนล่าง (ความเร็วลูกสูบ) โตตามกำลังสองของรอบที่เกิน + วาล์วลอย (วาล์วชนลูกสูบ) เมื่อเกินจุดลอย su.float ซึ่งเร็วกว่ามาก (EST) */
+function ovrevRate(su,rpm){
+  const over=Math.max(0,rpm-su.lim-REV_TOL)/1000,fl=Math.max(0,rpm-su.float)/500,ef=({stock:1,forged:.5,big:.8,head:.8}[su.sel.engine]||1);
+  return .5*ef*over*over+3*fl*fl;
+}
 /* ความจุการไหลของไอดี (VE สูงสุดที่ท่อนี้ส่งได้) — ใช้เป็นตัวเลขรายงานและเป็นตัวตรวจ "ไหลไม่พอ" */
 const VE_K=1.1257;   /* ค่าคาลิเบรตให้เครื่องเดิมที่กำลังสูงสุดใช้ความจุราว 97% */
 /* ความจุ VE ของท่อไอดีที่ความดันใช้งาน pRef (Pa)
@@ -1653,7 +1739,7 @@ function setupBase(sel,grade,trim){
   const su={sel:{...sel},grade,trim,m:new Float32Array(MN),cap:{},ov:{},kmargin:gr.k,optShift:0,lf:null,stressK:0,
     inj:os[1].inj,rev:os[3].rev,disp:os[4].disp,cr:os[4].cr,snd:os[0].snd,air:1,pot:0,P1:0,worst:null,act:null,
     lim:LIMIT0+os[3].rev,float:null,tbFlip:false,exhFlip:false,valveFlip:false,fuelFlip:false,ovr:false};
-  su.lim=limOf(su);
+  su.lim=limOf(su);su.cut=su.lim;
   SYS.forEach((s,k)=>{su.cap[s.id]=os[k].cap;su.kmargin+=os[k].knock||0;su.optShift+=os[k].optShift||0;});
   /* intake, exhaust and valve train share one airflow path, so their gains overlap: each extra upgraded system costs 12% of the combined gain */
   const FL=[0,2,3], nUp=FL.filter(k=>sel[SYS[k].id]!=='stock').length, ovl=1-.12*Math.max(0,nUp-1);
@@ -1695,7 +1781,7 @@ function makeSetup(sel,grade,trim,m){
     su.tbFlip=g.intake.tb<40;su.exhFlip=g.exhaust.hdr<30||g.exhaust.pipe<44;su.valveFlip=g.valve.lift>10.7||g.valve.dur>266;
     su.fuelFlip=g.fuel.p<2.4||g.fuel.p>4.6;
   }
-  su.lim=limOf(su);
+  su.lim=limOf(su);su.cut=cutOf(su,m);
   su.kmargin-=su.ov.engine*8;
   su.stressK=su.ov.engine>0?su.ov.engine*40:0;
   /* piston speed: a higher rev limit (valve train) pushes mean piston speed past ~23.5 m/s, which stresses the bottom end unless the internals are upgraded */
@@ -1717,7 +1803,7 @@ function makeSetup(sel,grade,trim,m){
     const evalAt=(i,L)=>{lf[i]=L;const t={...su,lf:Float32Array.from(lf)};return internRaw(t,i*500,null,null,m);};
     for(let i=0;i<MN;i++){
       const r=i*500;
-      if(!(r>=2000&&r<=su.lim+500)){lf[i]=1;continue;}
+      if(!(r>=2000&&r<=su.cut+500)){lf[i]=1;continue;}
       const r0=evalAt(i,1), need0=r0.air/r0.c.afrTarget;
       if(need0<=capGps){lf[i]=1;continue;}                 /* ไม่ต้องบาง: หัวฉีดจ่ายทัน */
       any=true;
@@ -1899,6 +1985,7 @@ function renderInternals(){
   if(lim<LIMIT0+su.rev)w.push(`รอบตัดถูกลดเหลือ ${lim.toLocaleString()} เพราะวาล์วจะเริ่มลอยที่ ${Math.round(su.float/50)*50} (ลิฟต์ ${g.valve.lift} มม. ดูเรชัน ${g.valve.dur}° สปริง +${g.valve.spring}%) — ใส่สปริงที่แข็งขึ้นหรือลดลิฟต์/ดูเรชัน`);
   const spl=2*STROKE/1000*lim/60;
   if(spl>23.5)w.push(`ความเร็วลูกสูบที่รอบตัด ${spl.toFixed(1)} m/s เกิน 23.5 ทำให้ภายในเครื่องเครียดสะสม ลูกสูบฟอร์จช่วยลดได้`);
+  if(ovrevRate(su,su.cut)>0)w.push(`ECU ปลดล็อกรอบตัดไว้ที่ ${su.cut.toLocaleString()} สูงกว่าเพดานปลอดภัย ${lim.toLocaleString()} — หมุนเกินเพดานเครื่องสะสมความเสียหาย และเกินจุดวาล์วลอย ${(Math.round(su.float/50)*50).toLocaleString()} จะพังเร็วมาก`);
   if(veCapped)w.push('ตัวคูณกำลัง ECU ถูกจำกัด (VE 125%) เพราะเครื่องดูดอากาศธรรมชาติเติมอากาศเกินนี้ไม่ได้');
   if(su.ovr)w.push('กำลังใช้ค่าที่คุณแก้เอง (Manual override) อยู่ — ค่าที่เป็นค่าเบี่ยงเบนของแรงบิดอ้างอิงเรขาคณิตของชิ้นส่วนแคตตาล็อก กด "ใช้ค่าชิ้นส่วน" เพื่อกลับ');
   $('#intNote').innerHTML='ทุกค่าคำนวณจากแรงบิดของโมเดลด้วยสูตรมาตรฐาน (BMEP, Chen-Flynn, ประสิทธิภาพ Otto × 0.7, Δp ∝ ṁ²/D⁴, Q ∝ √P, Mach index) แล้วไล่ TE ตาม VE ที่ท่อส่งได้จริง · ป้าย CALC/EST/DISP/REF บอกที่มาของทุกบรรทัด · <b>เรื่องปริมาตร:</b> กระบอก 67 × ช่วงชัก 42.5 มม. × 4 สูบ = 599.4 ซีซี ตรงกับสเปก R6 และตัวเลือกบิ๊กบอร์ 69 มม. = 636 ซีซี'+(w.length?' <br>⚠ '+w.join(' · '):'');
@@ -2012,7 +2099,11 @@ function renderCheck(){
      (c1*want).toFixed(4)+' g/s (√'+want.toFixed(4)+')', c2.toFixed(4)+' g/s', Math.abs(c2/c1-want)<1e-9);}
   add('ไดโนใช้ ECT จากสถานะจำลอง (หรือ 90 °C อ้างอิง)',S.run?'สถานะจำลอง':'ค่าอ้างอิง 90 °C',dynoLive()?'สถานะจำลอง':'ค่าอ้างอิง 90 °C',S.run===dynoLive());
   add('แรงดันที่หน้าปัด = แรงดันบัสในแบบจำลอง',S.vbAct.toFixed(3)+' V',vbShow().toFixed(3)+' V',Math.abs(vbShow()-S.vbAct)<1e-9);
-  add('รอบตัดที่ใช้จริง = เพดานที่คำนวณได้',su.lim.toLocaleString(),LIMIT.toLocaleString(),su.lim===LIMIT);
+  {const want=ECUT.revOn?clamp(Math.round(ECUT.rev/50)*50,REV_MIN,REV_MAX):su.lim;
+   add('รอบตัดที่ใช้จริง = รอบที่ ECU ตั้ง (ปลดล็อก) หรือเพดานที่คำนวณได้ (ล็อก)',want.toLocaleString(),LIMIT.toLocaleString(),want===LIMIT);}
+  add('หมุนไม่เกินเพดานปลอดภัย → ไม่มีความเสียหายจากรอบเกิน','0 %/วินาที',ovrevRate(su,Math.min(su.cut,su.lim)).toFixed(3)+' %/วินาที',ovrevRate(su,Math.min(su.cut,su.lim))===0);
+  add('รอบตัดเกินเพดาน+ระยะเด้ง → ที่รอบตัดต้องมีความเสียหายสะสม (ล็อกอยู่ต้องไม่มี)',su.cut>su.lim+REV_TOL?'> 0 %/วินาที':'0 %/วินาที',ovrevRate(su,su.cut).toFixed(2)+' %/วินาที',(su.cut>su.lim+REV_TOL)===(ovrevRate(su,su.cut)>0));
+  add('รถเดิมอ้างอิงยังล็อกรอบตัด (การปลดล็อกของผู้เล่นไม่ไหลไปที่ค่าโรงงาน)',FSETUP.lim.toLocaleString(),FSETUP.cut.toLocaleString(),FSETUP.cut===FSETUP.lim);
   add('เพดานรอบ ≤ ระยะปลอดวาล์วลอย',(Math.round(su.float/50)*50-250).toLocaleString(),su.lim.toLocaleString(),su.lim<=Math.round(su.float/50)*50-250);
   add('ชิ้นส่วนแคตตาล็อกไม่ถูกบวกแรงม้าซ้ำ (ตัวคูณกายภาพ = 1)',su.ovr?'แก้ค่าอยู่ — ตัวคูณ ≠ 1 ได้':'1.0000',(su.ovr?'–':physTorque(geo(su,true),geo(su,false),su.act.pr,WA0*su.air).toFixed(5)),su.ovr||Math.abs(physTorque(geo(su,true),geo(su,false),su.act.pr,WA0*su.air)-1)<1e-3);
   add('แรงม้าไม่โตจากการเปลี่ยนตัวเลขเปล่า (กำลังที่ล้อ ≤ ที่เพลาข้อเหวี่ยง)','≤ P_crank',(wheelPS(su.act.ps,su.act.pr)).toFixed(2)+' PS',wheelPS(su.act.ps,su.act.pr)<=su.act.ps+1e-9);
@@ -2112,8 +2203,9 @@ const DTCDEF={
  highv:['P0563','System Voltage High · แรงดันบัสสูงเกิน 15 V (ตัวควบคุมแรงดันไฟจ่ายเกิน)','fault'],
  ovpro:['EVT','ระบบป้องกันไฟเกินทำงาน ECU ตัดโหลด/จำกัดกำลังเมื่อแรงดันบัสเกิน 16.5 V นานผิดปกติ (เหตุการณ์ ไม่ใช่รหัสวงจร)','event'],
  oilp:['P0524','แรงดันน้ำมันเครื่องต่ำเกินไป (Engine Oil Pressure Too Low)'],
- dmg:['EVT','เครื่องยนต์เสียหายถาวรจากความร้อนเกิน (ประเก็นฝาสูบ/ลูกสูบ) กำลังตกถาวรจนกว่าจะซ่อม (เหตุการณ์ ไม่ใช่รหัสวงจร)','event'],
-  stress:['P1650','เครื่องยนต์รับภาระเกินพิกัด ชิ้นส่วนภายในเสี่ยงเสียหาย']};
+ dmg:['EVT','เครื่องยนต์เสียหายถาวรจากความร้อนเกินหรือรอบเกินเพดาน (ประเก็นฝาสูบ/ลูกสูบ/วาล์ว) กำลังตกถาวรจนกว่าจะซ่อม (เหตุการณ์ ไม่ใช่รหัสวงจร)','event'],
+  stress:['P1650','เครื่องยนต์รับภาระเกินพิกัด ชิ้นส่วนภายในเสี่ยงเสียหาย'],
+  ovrev:['P0219','Engine Overspeed Condition · เครื่องหมุนเกินเพดานรอบที่ลูกสูบ/วาล์วรับได้ (ปลดล็อกรอบตัดสูงกว่าเพดาน) ความเสียหายสะสมถาวรจนกว่าจะซ่อม (เหตุการณ์ ไม่ใช่รหัสวงจร)','event']};
 const dtcLog={};
 function setDtc(k,active){
   const r=dtcLog[k];
@@ -2130,7 +2222,7 @@ const S={key:false,run:false,starting:false,crankT:0,selfT:0,w:0,v:0,gear:0,s:0,
   /* v2: 12 V electrical system */
   vbAct:12.6,loadA:0,vReg:14.5,hiT:0,loT:0,ovT:0,afrTarget:14.7,dutySat:false,pDiff:0,fmass:0,
   /* permanent engine damage (0-100 %), only cleared by a repair */
-  dmg:0,blown:false,
+  dmg:0,blown:false,orT:0,
   /* starting: crank time needed for the current attempt; gear shock: lurch from a clutchless shift with the quickshifter off */
   crankNeed:.7,shockA:0,shockT:0,shockMsgT:0};
 const U={tps:0,clutch:0,brake:0};
@@ -2321,6 +2413,9 @@ function step(dt){
    if(S.run&&cook>0)S.dmg=Math.min(100,S.dmg+dt*.35*Math.pow(cook,1.5));
    if(S.dmg>=100)S.blown=true;
    if(S.blown){S.run=false;S.stall=false;}}
+  /* รอบเกินเพดานปลอดภัย (เมื่อปลดล็อกรอบตัด): ท่อนล่างและชุดวาล์วเสียหายถาวร กำลังตกตาม S.dmg เหมือนความร้อน และพังที่ 100% */
+  if(S.run){const od=ovrevRate(SETUP,rp);if(od>0){S.dmg=Math.min(100,S.dmg+dt*od);S.orT=2;if(S.dmg>=100)S.blown=true;if(S.blown){S.run=false;S.stall=false;}}}
+  if(S.orT>0)S.orT-=dt;
   const vis=clamp(1.15-.0075*(S.eot-40),.55,1.5);                              /* thick cold oil, thin hot oil */
   S.opT=S.run?S.opT+dt:0;   /* the oil pump is driven by the crank: pressure follows rpm almost at once (the old slow follow made hot oil flag 'low pressure' during every hard pull) */
   S.eop=S.run?S.eop+(clamp((.9+.00032*rp)*vis,0,5.5)-S.eop)*Math.min(1,dt*8):Math.max(0,S.eop-dt*4);   /* bar, relief valve ~5.5 */
@@ -2566,7 +2661,8 @@ const PT=(r,rad)=>[150+Math.cos(ang(r))*rad,150+Math.sin(ang(r))*rad];
 function arcD(r0,r1,rad){const a=PT(r0,rad),b=PT(r1,rad);return`M${a[0].toFixed(2)} ${a[1].toFixed(2)} A${rad} ${rad} 0 ${(r1-r0)/TMAX*270>180?1:0} 1 ${b[0].toFixed(2)} ${b[1].toFixed(2)}`;}
 
 /* race TFT tachometer: 72 bars of 250 rpm, each taller than the last, rising to the redline (the redline moves with the valve train) */
-const segG=$('#rpmSegs'),SEGN=TMAX/250,SX0=20,SX1=380,SBASE=80,segs=[];
+let SX1=380;   /* right end of the bar graph; the landscape HUD stretches it when the TFT is wider than 400 units */
+const segG=$('#rpmSegs'),SEGN=TMAX/250,SX0=20,SBASE=80,segs=[];
 const segX=r=>SX0+(SX1-SX0)*r/TMAX;
 const SHL=[12500,13000,13500,14000,14500,15000,15300,15600,15800,15950];
 const SHL_OFF=[-3500,-3000,-2500,-2000,-1500,-1000,-700,-400,-200,-50];
@@ -2587,6 +2683,7 @@ function buildTach(){
   SHL.forEach((_,i)=>{SHL[i]=LIMIT+SHL_OFF[i];});
 }
 buildTach();
+window.tachSetWidth=function(v){const n=Math.max(380,Math.round(v)-20);if(n!==SX1){SX1=n;buildTach();}};
 function tachDraw(shown,flash){
   const n=clamp(Math.ceil(shown/250-.001),0,SEGN);
   if(n!==litN){const a=Math.min(n,Math.max(litN,0)),b=Math.max(n,Math.max(litN,0));
@@ -2903,7 +3000,8 @@ function refreshParts(){
 }
 function applySetup(){
   const ct=capTrim(SEL,GRADE,TRIM);SETUP=ct.su;TRIM=ct.trim;veCapped=ct.capped;
-  if(LIMIT!==SETUP.lim){LIMIT=SETUP.lim;buildTach();}
+  if(LIMIT!==SETUP.cut){LIMIT=SETUP.cut;buildTach();}
+  syncRevUI();
   const ex=SEL.exhaust==='stock'?'stock':'akra';
   if(ex!==EXH){EXH=ex;if(AU)AU.api.setExhaust(EXH,AU.ctx.currentTime);}
   if(AU)AU.api.setIntake(SETUP.snd);
@@ -3031,7 +3129,7 @@ function parseMapImport(text){
 function gearPayload(){
   const p=$('#gearPreset').value;
   const ov={intake:{...OV.intake},fuel:{...OV.fuel},exhaust:{...OV.exhaust},valve:{...OV.valve}};
-  return{version:4,...gearSnapshot(),preset:GEAR_PRESET_KEYS.includes(p)?p:'custom',maps,parts:{sel:{...SEL},grade:GRADE,trim:TRIM,view:VIEW},ov,ecu:{ign:ECUT.ign,fc:ECUT.fc}};
+  return{version:4,...gearSnapshot(),preset:GEAR_PRESET_KEYS.includes(p)?p:'custom',maps,parts:{sel:{...SEL},grade:GRADE,trim:TRIM,view:VIEW},ov,ecu:{ign:ECUT.ign,fc:ECUT.fc,revOn:ECUT.revOn,rev:ECUT.rev}};
 }
 function validatePhysicalOverrides(data){
   if(!data||typeof data!=='object'||Array.isArray(data))return null;
@@ -3069,7 +3167,7 @@ function loadGearTune(){
     gearRatios=d.ratios.map(Number);sprocketFront=+d.front;sprocketRear=+d.rear;
     let note='โหลดเซฟล่าสุดแล้ว';const vm=validateMaps(d.maps);
     const ov=d.ov===undefined?{intake:{tb:null},fuel:{p:null},exhaust:{hdr:null,pipe:null},valve:{lift:null,dur:null,spring:null}}:validatePhysicalOverrides(d.ov);
-    const ec=d.ecu;if(ec&&Number.isFinite(ec.ign)&&Number.isFinite(ec.fc)){ECUT.ign=clamp(ec.ign,-5,5);ECUT.fc=clamp(ec.fc,-10,10);}syncEcuUI();
+    const ec=d.ecu;if(ec&&Number.isFinite(ec.ign)&&Number.isFinite(ec.fc)){ECUT.ign=clamp(ec.ign,-5,5);ECUT.fc=clamp(ec.fc,-10,10);ECUT.revOn=ec.revOn===true&&Number.isFinite(+ec.rev);ECUT.rev=Number.isFinite(+ec.rev)?clamp(Math.round(+ec.rev/50)*50,REV_MIN,REV_MAX):16000;}syncEcuUI();
     if(vm)maps=vm;else if(d.maps)note='โหลดอัตราทดแล้ว แต่แผนที่ ECU ในเซฟไม่ถูกต้อง จึงใช้แผนที่เดิมต่อ';
     resetPhysicalOverrides();
     if(ov){for(const k of Object.keys(OV))Object.assign(OV[k],ov[k]);}else if(d.ov!==undefined)note='โหลดข้อมูลหลักแล้ว แต่ค่า Manual override ในเซฟไม่ถูกต้อง จึงคืนค่าชิ้นส่วน';
@@ -3090,7 +3188,7 @@ function resetGearTune(){
 /* B1: Delete Save removes the stored data for real, then resets in memory only (autosave stays blocked until the next edit). */
 /* Delete Save wipes the whole tune (maps, parts, trims, overrides), otherwise the next edit would autosave the old tune again */
 function resetAllTune(){
-  maps={afr:clone(FAFR),ign:clone(FIGN)};ECUT.ign=0;ECUT.fc=0;
+  maps={afr:clone(FAFR),ign:clone(FIGN)};ECUT.ign=0;ECUT.fc=0;ECUT.revOn=false;ECUT.rev=16000;
   Object.assign(SEL,SEL_FACTORY);GRADE='95';TRIM=1;VIEW='crank';resetPhysicalOverrides();S.stress=0;
   syncEcuUI();applySetup();renderMap();if(typeof syncPhysInputs==='function')syncPhysInputs();
 }
@@ -3167,9 +3265,22 @@ renderMap();
 function syncEcuUI(){
   $('#ecuIgn').value=ECUT.ign;$('#ecuIgnO').textContent=(ECUT.ign>0?'+':'')+ECUT.ign.toFixed(1)+'°';
   $('#ecuFc').value=ECUT.fc;$('#ecuFcO').textContent=(ECUT.fc>0?'+':'')+ECUT.fc.toFixed(0)+'%';
+  syncRevUI();
 }
 $('#ecuIgn').addEventListener('input',e=>{ECUT.ign=clamp(+e.target.value,-5,5);syncEcuUI();applySetup();scheduleAutoSave();});
 $('#ecuFc').addEventListener('input',e=>{ECUT.fc=clamp(+e.target.value,-10,10);syncEcuUI();applySetup();scheduleAutoSave();});
+/* ปลดล็อกรอบตัด: เปิดแล้วเริ่มจากเพดานปลอดภัยปัจจุบัน แล้วค่อยเลื่อนขึ้น/ลง */
+function syncRevUI(){
+  const b=$('#revUnlock'),sl=$('#ecuRev');if(!b||!sl)return;
+  const on=ECUT.revOn,v=on?clamp(Math.round(ECUT.rev/50)*50,REV_MIN,REV_MAX):SETUP.lim,fl=Math.round(SETUP.float/50)*50;
+  b.setAttribute('aria-pressed',String(on));b.textContent=on?'ปลดล็อกรอบตัด: เปิด':'ปลดล็อกรอบตัด: ปิด';
+  sl.disabled=!on;sl.value=v;$('#ecuRevO').textContent=v.toLocaleString();
+  $('#revNote').textContent=!on?'ล็อกอยู่: ECU ตัดรอบที่เพดาน '+SETUP.lim.toLocaleString()+' ซึ่งคำนวณจากชุดวาล์วและระยะวาล์วลอยของชิ้นส่วนที่ใส่'
+    :ovrevRate(SETUP,v)>0?'รอบตัด '+v.toLocaleString()+' สูงกว่าเพดานปลอดภัย '+SETUP.lim.toLocaleString()+' · วาล์วเริ่มลอยที่ '+fl.toLocaleString()+' ผ่านจุดนี้กำลังตกและเครื่องสะสมความเสียหายถาวร (ที่รอบตัดนี้ '+ovrevRate(SETUP,v).toFixed(1)+'%/วินาที) ซ่อมที่แท็บรหัสข้อผิดพลาด'
+    :'รอบตัดไม่เกินเพดานปลอดภัย '+SETUP.lim.toLocaleString()+' ไม่มีความเสียหายจากรอบเกิน';
+}
+$('#revUnlock').addEventListener('click',()=>{ECUT.revOn=!ECUT.revOn;if(ECUT.revOn)ECUT.rev=SETUP.lim;applySetup();scheduleAutoSave();});
+$('#ecuRev').addEventListener('input',e=>{ECUT.rev=clamp(Math.round(+e.target.value/50)*50,REV_MIN,REV_MAX);applySetup();scheduleAutoSave();});
 $('#mapExport').addEventListener('click',()=>{
   const t=JSON.stringify({type:'ecuMap',version:1,afr:maps.afr,ign:maps.ign,ecu:{ign:ECUT.ign,fc:ECUT.fc}});
   $('#mapJson').value=t;$('#mapIoStatus').textContent='ส่งออกแล้ว คัดลอกข้อความในช่องไปเก็บได้';
@@ -3238,7 +3349,7 @@ function dynoPt(su,m,FF,mode,rpm,cond){
 }
 function renderDynoPanel(){
   const t=$('#dynoTable');if(!t)return;
-  const mode=MODES[S.mode],su=SETUP,top=Math.max(16500,su.lim+1500),sl=$('#dynoRpm');
+  const mode=MODES[S.mode],su=SETUP,top=Math.max(16500,su.cut+1500),sl=$('#dynoRpm');
   sl.max=top;const rs=clamp(+sl.value||10000,2000,top);sl.value=rs;$('#dynoRpmO').textContent=rs.toLocaleString();
   const cond=dynoCond(),cur=curve(maps,F,mode,su,cond),pk=i=>cur.reduce((b,p)=>p[i]>b[i]?p:b,cur[0]);
   const cols=[['แรงบิดสูงสุด',pk(1)[0]],['กำลังสูงสุด',pk(2)[0]],['รอบที่เลือก',rs]].map(([n,r])=>[n,dynoPt(su,maps,F,mode,r,cond)]);
@@ -3277,7 +3388,7 @@ $('#dynoSnapClear').addEventListener('click',()=>{SNAP=null;storeSnap();drawDyno
     sl.value=Math.round((2000+(DRM-2000)*clamp((VM.px(e)-b.left-40)/iw,0,1))/250)*250;drawDyno();};
   cv.addEventListener('pointerdown',set);cv.addEventListener('pointermove',e=>{if(e.buttons)set(e);});})();
 function curve(m,FF,mode,su,cond){
-  const pts=[],top=Math.max(16500,su.lim+1500),c0=cond||dynoCond();
+  const pts=[],top=Math.max(16500,su.cut+1500),c0=cond||dynoCond();
   for(let r=2000;r<=top;r+=250){const c=calcTorque(r,1,m,{F:FF,ect:c0.ect,iat:c0.iat,vb:13.8,mode,derate:1,su});pts.push([r,c.T,kwOf(c.T,r)*KW2PS]);}
   return pts;
 }
@@ -3290,7 +3401,7 @@ function drawDyno(){
   const cur=sc(curve(maps,F,mode,SETUP)),fac=sc(curve({afr:FAFR,ign:FIGN},{},mode,FSETUP));
   const pk=(a,i)=>a.reduce((b,p)=>p[i]>b[i]?p:b,a[0]),pP=pk(cur,2),pT=pk(cur,1),fP=pk(fac,2);
   const sn=SNAP?sc(SNAP.pts):null,sT=sn?pk(sn,1)[1]:0,sP=sn?pk(sn,2)[2]:0;
-  const RM=Math.max(16500,SETUP.lim+1500,sn?sn[sn.length-1][0]:0);
+  const RM=Math.max(16500,SETUP.cut+1500,sn?sn[sn.length-1][0]:0);
   const TM=Math.ceil(Math.max(80,pT[1]*1.05,sT*1.05)/40)*40, PM=Math.ceil(Math.max(160,pP[2]*1.05,sP*1.05)/40)*40;
   DRM=RM;DW=w;
   const X=r=>pl+iw*(r-2000)/(RM-2000),YT=t=>pt+ih*(1-t/TM),YP=p=>pt+ih*(1-p/PM);
@@ -3334,6 +3445,7 @@ function message(){
   if(S.shockMsgT>0)return['เปลี่ยนเกียร์ไม่สำเร็จ: Quickshifter ปิดอยู่ ต้องกำคลัตช์ก่อน รถจึงกระชาก','warn'];
   if(S.vbAct>15.2)return['แรงดันระบบไฟสูงเกิน (P0563) ตัวควบคุมแรงดันไฟจ่ายเกิน ECU กำลังป้องกันระบบ','crit'];
   if(S.ect>112)return['เครื่องร้อนเกินไป ECU ลดกำลัง ควรจอดและปล่อยให้เย็นลง','crit'];
+  if(S.orT>0)return['รอบเกินเพดานปลอดภัย '+SETUP.lim.toLocaleString()+' เครื่องกำลังเสียหายถาวร '+S.dmg.toFixed(0)+'% ลดรอบหรือลดรอบตัดลง','crit'];
   if(S.dmg>=5)return['เครื่องเสียหายถาวรจากความร้อน '+S.dmg.toFixed(0)+'% กำลังตกลงจนกว่าจะซ่อม','crit'];
   if(S.lockAct)return['ล้อล็อก! ABS ปิดอยู่ เบรกแรงเกินกว่าแรงยึดเกาะ','crit'];
   if(S.sev>.5)return['ตรวจพบการน็อค ECU ถอยไทม์มิ่งเพื่อปกป้องเครื่อง','warn'];
@@ -3404,6 +3516,7 @@ function readouts(){
   FDEF.forEach(([k])=>{if(DTCDEF[k])setDtc(k,S.key&&!!F[k]);});   /* สวิตช์ที่ไม่มีรหัสของตัวเอง (chg, ovc) รายงานผ่าน P0562/P0563 ด้านล่าง */
   if(S.ect>112)setDtc('heat',true);else if(S.ect<106)setDtc('heat',false);
   setDtc('dmg',S.dmg>=5);
+  setDtc('ovrev',S.orT>0);
   if(S.lowOil)setDtc('oilp',true);else if(S.prot<2)setDtc('oilp',false);
   if(S.run&&S.sev>1.5)S.knockHold=2;
   setDtc('knock',S.knockHold>0&&!F.ksn);   /* with the knock sensor circuit failed the ECU cannot detect knock: no event, P0325 is raised instead */
@@ -3444,6 +3557,7 @@ function runCfg(){
     ['แห้ง','เปียก','ลื่น'][S.surf]+' '+S.amb+'°',S.fuel.toFixed(0)+' ล.'];
   if(opts.lc)p.push('LC');
   if(!opts.qs)p.push('QS ปิด');
+  if(ECUT.revOn)p.push('ปลดรอบตัด '+LIMIT.toLocaleString());
   if(sprocketFront!==STOCK_FRONT||sprocketRear!==STOCK_REAR||gearRatios.some((r,i)=>Math.abs(r-GR[i+1])>1e-9))p.push('เกียร์ '+sprocketFront+'/'+sprocketRear);
   return p.join(' · ');
 }
@@ -4056,6 +4170,65 @@ requestAnimationFrame(frame);
     var control=target&&target.closest&&target.closest('button,a,input,select,textarea,summary,[role="button"],.deck,.pad,.mid button');
     if(!control)e.preventDefault();
   },{capture:true});
+})();
+</script>
+<script>
+/* landscape HUD: the TFT lives in the middle of the bottom control strip, stretched to the cell, with the key / start / exhaust buttons on it.
+   In portrait it goes back under the shift lights in the dash and everything returns to the 400 x 250 layout. */
+(function(){
+  var tw=document.querySelector('.tachwrap'),sh=document.getElementById('shift'),dk=document.getElementById('deck'),svg=document.getElementById('tach');
+  if(!tw||!sh||!dk||!svg)return;
+  var C=svg.children,wideOk=C.length===23;       /* rect, bars, 4 texts, 2 texts, gear rect + 2 texts, strip rect, 3 lines, 8 texts */
+  var BTN=['dKey','dStart','hExh','dMenu','dRun'].map(function(id){return document.getElementById(id);});
+  var cur=0,H=250;
+  function set(el,a,v){if(el)el.setAttribute(a,String(v));}
+  function layout(V){
+    if(!wideOk)return;
+    var dx=V-400,cw=(V-24)/4,k;
+    svg.setAttribute('viewBox','0 0 '+V+' '+H);
+    set(C[0],'width',V-2);
+    [4,5,6,7].forEach(function(i){set(C[i],'x',214+dx);});            /* rpm / TIME block stays beside the gear box */
+    set(C[8],'x',286+dx);set(C[9],'x',333+dx);set(C[10],'x',333+dx);  /* gear box */
+    set(C[11],'width',V-24);                                           /* info strip */
+    for(k=0;k<3;k++){set(C[12+k],'x1',12+cw*(k+1));set(C[12+k],'x2',12+cw*(k+1));}
+    for(k=0;k<4;k++){set(C[15+2*k],'x',12+cw*(k+.5));set(C[16+2*k],'x',12+cw*(k+.5));}
+  }
+  function clearBtns(){
+    BTN.forEach(function(b){if(!b)return;['left','top','width','height'].forEach(function(p){b.style.removeProperty(p);});});
+  }
+  function putBtns(V,w,h){
+    var sc=Math.min(w/V,h/H),ox=(w-V*sc)/2,oy=(h-H*sc)/2;
+    function box(b,x,y,bw,bh){
+      if(!b)return;
+      b.style.setProperty('left',(ox+x*sc).toFixed(1)+'px','important');
+      b.style.setProperty('top',(oy+y*sc).toFixed(1)+'px','important');
+      b.style.setProperty('width',(bw*sc).toFixed(1)+'px','important');
+      b.style.setProperty('height',(bh*sc).toFixed(1)+'px','important');
+    }
+    var z0=118,z1=V-236,g=6,bw=(z1-z0-2*g)/3,y=128,bh=74,i;
+    for(i=0;i<3;i++)box(BTN[i],z0+i*(bw+g),y,bw,bh);                   /* key, start, exhaust */
+    box(BTN[3],16,6,47,47);box(BTN[4],69,6,47,47);                     /* menu, timer */
+  }
+  function fit(){
+    if(tw.parentNode!==dk)return;
+    var w=tw.clientWidth,h=tw.clientHeight;
+    if(w<50||h<50)return;
+    var V=Math.max(520,Math.min(820,Math.round(H*w/h)));
+    if(V!==cur){cur=V;layout(V);if(window.tachSetWidth)window.tachSetWidth(V);}
+    putBtns(V,w,h);
+  }
+  function place(){
+    var hud=!!(window.VM&&VM.hud);
+    if(hud&&tw.parentNode!==dk){dk.appendChild(tw);fit();requestAnimationFrame(fit);}
+    else if(!hud&&tw.parentNode===dk){
+      sh.parentNode.insertBefore(tw,sh.nextSibling);
+      cur=0;layout(400);if(window.tachSetWidth)window.tachSetWidth(400);clearBtns();
+    }
+  }
+  if(typeof ResizeObserver!=='undefined')new ResizeObserver(fit).observe(tw);
+  window.addEventListener('resize',fit);
+  window.addEventListener('vmchange',place);
+  place();
 })();
 </script>
 </body></html>
