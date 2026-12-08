@@ -6368,10 +6368,11 @@ function frame3D(now, dt) {
   if (Math.abs(op - lastOp) > .01) { lastOp = op; cv.style.opacity = op.toFixed(2); }
   /* adaptive resolution / quality from the smoothed frame time (the whole game's frame, not only the 3D part) */
   frameMs += (dt * 1000 - frameMs) * .08; G3.frameMs = frameMs;
-  /* the target is 1080p (scale 1). Slow frames: step down quickly (twice as far when very slow), then the quality tier. Frames that hold the display's
-     refresh rate (<18.5 ms, so also at 60 Hz): climb back one step after upWait seconds; if that climb is slow again within 8 s, wait twice as long next time. */
+  /* LOCKED at 1080p (scale 1) and the chosen quality tier: nothing is lowered automatically. The old auto-lowering is kept but is opt-in (?adaptive=1):
+     slow frames step the resolution down quickly (twice as far when very slow), then the quality tier; frames that hold the display's refresh rate
+     (<18.5 ms, so also at 60 Hz) climb back one step after upWait seconds; if that climb is slow again within 8 s, wait twice as long next time. */
   sinceUp += dt;
-  if (QS.get('fixed') === '1') { slowT = fastT = 0; } else if (frameMs > 26) { slowT += dt; fastT = 0; } else if (frameMs < 18.5) { fastT += dt; slowT = 0; } else { slowT = fastT = 0; }
+  if (QS.get('adaptive') !== '1') { slowT = fastT = 0; } else if (frameMs > 26) { slowT += dt; fastT = 0; } else if (frameMs < 18.5) { fastT += dt; slowT = 0; } else { slowT = fastT = 0; }
   if (slowT > .8) {
     slowT = 0; if (sinceUp < 8) upWait = Math.min(60, upWait * 2);
     if (scale > .55) { scale = Math.max(.5, scale - (frameMs > 40 ? .2 : .1)); needResize = true; } else if (R.q > 0) setQuality(R.q - 1);
