@@ -3709,12 +3709,14 @@ const POV={w:0,h:0,dpr:1,travel:0,fadeAt:0,ready:false,routeLength:720,viewDista
 function resizePOV(){
   if(!povCanvas||!povCtx)return;
   const r=povCanvas.getBoundingClientRect(),logicalW=povCanvas.clientWidth||r.width,logicalH=povCanvas.clientHeight||r.height;
-  const dpr=Math.min(window.devicePixelRatio||1,1.5);
+  const dpr=Math.min(window.devicePixelRatio||1,2);
   if(logicalW<2||logicalH<2)return;
   POV.w=logicalW;POV.h=logicalH;POV.dpr=dpr;
   const bw=Math.max(1,Math.round(logicalW*dpr)),bh=Math.max(1,Math.round(logicalH*dpr));
   if(povCanvas.width!==bw||povCanvas.height!==bh){povCanvas.width=bw;povCanvas.height=bh;}
   povCtx.setTransform(dpr,0,0,dpr,0,0);
+  povCtx.imageSmoothingEnabled=true;
+  povCtx.imageSmoothingQuality='high';
 }
 if(povCanvas){
   if(typeof ResizeObserver!=='undefined'){
@@ -5492,7 +5494,7 @@ function createWorld(R, opt) {
       g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = 'bold 44px ' + FONT; g.fillText(t1, 128, 42); g.font = 'bold 30px ' + FONT; g.fillText(t2, 128, 92); g.restore(); AT[name] = cellUV(cx, cy, 4, 2); };
     board(0, 4, '国道 52 号', '← 箱根  山中湖 →', 'board1'); board(4, 4, '大垂水峠', 'Pass  12 km', 'board2');
     board(0, 6, '芦ノ湖', 'Lake Ashi  8 km', 'board3'); board(4, 6, '道志みち', '山中湖  24 km', 'board4');
-    atlas = R.tex(512, 512, cv, { mip: true, aniso: 4 });
+    atlas = R.tex(512, 512, cv, { mip: true, aniso: 8 });
   }
 
   /* ---------- mesh helpers ---------- */
@@ -6090,7 +6092,7 @@ function createR6GLB(R, A) {
   const TEXMAT = { tyreF: 5, tyreR: 5, muffler: 2, manifold: 2, display: 10 };
   const P = man.pivots; G.piv = { axleF: P.axleF, axleR: P.axleR, steerP: P.steerP, steerA: [-P.steerD[0], -P.steerD[1], -P.steerD[2]] };   /* steering axis pointing up and rearwards like K.rakeAxis */
   const toCanvas = (img, s) => { const c = document.createElement('canvas'); c.width = c.height = s; c.getContext('2d').drawImage(img, 0, 0, s, s); return c; };
-  for (const t of man.tex) { const img = A.img && A.img[t.name]; if (img) G.tex[t.name] = R.tex(t.size, t.size, img.getContext ? img : toCanvas(img, t.size), { mip: true, aniso: 4 }); }
+  for (const t of man.tex) { const img = A.img && A.img[t.name]; if (img) G.tex[t.name] = R.tex(t.size, t.size, img.getContext ? img : toCanvas(img, t.size), { mip: true, aniso: 8 }); }
   const sty = man.styles.map(s => ({ m: s.m, c: hex(s.c) }));
   function build(li, paintHex) {
     const lb = R.liteBuild; R.lite(true);                                   /* bike meshes use the noise-free (lite) program, which also carries the lamp brightness control */
@@ -6167,7 +6169,7 @@ const QS = new URLSearchParams(location.search), UA = navigator.userAgent;
 const MOBILE = /Android|iPhone|iPad|iPod/i.test(UA) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(UA));
 const START_S = 120, TODS = [.14, .5, .82, .95], TODN = ['เช้า', 'กลางวัน', 'เย็น', 'ค่ำ'];
 /* state: idle -> loading -> on | off (WebGL missing / failed) | lost (context lost / error, can be retried) | manual (switched off by the player) */
-const G3 = window.__r3d = { state: 'idle', reason: '', errors: [], frames: 0, skipped: 0, boots: 0, scale: 1, q: 0, frameMs: 16.7, version: '1.0' };
+const G3 = window.__r3d = { state: 'idle', reason: '', errors: [], frames: 0, skipped: 0, boots: 0, scale: 1, q: 0, frameMs: 16.7, version: '1.1-fhd' };
 const CFG_KEY = 'ecuLab.r6.3d.v1', cfg = { cam: 0, tod: 1, assist: true, off: false };
 try { Object.assign(cfg, JSON.parse(localStorage.getItem(CFG_KEY) || '{}')); } catch (_) { }
 const saveCfg = () => { try { localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); } catch (_) { } };
@@ -6177,7 +6179,7 @@ const old2D = typeof drawPOV === 'function' ? drawPOV : null;
 if (!cluster || !scene || !cv2d || !old2D || typeof createRenderer !== 'function') { G3.state = 'off'; G3.reason = 'host-missing'; return; }
 
 let R = null, W = null, RD = null, B = null, G = null, CM = null, I = null, dash = null, cv = null;
-let scale = MOBILE ? .8 : 1, todI = Math.max(0, Math.min(3, cfg.tod | 0)), tod = TODS[todI], frameMs = 16.7, slowT = 0, fastT = 0, visible = true, lastOp = -1, lastAssist = true, toastT = 0, tPrev = 0, io = null, ro = null;
+let scale = 1, todI = Math.max(0, Math.min(3, cfg.tod | 0)), tod = TODS[todI], frameMs = 16.7, slowT = 0, fastT = 0, visible = true, lastOp = -1, lastAssist = true, toastT = 0, tPrev = 0, io = null, ro = null;
 const P = { pos: [0, 0, 0], h: 0, lean: 0, grade: 0, bank: 0 }, Mb = new Float64Array(16), Msh = new Float64Array(16);
 let ui = null;
 
@@ -6251,7 +6253,10 @@ function goStart() {
 function resize() {
   if (!R || !cv) return;
   const w = scene.clientWidth, h = scene.clientHeight; if (w < 2 || h < 2) return;
-  const dpr = Math.min(window.devicePixelRatio || 1, 2), k = dpr * scale, bw = Math.max(2, Math.round(w * k)), bh = Math.max(2, Math.round(h * k));
+  /* Native-density rendering, capped to 1920x1080 so high-DPI desktops do not waste GPU time. */
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const k = Math.min(dpr * scale, 1920 / w, 1080 / h);
+  const bw = Math.max(2, Math.round(w * k)), bh = Math.max(2, Math.round(h * k));
   if (bw !== R.W || bh !== R.H) R.resize(bw, bh);
 }
 function setQuality(q) { q = Math.max(0, Math.min(2, q)); R.setQuality(q); W.setQuality(q); if (dash) dash.setSize(q >= 2 ? 1 : q === 1 ? .75 : .5); G3.q = q; }
@@ -6282,7 +6287,7 @@ async function boot3D() {
   try {
     c = document.createElement('canvas'); c.id = 'gl3d'; c.setAttribute('aria-hidden', 'true');
     const q0 = QS.get('q') !== null ? Math.max(0, Math.min(2, +QS.get('q'))) : (MOBILE ? 1 : 2);
-    r = createRenderer(c, { aa: !MOBILE, keep: QS.get('keep') === '1', vao: QS.get('vao') !== '0', quality: q0 });
+    r = createRenderer(c, { aa: true, keep: QS.get('keep') === '1', vao: QS.get('vao') !== '0', quality: q0 });
     if (!r) { G3.state = 'off'; G3.reason = 'no-webgl'; pill(''); toast('เครื่องนี้เปิด WebGL ไม่ได้ — ใช้ฉาก 2D เดิม'); syncUI(); if (ui) ui.on.hidden = true; return; }
     c.addEventListener('webglcontextlost', e => { e.preventDefault(); if (G3.state === 'on' || G3.state === 'loading') leave3D('context-lost'); });
     await tick(20);
