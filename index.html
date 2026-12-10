@@ -1161,41 +1161,61 @@ body.menuOpen #r3Pads{display:none!important}
 .r3pItem button{font:inherit;color:inherit;-webkit-appearance:none;appearance:none;touch-action:none;margin:0;min-height:0;min-width:0;box-shadow:none;-webkit-tap-highlight-color:transparent}
 .r3pItem small{font:600 10px/1 var(--f-ui,system-ui,sans-serif);text-shadow:0 1px 2px rgba(0,0,0,.7);pointer-events:none}
 .r3pItem.on,.r3pItem button.on{color:rgba(255,255,255,.98)}
-/* pedals: a thin vertical bar (the amount) above a ridged pedal */
-.r3ped .bar{position:absolute;left:50%;top:0;width:13px;margin-left:-6.5px;border-radius:7px;background:rgba(226,231,236,.26);overflow:hidden;pointer-events:none}
-.r3ped .bar i{position:absolute;inset:0;transform-origin:50% 100%;transform:scaleY(0);background:currentColor}
-.r3i-thr .bar{height:52px}.r3i-thr .bar i{background:#46d17f}
-.r3i-brk .bar{height:68px}.r3i-brk .bar i{background:#ff5a5a}
-.r3ped .ped{position:absolute;left:0;bottom:0;width:100%;pointer-events:none}
-.r3i-thr .ped{height:92px}.r3i-brk .ped{height:76px}
-.r3ped.on .ped{filter:drop-shadow(0 0 7px rgba(255,255,255,.55))}
+/* ===== look of the screenshot: flat dark rounded squares, grey icons, thin light border ===== */
+.r3pItem{color:rgba(180,180,184,.92)}
+.r3pItem svg{filter:none}
+.r3pItem .rb,.r3pItem .rbbg{box-sizing:border-box;border-radius:9px;border:1.5px solid rgba(214,214,219,.68);background:rgba(30,30,34,.55)}
+.r3pItem .rb{position:relative;display:flex;align-items:center;justify-content:center;width:100%;height:100%;padding:0;margin:0;font:inherit;color:inherit}
+.r3pItem .rbbg{position:absolute;inset:0;pointer-events:none}
+.r3pItem .rb.on,.r3pItem.on>.rbbg{background:rgba(122,126,136,.56);border-color:rgba(255,255,255,.95)}
+/* - / + */
+.r3i-dn .rb svg,.r3i-up .rb svg{width:58px;height:58px}
+/* pose (wheelie) */
+.r3i-whl .rb svg{width:44px;height:38px;transition:transform .12s}
+.r3i-whl .rb.on svg{transform:rotate(-12deg)}
+.r3i-whl .rb.on{background:rgba(255,160,40,.42);border-color:rgba(255,200,120,.95)}
 /* clutch lever */
+.r3i-clt .ic{position:absolute;left:50%;top:50%;width:62px;height:70px;margin:-35px 0 0 -31px;pointer-events:none}
 .r3i-clt .perch,.r3i-clt .lev{position:absolute;left:0;top:0;width:62px;height:70px;pointer-events:none}
 .r3i-clt .lev{transform-origin:81% 17%}
-.r3i-clt small{position:absolute;left:0;right:0;bottom:0;text-align:center}
-.r3i-clt .cb{position:absolute;left:0;right:0;top:0;bottom:0}
-/* wheelie button */
-.r3i-whl .wb{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;width:100%;height:100%;padding:0;border-radius:50%;border:1.5px solid rgba(226,231,236,.55);background:rgba(18,24,30,.34)}
-.r3i-whl .wb svg{width:30px;height:30px;transition:transform .12s}
-.r3i-whl .wb.on svg{transform:rotate(-22deg)}
-.r3i-whl .wb.on{background:rgba(255,160,40,.42);border-color:rgba(255,200,120,.95)}
-/* gear: up / current gear (tap = neutral) / down */
-.r3i-gear{display:flex;flex-direction:column;gap:3px}
-.r3i-gear button{flex:1 1 0;min-height:0;padding:0;border:1.5px solid rgba(226,231,236,.5);border-radius:12px;background:rgba(18,24,30,.36);font-size:18px;line-height:1;display:flex;align-items:center;justify-content:center;gap:3px}
-.r3i-gear button.on{background:rgba(82,196,255,.42);border-color:rgba(190,235,255,.95)}
-.r3i-gear .gm svg{width:17px;height:17px}
-.r3i-gear .gm b{font:700 19px/1 var(--f-mono,ui-monospace,monospace)}
-/* steering arrows */
-.r3i-str{display:flex;justify-content:space-between}
-.r3i-str button{width:64px;height:64px;padding:0;border:0;background:transparent;display:flex;align-items:center;justify-content:center}
-.r3i-str button svg{width:34px;height:56px}
-.r3i-str button.on svg{filter:drop-shadow(0 0 6px rgba(255,255,255,.7))}
+/* neutral (stick) */
+.r3i-neu .rb svg{width:27px;height:27px}
+/* steering arrows: two squares side by side, a little overlapped */
+.r3i-str{display:flex}
+.r3i-str .rb{flex:1 1 0;width:auto}
+.r3i-str .sr{margin-left:-8px}
+.r3i-str .rb svg{width:35px;height:60px}
+/* pedals: a stem (the amount) above a ridged pedal, inside a square */
+.r3ped .bar{position:absolute;left:50%;top:14px;width:13px;margin-left:-6.5px;border-radius:7px;background:rgba(180,180,184,.72);overflow:hidden;pointer-events:none}
+.r3ped .bar i{position:absolute;inset:0;transform-origin:50% 100%;transform:scaleY(0)}
+.r3i-brk .bar{height:55px}.r3i-brk .bar i{background:#ff5a5a}
+.r3i-thr .bar{top:15px;width:15px;margin-left:-7.5px;height:44px}.r3i-thr .bar i{background:#46d17f}
+.r3ped .ped{position:absolute;left:50%;bottom:12px;pointer-events:none}
+.r3i-brk .ped{width:54px;height:60px;margin-left:-27px}
+.r3i-thr .ped{width:62px;height:92px;margin-left:-31px}
+.r3ped.on .ped{filter:drop-shadow(0 0 6px rgba(255,255,255,.5))}
+/* lamp / camera / exit: three squares in a row */
+.r3i-cam{display:flex}
+.r3i-cam .rb{flex:1 1 0;width:auto}
+.r3i-cam .rb+.rb{margin-left:-1px}
+.r3i-cam .rb svg{width:25px;height:25px}
+.r3i-cam .hl[aria-pressed="false"]{color:rgba(128,128,132,.7)}
+/* Quickshifter (gear gate) + TC: two round buttons in a dark rounded box */
+.r3i-aid{display:flex;align-items:center;justify-content:center;gap:12px;box-sizing:border-box;border-radius:14px;border:1.5px solid rgba(212,212,217,.5);background:rgba(34,34,38,.52)}
+.r3i-aid .rc{position:relative;display:flex;align-items:center;justify-content:center;flex:none;width:40px;height:40px;padding:0;margin:0;border-radius:50%;border:1.5px solid rgba(212,212,217,.8);background:rgba(20,20,22,.55);box-shadow:inset 0 0 0 4px rgba(20,20,22,.0),inset 0 0 0 4.5px rgba(200,200,205,.38);color:rgba(128,128,132,.75);font:700 11px/1 var(--f-ui,system-ui,sans-serif);letter-spacing:.3px}
+.r3i-aid .rc[aria-pressed="true"]{color:#e6e6ea;border-color:rgba(255,255,255,.95)}
+.r3i-aid .rc.on{background:rgba(122,126,136,.56)}
+.r3i-aid .rc svg{width:22px;height:22px}
 /* key / start */
-.r3i-ign{display:flex;gap:8px}
-.r3i-ign button{flex:1 1 0;height:100%;padding:0 8px;border-radius:999px;border:1.5px solid rgba(226,231,236,.55);background:rgba(18,24,30,.4);font-size:13px;font-weight:600;white-space:nowrap}
-.r3i-ign .kk[aria-pressed="true"]{background:rgba(82,196,255,.38);border-color:rgba(190,235,255,.95);color:#fff}
-.r3i-ign .ks{background:rgba(31,154,82,.5);border-color:rgba(120,230,170,.9);color:#fff}
-.r3i-ign .ks.on{background:rgba(60,200,120,.85)}
+.r3i-ign{display:flex;gap:6px}
+.r3i-ign .rb{flex:1 1 0;width:auto;font-size:12.5px;font-weight:600;white-space:nowrap;color:#eef0f3;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+.r3i-ign .kk[aria-pressed="true"]{background:rgba(70,150,200,.5);border-color:rgba(190,235,255,.95);color:#fff}
+.r3i-ign .ks{color:#c3ecd3;border-color:rgba(120,230,170,.8)}
+.r3i-ign .ks.on{background:rgba(60,200,120,.72);color:#fff}
+/* while the floating buttons are up: the old camera button of the 3D tools is replaced by the one above, and the rest of the tools (lane assist, more) sit at the bottom centre, clear of the right-hand buttons */
+html.r3pads #r3Cam{display:none!important}
+html.hud.r3pads #r3dTools{top:auto;right:auto;left:50%;bottom:calc(var(--sb,0px) + 50px);transform:translateX(-50%);flex-direction:row;align-items:center}
+html.hud.r3pads #r3On{top:calc(var(--st) + 214px)}
 /* readout: 5 rev segments, speed, gear */
 .r3i-hud{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:rgba(240,244,248,.9)}
 .r3i-hud .seg{display:flex;gap:4px;width:100%}
@@ -4393,44 +4413,64 @@ const KEY = 'ecuLab.r6.pads.v1', html = document.documentElement;
 const deck = $id('deck');
 if (!deck || typeof ctls === 'undefined' || typeof S === 'undefined' || typeof U === 'undefined' || !window.VM || typeof VM.rect !== 'function') { window.__r3pads = null; return; }
 
-/* every control: base size in css px at scale 1 */
+/* every control: base size in css px at scale 1. Sizes and look follow the Roblox screenshot: flat dark rounded squares with grey icons */
 const ITEMS = [
-  { k: 'str', n: 'ลูกศรเลี้ยว', w: 144, h: 64 },
-  { k: 'whl', n: 'ยกล้อ', w: 58, h: 58 },
-  { k: 'clt', n: 'คลัตช์', w: 62, h: 86 },
-  { k: 'gear', n: 'เกียร์', w: 52, h: 124 },
-  { k: 'brk', n: 'เบรก', w: 62, h: 150 },
-  { k: 'thr', n: 'คันเร่ง', w: 62, h: 150 },
-  { k: 'ign', n: 'กุญแจ / สตาร์ท', w: 150, h: 36 },
+  { k: 'dn', n: 'เกียร์ลง (−)', w: 112, h: 109 },
+  { k: 'up', n: 'เกียร์ขึ้น (+)', w: 112, h: 109 },
+  { k: 'clt', n: 'คลัตช์', w: 94, h: 91 },
+  { k: 'whl', n: 'ยกล้อ', w: 63, h: 61 },
+  { k: 'neu', n: 'เกียร์ว่าง (N)', w: 54, h: 53 },
+  { k: 'str', n: 'ลูกศรเลี้ยว', w: 184, h: 125 },
+  { k: 'brk', n: 'เบรก', w: 109, h: 143 },
+  { k: 'thr', n: 'คันเร่ง', w: 121, h: 159 },
+  { k: 'cam', n: 'ไฟหน้า / กล้อง / เมนู', w: 134, h: 46 },
+  { k: 'aid', n: 'Quickshifter / TC', w: 124, h: 58 },
+  { k: 'ign', n: 'กุญแจ / สตาร์ท', w: 134, h: 52 },
   { k: 'hud', n: 'มาตรวัด', w: 150, h: 46 }
 ];
 const BY = {}; ITEMS.forEach(it => { BY[it.k] = it; });
-/* default centres as fractions of the screen (x, y) + scale; modelled on the Roblox screenshot: pedals bottom right, shifter right, clutch + wheelie left, arrows bottom left */
-const DEF = { str: [.17, .79, .9], whl: [.22, .52, .9], clt: [.32, .46, .9], gear: [.6, .52, .9], brk: [.705, .72, .9], thr: [.82, .72, .9], ign: [.12, .3, .9], hud: [.5, .13, .9] };
+/* default centres as fractions of the play area (x, y) + scale; laid out like the screenshot: - / + on top, clutch + pose left, arrows bottom left, shifter + pedals right, lamp / camera / exit + Quickshifter / TC top right */
+const DEF = { dn: [.212, .284, 1], up: [.697, .284, 1], clt: [.301, .482, 1], whl: [.202, .565, 1], neu: [.712, .584, 1], str: [.145, .823, 1], brk: [.746, .818, 1], thr: [.876, .798, 1], cam: [.905, .315, 1], aid: [.915, .445, 1], ign: [.5, .3, 1], hud: [.5, .13, 1] };
 const isLand = () => !!(window.VM && VM.hud);
 
 /* ---------------- icons ---------------- */
-const BIKE = '<svg viewBox="0 0 48 48" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="36" r="6"/><circle cx="38" cy="36" r="6"/><path d="M10 36L19 27H30L38 36M19 27L16 36M30 27L33 17H38"/></g><circle cx="22" cy="12" r="4.2" fill="currentColor"/><path d="M24 17L20 27" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>';
-const STICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M4 21H16"/><path d="M8 21L13 9"/></g><circle cx="14.4" cy="6.2" r="3.2" fill="currentColor"/></svg>';
-const chev = left => '<svg viewBox="0 0 34 56" aria-hidden="true"><polyline points="' + (left ? '27,4 6,28 27,52' : '7,4 28,28 7,52') + '" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-const PED_THR = '<svg class="ped" viewBox="0 0 62 92" aria-hidden="true"><path d="M13 0H49Q56 0 57 7L62 80Q62.6 92 50 92H12Q-.6 92 0 80L5 7Q6 0 13 0Z" fill="currentColor"/><g stroke="rgba(8,12,16,.5)" stroke-width="3.4" stroke-linecap="round"><path d="M13 38H49M11 51H51M9.5 64H52.5M8 77H54"/></g><text x="31" y="24" text-anchor="middle" font-size="12" font-weight="700" fill="rgba(8,12,16,.72)">คันเร่ง</text></svg>';
-const PED_BRK = '<svg class="ped" viewBox="0 0 62 76" aria-hidden="true"><path d="M8 0H54Q62 0 62 8V68Q62 76 54 76H8Q0 76 0 68V8Q0 0 8 0Z" fill="currentColor"/><g stroke="rgba(8,12,16,.5)" stroke-width="3.4" stroke-linecap="round"><path d="M10 33H52M10 44H52M10 55H52M10 66H52"/></g><text x="31" y="21" text-anchor="middle" font-size="12" font-weight="700" fill="rgba(8,12,16,.72)">เบรก</text></svg>';
+const SVG = (vb, inner) => '<svg viewBox="' + vb + '" aria-hidden="true" focusable="false">' + inner + '</svg>';
+const LN = 'fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"';
+const I_MINUS = SVG('0 0 58 58', '<path d="M2 29H56" ' + LN + ' stroke-width="3.4"/>');
+const I_PLUS = SVG('0 0 58 58', '<path d="M2 29H56M29 2V56" ' + LN + ' stroke-width="3.4"/>');
+/* rider on a sport bike, front wheel up (the wheelie button), speed lines behind */
+const I_POSE = SVG('0 0 64 56',
+  '<g ' + LN + ' stroke-width="3"><g transform="rotate(-17 20 44)"><circle cx="20" cy="44" r="8"/><circle cx="54" cy="44" r="8"/><path d="M20 44L30 34H44L54 44M44 34L48 25H54M36 34L33 44"/></g><path d="M3 19H12M0 27H10M4 35H12" stroke-width="2.2"/></g>' +
+  '<g transform="rotate(-17 20 44)"><circle cx="35" cy="17" r="4.6" fill="currentColor"/><path d="M37 22L30 32M37 22L47 25" ' + LN + ' stroke-width="4.4"/></g>');
+const STICK = SVG('0 0 24 24', '<g ' + LN + ' stroke-width="2.6"><path d="M4 21H16"/><path d="M8 21L13 9"/></g><circle cx="14.4" cy="6.2" r="3.2" fill="currentColor"/>');
+const chev = left => SVG('0 0 34 56', '<polyline points="' + (left ? '27,4 6,28 27,52' : '7,4 28,28 7,52') + '" ' + LN + ' stroke-width="6.5"/>');
+const I_LAMP = SVG('0 0 24 24', '<path d="M2.5 12A8 8 0 0 1 10.5 4H12.5V20H10.5A8 8 0 0 1 2.5 12Z" fill="currentColor"/><path d="M16 6.5H21.5M16 10.5H21.5M16 14.5H21.5M16 18.5H20" ' + LN + ' stroke-width="1.9"/>');
+const I_CAM = SVG('0 0 24 24', '<path d="M3 8.2H7L8.7 5.6H15.3L17 8.2H21V19.4H3Z" ' + LN + ' stroke-width="1.9"/><circle cx="12" cy="13.6" r="3.7" ' + LN + ' stroke-width="1.9"/>');
+const I_EXIT = SVG('0 0 24 24', '<path d="M10.5 4H4.5V20H10.5M9 12H21M17 7.8L21.2 12L17 16.2" ' + LN + ' stroke-width="1.9"/>');
+const I_GATE = SVG('0 0 24 24', '<path d="M5 4.5V19.5M12 4.5V19.5M19 4.5V19.5M5 12H19" ' + LN + ' stroke-width="1.6"/><g fill="currentColor"><circle cx="5" cy="4.5" r="2"/><circle cx="12" cy="4.5" r="2"/><circle cx="19" cy="4.5" r="2"/><circle cx="5" cy="19.5" r="2"/><circle cx="12" cy="19.5" r="2"/><circle cx="19" cy="19.5" r="2"/></g>');
+const RIDGE = 'stroke="rgba(10,10,12,.55)" stroke-width="3.4" stroke-linecap="round"';
+const PED_THR = '<svg class="ped" viewBox="0 0 62 92" aria-hidden="true"><path d="M13 0H49Q56 0 57 7L62 80Q62.6 92 50 92H12Q-.6 92 0 80L5 7Q6 0 13 0Z" fill="currentColor"/><g ' + RIDGE + '><path d="M13 30H49M11 44H51M9.5 58H52.5M8 72H54"/></g></svg>';
+const PED_BRK = '<svg class="ped" viewBox="0 0 54 60" aria-hidden="true"><path d="M8 0H46Q54 0 54 8V52Q54 60 46 60H8Q0 60 0 52V8Q0 0 8 0Z" fill="currentColor"/><g ' + RIDGE + '><path d="M9 17H45M9 28H45M9 39H45M9 50H45"/></g></svg>';
 const BODY = {
-  str: '<button type="button" class="sl" aria-label="เลี้ยวซ้าย">' + chev(true) + '</button><button type="button" class="sr" aria-label="เลี้ยวขวา">' + chev(false) + '</button>',
-  whl: '<button type="button" class="wb" aria-label="ยกล้อหน้า (กดค้าง · ปุ่ม F)">' + BIKE + '<small>ยกล้อ</small></button>',
-  clt: '<svg class="perch" viewBox="0 0 62 70" aria-hidden="true"><path d="M54 4C56 34 40 56 10 64" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"/></svg>' +
-    '<svg class="lev" viewBox="0 0 62 70" aria-hidden="true"><path d="M50 12L14 38" fill="none" stroke="currentColor" stroke-width="11" stroke-linecap="round"/><path d="M38 20L33 30M28 27L23 37" stroke="rgba(8,12,16,.5)" stroke-width="2.6" stroke-linecap="round"/></svg><small>คลัตช์</small>',
-  gear: '<button type="button" class="gu" aria-label="เกียร์ขึ้น (E)">▲</button><button type="button" class="gm" aria-label="เกียร์ว่าง (N)">' + STICK + '<b>N</b></button><button type="button" class="gd" aria-label="เกียร์ลง (Q)">▼</button>',
-  brk: '<span class="bar"><i></i></span>' + PED_BRK,
-  thr: '<span class="bar"><i></i></span>' + PED_THR,
-  ign: '<button type="button" class="kk" aria-pressed="false">กุญแจ</button><button type="button" class="ks">สตาร์ท</button>',
+  dn: '<button type="button" class="rb" aria-label="เกียร์ลง (Q)">' + I_MINUS + '</button>',
+  up: '<button type="button" class="rb" aria-label="เกียร์ขึ้น (E)">' + I_PLUS + '</button>',
+  clt: '<span class="rbbg"></span><span class="ic"><svg class="perch" viewBox="0 0 62 70" aria-hidden="true"><path d="M54 4C56 34 40 56 10 64" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"/></svg>' +
+    '<svg class="lev" viewBox="0 0 62 70" aria-hidden="true"><path d="M50 12L14 38" fill="none" stroke="currentColor" stroke-width="11" stroke-linecap="round"/><path d="M38 20L33 30M28 27L23 37" stroke="rgba(10,10,12,.55)" stroke-width="2.6" stroke-linecap="round"/></svg></span>',
+  whl: '<button type="button" class="rb wb" aria-label="ยกล้อหน้า (กดค้าง · ปุ่ม F)">' + I_POSE + '</button>',
+  neu: '<button type="button" class="rb" aria-label="เกียร์ว่าง (N)">' + STICK + '</button>',
+  str: '<button type="button" class="rb sl" aria-label="เลี้ยวซ้าย">' + chev(true) + '</button><button type="button" class="rb sr" aria-label="เลี้ยวขวา">' + chev(false) + '</button>',
+  brk: '<span class="rbbg"></span><span class="bar"><i></i></span>' + PED_BRK,
+  thr: '<span class="rbbg"></span><span class="bar"><i></i></span>' + PED_THR,
+  cam: '<button type="button" class="rb hl" aria-pressed="true" aria-label="ไฟหน้า">' + I_LAMP + '</button><button type="button" class="rb cm" aria-label="เปลี่ยนมุมกล้อง (ปุ่ม C)">' + I_CAM + '</button><button type="button" class="rb mn" aria-label="เมนู">' + I_EXIT + '</button>',
+  aid: '<button type="button" class="rc qs" aria-pressed="true" aria-label="Quickshifter">' + I_GATE + '</button><button type="button" class="rc tc" aria-pressed="true" aria-label="TC กันล้อหลังลื่น">TCS</button>',
+  ign: '<button type="button" class="rb kk" aria-pressed="false">กุญแจ</button><button type="button" class="rb ks">สตาร์ท</button>',
   hud: '<div class="seg"><i></i><i></i><i></i><i></i><i></i></div><div class="rd"><b class="sp">0</b><small>กม./ชม.</small><u></u><b class="gr">N</b></div>'
 };
 
 /* ---------------- state ---------------- */
-const st = { ready: false, hidden: false, on: true, land: false, editing: false, sel: 'thr', steer: 0, whlHeld: false, whlKey: false, shown: false, sl: false, sr: false, saved: null, errors: 0 };
+const st = { ready: false, hidden: false, on: true, land: false, editing: false, sel: 'thr', steer: 0, whlHeld: false, whlKey: false, shown: false, sl: false, sr: false, saved: null, errors: 0, hl: true, tcLast: 2 };
 const prefs = { hidden: false, on: true, op: 90, land: {} };
-const own = {}, lv = { thr: -1, brk: -1, clt: -1, g: '', s: '', seg: -1, key: null, start: null }, rd = { rpm: 0, g: '', s: '', f: false };
+const own = {}, lv = { thr: -1, brk: -1, clt: -1, g: '', s: '', seg: -1, key: null, start: null, qs: null, tc: null, hl: null }, rd = { rpm: 0, g: '', s: '', f: false };
 const els = {}, ctlOf = {};
 let area = null, wrap = null, dock = null, edit = null, tst = null, tT = 0, cur = null, work = null, drag = null, ed = {}, fills = {}, hudEl = {}, resetT = 0, ro = null, tPrev = 0;
 
@@ -4440,16 +4480,18 @@ function loadPrefs() {
     const j = JSON.parse(localStorage.getItem(KEY) || 'null');
     if (j && typeof j === 'object') {
       prefs.hidden = !!j.hidden; prefs.on = j.on !== false; prefs.op = cl(num(+j.op, 90), 30, 100);
-      if (j.land && typeof j.land === 'object') prefs.land = j.land;
+      if (j.land2 && typeof j.land2 === 'object') prefs.land = j.land2;   /* v2 layout (the buttons of the screenshot design); the old 'land' positions belonged to the old buttons and are ignored */
     }
   } catch (_) { }
 }
-function savePrefs() { try { localStorage.setItem(KEY, JSON.stringify(prefs)); return true; } catch (_) { return false; } }
+function savePrefs() { try { localStorage.setItem(KEY, JSON.stringify({ hidden: prefs.hidden, on: prefs.on, op: prefs.op, land2: prefs.land })); return true; } catch (_) { return false; } }
+/* default size: the layout is drawn for a 808 x 393 px play area (a phone held sideways); smaller / larger screens scale it */
+function defK() { if (!area) return 1; const W = area.offsetWidth, H = area.offsetHeight; if (W < 100 || H < 100) return 1; return cl(Math.min(W / 808, H / 393), .6, 1.5); }
 function layoutFrom(sv) {
-  const out = {}; sv = sv && typeof sv === 'object' ? sv : {};
+  const out = {}; sv = sv && typeof sv === 'object' ? sv : {}; const dk = defK();
   for (const it of ITEMS) {
     const d = DEF[it.k], s = sv[it.k] && typeof sv[it.k] === 'object' ? sv[it.k] : {};
-    out[it.k] = { x: cl(num(s.x, d[0]), 0, 1), y: cl(num(s.y, d[1]), 0, 1), s: cl(num(s.s, d[2]), .5, 2), h: !!s.h };
+    out[it.k] = { x: cl(num(s.x, d[0]), 0, 1), y: cl(num(s.y, d[1]), 0, 1), s: cl(num(s.s, d[2] * dk), .5, 2), h: !!s.h };
   }
   return out;
 }
@@ -4473,6 +4515,15 @@ function normalize(L) {
   for (const it of ITEMS) { const l = L[it.k], c = centre(l, it, W, H); l.x = +(c[0] / W).toFixed(4); l.y = +(c[1] / H).toFixed(4); l.s = +l.s.toFixed(2); }
 }
 function say(t) { if (!tst) return; tst.textContent = t; tst.classList.add('on'); clearTimeout(tT); tT = setTimeout(() => tst.classList.remove('on'), 2600); }
+
+/* ---------------- toggle buttons ---------------- */
+function toggleHL() { st.hl = !st.hl; window.__r3hl = st.hl; say('ไฟหน้า: ' + (st.hl ? 'เปิด' : 'ปิด')); }
+function toggleTC() {
+  const el = $id('tc'); if (!el) return; const v = +el.value || 0;
+  if (v > 0) { st.tcLast = v; el.value = 0; } else el.value = st.tcLast || 2;
+  el.dispatchEvent(new Event('input', { bubbles: true }));
+  say((+el.value || 0) > 0 ? 'TC (กันล้อหลังลื่น): เปิด ระดับ ' + el.value : 'TC (กันล้อหลังลื่น): ปิด');
+}
 
 /* ---------------- show / hide the strip ---------------- */
 function releaseAll() {
@@ -4541,7 +4592,9 @@ function build() {
   wrap = $id('r3Pads'); area = $id('r3pArea'); dock = $id('r3Dock'); edit = $id('r3Edit'); tst = $id('r3pToast');
   for (const it of ITEMS) els[it.k] = wrap.querySelector('[data-k="' + it.k + '"]');
   fills = { thr: els.thr.querySelector('.bar i'), brk: els.brk.querySelector('.bar i'), clt: els.clt.querySelector('.lev') };
-  hudEl = { sp: els.hud.querySelector('.sp'), gr: els.hud.querySelector('.gr'), seg: [...els.hud.querySelectorAll('.seg i')], gm: els.gear.querySelector('.gm b'), kk: els.ign.querySelector('.kk'), ks: els.ign.querySelector('.ks') };
+  hudEl = { sp: els.hud.querySelector('.sp'), gr: els.hud.querySelector('.gr'), seg: [...els.hud.querySelectorAll('.seg i')], kk: els.ign.querySelector('.kk'), ks: els.ign.querySelector('.ks'),
+    dn: els.dn.querySelector('.rb'), up: els.up.querySelector('.rb'), neu: els.neu.querySelector('.rb'),
+    hl: els.cam.querySelector('.hl'), cm: els.cam.querySelector('.cm'), mn: els.cam.querySelector('.mn'), qs: els.aid.querySelector('.qs'), tc: els.aid.querySelector('.tc') };
   ed = { n: $id('r3EdN'), sz: $id('r3EdSz'), szo: $id('r3EdSzO'), hide: $id('r3EdHide') };
   deck.insertAdjacentHTML('beforeend', '<button type="button" id="r3DeckHide" aria-label="ซ่อนแผงควบคุมด้านล่าง (ปุ่ม H)">▼ ซ่อนแผง</button>');
   const sec = document.querySelector('section.panel.controls');
@@ -4602,7 +4655,12 @@ function bindEditDrag(k) {
 function bind() {
   ctls.forEach(c => { ctlOf[c.id] = c; });
   bindPad('thr', 'tps'); bindPad('brk', 'brake'); bindPad('clt', 'clutch');
-  tap(els.gear.querySelector('.gu'), () => shiftUp()); tap(els.gear.querySelector('.gd'), () => shiftDn()); tap(els.gear.querySelector('.gm'), () => { S.gear = 0; });
+  tap(hudEl.up, () => shiftUp()); tap(hudEl.dn, () => shiftDn()); tap(hudEl.neu, () => { S.gear = 0; });
+  tap(hudEl.hl, toggleHL);
+  tap(hudEl.cm, () => { const c = $id('r3Cam'); if (c && !c.hidden) c.click(); else say('ฉาก 3D ปิดอยู่ — เปลี่ยนมุมกล้องไม่ได้'); });
+  tap(hudEl.mn, () => { try { setMenu(true); } catch (_) { } });
+  tap(hudEl.qs, () => { const b = $id('qsBtn'); if (b) { b.click(); say('Quickshifter: ' + (typeof opts !== 'undefined' && opts.qs ? 'เปิด' : 'ปิด')); } });
+  tap(hudEl.tc, toggleTC);
   hold(els.whl.querySelector('.wb'), on => { st.whlHeld = on; });
   const upd = () => { st.steer = (st.sr ? 1 : 0) - (st.sl ? 1 : 0); };
   hold(els.str.querySelector('.sl'), on => { st.sl = on; upd(); }); hold(els.str.querySelector('.sr'), on => { st.sr = on; upd(); });
@@ -4647,7 +4705,7 @@ function bind() {
     if (st.editing && !land) { finishEdit(false, 'หมุนจอ — ยกเลิกการจัดตำแหน่ง (จัดตำแหน่งได้เฉพาะแนวนอน)'); return; }
     if (land !== st.land) refresh(); else placeAll();
   });
-  if (typeof ResizeObserver !== 'undefined') { ro = new ResizeObserver(() => placeAll()); ro.observe(area); }
+  if (typeof ResizeObserver !== 'undefined') { ro = new ResizeObserver(() => { if (!st.editing) cur = layoutOf(); placeAll(); }); ro.observe(area); }
 }
 function syncSettings() {
   const d = $id('r3sDeck'); if (!d) return;
@@ -4670,7 +4728,7 @@ function tick(now, dt) {
   };
   f('thr', U.tps); f('brk', U.brake); f('clt', U.clutch);
   const g = rd.g || (S.gear === 0 ? 'N' : String(S.gear)), s = rd.s || String(Math.round((S.v || 0) * 3.6));
-  if (g !== lv.g) { lv.g = g; hudEl.gr.textContent = g; hudEl.gm.textContent = g; }
+  if (g !== lv.g) { lv.g = g; hudEl.gr.textContent = g; }
   if (s !== lv.s) { lv.s = s; hudEl.sp.textContent = s; }
   const lim = typeof LIMIT === 'number' && LIMIT > 0 ? LIMIT : 14500, n = Math.ceil(cl(rd.rpm / lim, 0, 1) * 5 - 1e-6),
     shl = typeof SHL !== 'undefined' && SHL && SHL.length > 8 ? SHL : null,
@@ -4680,6 +4738,10 @@ function tick(now, dt) {
   const key = !!S.key, stt = !!S.starting;
   if (key !== lv.key) { lv.key = key; hudEl.kk.setAttribute('aria-pressed', String(key)); }
   if (stt !== lv.start) { lv.start = stt; hudEl.ks.classList.toggle('on', stt); }
+  const qsOn = typeof opts !== 'undefined' && !!opts.qs, tcOn = typeof opts !== 'undefined' && (+opts.tc || 0) > 0;
+  if (qsOn !== lv.qs) { lv.qs = qsOn; hudEl.qs.setAttribute('aria-pressed', String(qsOn)); }
+  if (tcOn !== lv.tc) { lv.tc = tcOn; hudEl.tc.setAttribute('aria-pressed', String(tcOn)); }
+  if (st.hl !== lv.hl) { lv.hl = st.hl; hudEl.hl.setAttribute('aria-pressed', String(st.hl)); }
 }
 function loop(now) {
   requestAnimationFrame(loop);
@@ -4691,7 +4753,7 @@ function loop(now) {
 /* ---------------- start ---------------- */
 function init() {
   loadPrefs(); st.hidden = prefs.hidden; st.on = prefs.on;
-  build(); bind(); st.ready = true;
+  build(); bind(); st.ready = true; window.__r3hl = true;
   /* the strip's own readout (gear text, speed text, shown rpm, shift flash) is captured for the small readout */
   if (typeof deckUpdate === 'function') { const du = deckUpdate; deckUpdate = function (shown, gt, sp, flash) { rd.rpm = shown; rd.g = gt; rd.s = sp; rd.f = flash; return du.apply(this, arguments); }; }
   refresh(false); requestAnimationFrame(loop);
@@ -6557,7 +6619,7 @@ const _GA = new Float64Array(16), _GB = new Float64Array(16), _GC = new Float64A
 function drawBikeGLB(R, B, G, st, Mb, Msh) {
   const L = G.lod[Math.min(st.lod | 0, G.lod.length - 1)], P = G.piv, D = (o, M, a) => { if (o && o.mesh) R.draw(o.mesh, M, null, o.tex || null, a === undefined ? 1 : a); };
   R.pass('opaque');
-  R.setLamp(st.lampW === undefined ? 1 : st.lampW, st.lampR === undefined ? .28 + 3.8 * (st.brake || 0) : st.lampR);     /* tail lamp dim, bright while braking (st.lampW / st.lampR override) */
+  R.setLamp(st.lampW === undefined ? (window.__r3hl === false ? .12 : 1) : st.lampW, st.lampR === undefined ? .28 + 3.8 * (st.brake || 0) : st.lampR);     /* tail lamp dim, bright while braking (st.lampW / st.lampR override) */
   D(L.body, Mb); D(L.manifold, Mb); D(L.muffler, Mb);
   M4.copy(_GA, Mb); M4.trans(_GA, P.axleR[0], P.axleR[1], P.axleR[2]); M4.rotX(_GA, -st.spinR); M4.trans(_GA, -P.axleR[0], -P.axleR[1], -P.axleR[2]);
   D(L.wheelR, _GA); D(L.tyreR, _GA);
