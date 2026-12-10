@@ -1248,6 +1248,8 @@ html.hud.r3ed #r3Edit.bot{top:auto;bottom:var(--sb,8px)}
 #r3Edit button[aria-pressed="true"]{background:rgba(255,160,40,.3);border-color:rgba(255,200,120,.9)}
 #r3Edit button.pri{background:#1f7a4a;border-color:#3fd27f;color:#fff;font-weight:700}
 #r3Edit .sp{flex:1 1 auto}
+#r3Edit .r3lb{font-weight:600;color:#9fb8c9;margin-left:2px}
+#r3Edit .r3nb{min-width:38px;padding:4px 0!important;font-size:14px!important}
 #r3pToast{position:fixed;z-index:59;left:50%;top:calc(max(12px,env(safe-area-inset-top,0px)) + 44px);transform:translateX(-50%);max-width:86%;padding:6px 14px;border-radius:999px;background:rgba(8,14,20,.86);border:1px solid rgba(160,200,230,.3);color:#e8f1f8;font-size:12px;text-align:center;opacity:0;transition:opacity .25s;pointer-events:none}
 #r3pToast.on{opacity:1}
 html.hud #r3pToast{top:calc(var(--st,8px) + 44px)}
@@ -4424,7 +4426,7 @@ const ITEMS = [
   { k: 'brk', n: 'เบรก', w: 109, h: 143 },
   { k: 'thr', n: 'คันเร่ง', w: 121, h: 159 },
   { k: 'cam', n: 'ไฟหน้า / กล้อง / เมนู', w: 134, h: 46 },
-  { k: 'aid', n: 'Quickshifter / TC', w: 124, h: 58 },
+  { k: 'aid', n: 'TC (กันล้อหลังลื่น)', w: 58, h: 58 },
   { k: 'ign', n: 'กุญแจ / สตาร์ท', w: 134, h: 52 },
   { k: 'hud', n: 'มาตรวัด', w: 150, h: 46 }
 ];
@@ -4462,7 +4464,7 @@ const BODY = {
   brk: '<span class="rbbg"></span><span class="bar"><i></i></span>' + PED_BRK,
   thr: '<span class="rbbg"></span><span class="bar"><i></i></span>' + PED_THR,
   cam: '<button type="button" class="rb hl" aria-pressed="true" aria-label="ไฟหน้า">' + I_LAMP + '</button><button type="button" class="rb cm" aria-label="เปลี่ยนมุมกล้อง (ปุ่ม C)">' + I_CAM + '</button><button type="button" class="rb mn" aria-label="เมนู">' + I_EXIT + '</button>',
-  aid: '<button type="button" class="rc qs" aria-pressed="true" aria-label="Quickshifter">' + I_GATE + '</button><button type="button" class="rc tc" aria-pressed="true" aria-label="TC กันล้อหลังลื่น">TCS</button>',
+  aid: '<button type="button" class="rc tc" aria-pressed="true" aria-label="TC กันล้อหลังลื่น">TCS</button>',
   ign: '<button type="button" class="rb kk" aria-pressed="false">กุญแจ</button><button type="button" class="rb ks">สตาร์ท</button>',
   hud: '<div class="seg"><i></i><i></i><i></i><i></i><i></i></div><div class="rd"><b class="sp">0</b><small>กม./ชม.</small><u></u><b class="gr">N</b></div>'
 };
@@ -4470,7 +4472,7 @@ const BODY = {
 /* ---------------- state ---------------- */
 const st = { ready: false, hidden: false, on: true, land: false, editing: false, sel: 'thr', steer: 0, whlHeld: false, whlKey: false, shown: false, sl: false, sr: false, saved: null, errors: 0, hl: true, tcLast: 2 };
 const prefs = { hidden: false, on: true, op: 90, land: {} };
-const own = {}, lv = { thr: -1, brk: -1, clt: -1, g: '', s: '', seg: -1, key: null, start: null, qs: null, tc: null, hl: null }, rd = { rpm: 0, g: '', s: '', f: false };
+const own = {}, lv = { thr: -1, brk: -1, clt: -1, g: '', s: '', seg: -1, key: null, start: null, tc: null, hl: null }, rd = { rpm: 0, g: '', s: '', f: false };
 const els = {}, ctlOf = {};
 let area = null, wrap = null, dock = null, edit = null, tst = null, tT = 0, cur = null, work = null, drag = null, ed = {}, fills = {}, hudEl = {}, resetT = 0, ro = null, tPrev = 0;
 
@@ -4491,7 +4493,7 @@ function layoutFrom(sv) {
   const out = {}; sv = sv && typeof sv === 'object' ? sv : {}; const dk = defK();
   for (const it of ITEMS) {
     const d = DEF[it.k], s = sv[it.k] && typeof sv[it.k] === 'object' ? sv[it.k] : {};
-    out[it.k] = { x: cl(num(s.x, d[0]), 0, 1), y: cl(num(s.y, d[1]), 0, 1), s: cl(num(s.s, d[2] * dk), .5, 2), h: !!s.h };
+    out[it.k] = { x: cl(num(s.x, d[0]), 0, 1), y: cl(num(s.y, d[1]), 0, 1), s: cl(num(s.s, d[2] * dk), .4, 2.5), h: !!s.h };
   }
   return out;
 }
@@ -4562,7 +4564,7 @@ function startEdit() {
   releaseAll(); try { releaseControls(); } catch (_) { }
   work = layoutOf(); st.editing = true; drag = null; edit.classList.remove('bot');
   refresh(true); select(BY[st.sel] ? st.sel : 'thr'); placeAll();
-  say('ลากปุ่มเพื่อย้าย · แตะปุ่มเพื่อเลือก แล้วปรับขนาด/ซ่อนได้ · กด “บันทึก” เมื่อเสร็จ');
+  say('ลากปุ่มเพื่อย้าย · แตะปุ่มเพื่อเลือก แล้วปรับขนาด / ขยับด้วยลูกศร / ซ่อนได้ · กด “บันทึก” เมื่อเสร็จ');
   return true;
 }
 function finishEdit(commit, msg) {
@@ -4583,18 +4585,20 @@ function build() {
     '<div id="r3Pads" aria-label="ปุ่มควบคุมลอยบนหน้าจอ"><div class="r3pArea" id="r3pArea">' +
     ITEMS.map(it => '<div class="r3pItem r3i-' + it.k + (it.k === 'thr' || it.k === 'brk' ? ' r3ped' : '') + '" data-k="' + it.k + '" data-n="' + it.n + '" role="group" aria-label="' + it.n + '" style="width:' + it.w + 'px;height:' + it.h + 'px">' + BODY[it.k] + '</div>').join('') +
     '</div></div>' +
-    '<div id="r3Dock"><button type="button" id="r3DkMenu" aria-label="เปิดเมนู">☰ เมนู</button><button type="button" id="r3DkShow" aria-label="เปิดแผงควบคุมด้านล่าง (ปุ่ม H)">▲ แผงควบคุม</button></div>' +
+    '<div id="r3Dock"><button type="button" id="r3DkMenu" aria-label="เปิดเมนู">☰ เมนู</button><button type="button" id="r3DkShow" aria-label="เปิดแผงควบคุมด้านล่าง (ปุ่ม H)">▲ แผงควบคุม</button><button type="button" id="r3DkEdit" aria-label="ปรับตำแหน่งและขนาดปุ่ม">✎ ปรับปุ่ม</button></div>' +
     '<div id="r3Edit" role="dialog" aria-label="จัดตำแหน่งปุ่มควบคุม">' +
     '<div class="r3er"><b>จัดตำแหน่งปุ่ม (แนวนอน)</b><span class="sp"></span><button type="button" id="r3EdPos" aria-label="ย้ายแถบนี้ไปด้านล่าง/บน">⇅</button></div>' +
-    '<div class="r3er"><span class="r3en" id="r3EdN">คันเร่ง</span><label class="r3sz">ขนาด <input type="range" id="r3EdSz" min="50" max="200" step="5" value="100" aria-label="ขนาดปุ่มที่เลือก"><output id="r3EdSzO">100%</output></label><button type="button" id="r3EdHide" aria-pressed="false">ซ่อนปุ่มนี้</button></div>' +
-    '<div class="r3er"><button type="button" id="r3EdReset">คืนค่าเริ่มต้น</button><span class="sp"></span><button type="button" id="r3EdCancel">ยกเลิก</button><button type="button" id="r3EdSave" class="pri">บันทึก</button></div></div>' +
+    '<div class="r3er"><span class="r3en" id="r3EdN">คันเร่ง</span><label class="r3sz">ขนาด <input type="range" id="r3EdSz" min="40" max="250" step="5" value="100" aria-label="ขนาดปุ่มที่เลือก"><output id="r3EdSzO">100%</output></label><button type="button" id="r3EdHide" aria-pressed="false">ซ่อนปุ่มนี้</button></div>' +
+    '<div class="r3er"><span class="r3lb">ขยับ</span><button type="button" class="r3nb" id="r3EdL" aria-label="ขยับซ้าย">◀</button><button type="button" class="r3nb" id="r3EdU" aria-label="ขยับขึ้น">▲</button><button type="button" class="r3nb" id="r3EdD" aria-label="ขยับลง">▼</button><button type="button" class="r3nb" id="r3EdR" aria-label="ขยับขวา">▶</button>' +
+    '<span class="r3lb">ทุกปุ่ม</span><button type="button" class="r3nb" id="r3EdAm" aria-label="ย่อทุกปุ่ม">−</button><button type="button" class="r3nb" id="r3EdAp" aria-label="ขยายทุกปุ่ม">+</button>' +
+    '<span class="sp"></span><button type="button" id="r3EdReset">คืนค่าเริ่มต้น</button><button type="button" id="r3EdCancel">ยกเลิก</button><button type="button" id="r3EdSave" class="pri">บันทึก</button></div></div>' +
     '<div id="r3pToast" role="status" aria-live="polite"></div>');
   wrap = $id('r3Pads'); area = $id('r3pArea'); dock = $id('r3Dock'); edit = $id('r3Edit'); tst = $id('r3pToast');
   for (const it of ITEMS) els[it.k] = wrap.querySelector('[data-k="' + it.k + '"]');
   fills = { thr: els.thr.querySelector('.bar i'), brk: els.brk.querySelector('.bar i'), clt: els.clt.querySelector('.lev') };
   hudEl = { sp: els.hud.querySelector('.sp'), gr: els.hud.querySelector('.gr'), seg: [...els.hud.querySelectorAll('.seg i')], kk: els.ign.querySelector('.kk'), ks: els.ign.querySelector('.ks'),
     dn: els.dn.querySelector('.rb'), up: els.up.querySelector('.rb'), neu: els.neu.querySelector('.rb'),
-    hl: els.cam.querySelector('.hl'), cm: els.cam.querySelector('.cm'), mn: els.cam.querySelector('.mn'), qs: els.aid.querySelector('.qs'), tc: els.aid.querySelector('.tc') };
+    hl: els.cam.querySelector('.hl'), cm: els.cam.querySelector('.cm'), mn: els.cam.querySelector('.mn'), tc: els.aid.querySelector('.tc') };
   ed = { n: $id('r3EdN'), sz: $id('r3EdSz'), szo: $id('r3EdSzO'), hide: $id('r3EdHide') };
   deck.insertAdjacentHTML('beforeend', '<button type="button" id="r3DeckHide" aria-label="ซ่อนแผงควบคุมด้านล่าง (ปุ่ม H)">▼ ซ่อนแผง</button>');
   const sec = document.querySelector('section.panel.controls');
@@ -4659,7 +4663,6 @@ function bind() {
   tap(hudEl.hl, toggleHL);
   tap(hudEl.cm, () => { const c = $id('r3Cam'); if (c && !c.hidden) c.click(); else say('ฉาก 3D ปิดอยู่ — เปลี่ยนมุมกล้องไม่ได้'); });
   tap(hudEl.mn, () => { try { setMenu(true); } catch (_) { } });
-  tap(hudEl.qs, () => { const b = $id('qsBtn'); if (b) { b.click(); say('Quickshifter: ' + (typeof opts !== 'undefined' && opts.qs ? 'เปิด' : 'ปิด')); } });
   tap(hudEl.tc, toggleTC);
   hold(els.whl.querySelector('.wb'), on => { st.whlHeld = on; });
   const upd = () => { st.steer = (st.sr ? 1 : 0) - (st.sl ? 1 : 0); };
@@ -4672,6 +4675,7 @@ function bind() {
   $id('r3DeckHide').addEventListener('click', () => setHidden(true));
   $id('r3DkShow').addEventListener('click', () => setHidden(false));
   $id('r3DkMenu').addEventListener('click', () => { try { setMenu(true); buzz(10); } catch (_) { } });
+  $id('r3DkEdit').addEventListener('click', () => { startEdit(); });
   const on = (id, ev, fn) => { const e = $id(id); if (e) e.addEventListener(ev, fn); };
   on('r3sDeck', 'click', () => setHidden(!st.hidden, true));
   on('r3sOn', 'click', () => setOn(!st.on));
@@ -4682,12 +4686,31 @@ function bind() {
     if (!resetT) { b.textContent = 'แตะอีกครั้งเพื่อยืนยัน'; resetT = setTimeout(() => { resetT = 0; b.textContent = 'คืนตำแหน่งเริ่มต้น'; }, 3000); return; }
     clearTimeout(resetT); resetT = 0; b.textContent = 'คืนตำแหน่งเริ่มต้น'; resetSaved();
   });
-  ed.sz.addEventListener('input', () => { if (!st.editing || !work) return; const v = cl(+ed.sz.value || 100, 50, 200); work[st.sel].s = v / 100; ed.szo.textContent = v + '%'; placeAll(); });
+  ed.sz.addEventListener('input', () => { if (!st.editing || !work) return; const v = cl(+ed.sz.value || 100, 40, 250); work[st.sel].s = v / 100; ed.szo.textContent = v + '%'; placeAll(); });
   ed.hide.addEventListener('click', () => { if (!st.editing || !work) return; const l = work[st.sel]; l.h = !l.h; ed.hide.setAttribute('aria-pressed', String(l.h)); placeAll(); });
   $id('r3EdReset').addEventListener('click', resetEdit);
   $id('r3EdCancel').addEventListener('click', () => finishEdit(false));
   $id('r3EdSave').addEventListener('click', () => finishEdit(true));
   $id('r3EdPos').addEventListener('click', () => edit.classList.toggle('bot'));
+  /* fine adjust: nudge the selected button by a few px, or grow / shrink every button together; hold the button to repeat */
+  const nudge = (px, py) => {
+    if (!st.editing || !work) return; const k = st.sel, l = work[k], W = area.offsetWidth, H = area.offsetHeight; if (W < 10 || H < 10) return;
+    const c = centre(l, BY[k], W, H); l.x = cl((c[0] + px) / W, 0, 1); l.y = cl((c[1] + py) / H, 0, 1); placeAll();
+  };
+  const scaleAll = f => {
+    if (!st.editing || !work) return;
+    for (const it of ITEMS) work[it.k].s = +cl(work[it.k].s * f, .4, 2.5).toFixed(3);
+    select(st.sel); placeAll();
+  };
+  const rep = (id, fn) => {
+    const b = $id(id); let t = 0, iv = 0;
+    const stop = () => { clearTimeout(t); clearInterval(iv); t = iv = 0; };
+    b.addEventListener('pointerdown', e => { e.preventDefault(); fn(); stop(); t = setTimeout(() => { iv = setInterval(fn, 60); }, 350); });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => b.addEventListener(ev, stop));
+    b.addEventListener('click', e => { if (e.detail === 0) fn(); });
+  };
+  rep('r3EdL', () => nudge(-4, 0)); rep('r3EdR', () => nudge(4, 0)); rep('r3EdU', () => nudge(0, -4)); rep('r3EdD', () => nudge(0, 4));
+  rep('r3EdAm', () => scaleAll(.97)); rep('r3EdAp', () => scaleAll(1 / .97));
   /* keyboard: H = strip, F (hold) = wheelie, Esc = leave the editor */
   addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -4713,7 +4736,7 @@ function syncSettings() {
   const o = $id('r3sOn'); o.textContent = 'ปุ่มลอย: ' + (st.on ? 'เปิด' : 'ปิด'); o.setAttribute('aria-pressed', String(st.on));
   $id('r3sOp').value = prefs.op; $id('r3sOpO').textContent = prefs.op + '%';
   $id('r3sEdit').disabled = !st.land;
-  $id('r3sHint').textContent = 'ใช้ได้ในแนวนอน: ซ่อนแผงล่างด้วยปุ่ม “▼ ซ่อนแผง” บนขอบแผง (หรือปุ่ม H) แล้วปุ่มลอยแบบ Roblox จะขึ้นแทน · “จัดตำแหน่งปุ่ม” = ลากย้าย / ปรับขนาด / ซ่อนทีละปุ่ม แล้วกดบันทึก · บนคีย์บอร์ดกด F ค้าง = ยกล้อ' + (st.land ? '' : ' · (ตอนนี้จอเป็นแนวตั้ง — หมุนจอเป็นแนวนอนก่อน)');
+  $id('r3sHint').textContent = 'ใช้ได้ในแนวนอน: ซ่อนแผงล่างด้วยปุ่ม “▼ ซ่อนแผง” บนขอบแผง (หรือปุ่ม H) แล้วปุ่มลอยแบบ Roblox จะขึ้นแทน · “จัดตำแหน่งปุ่ม” (หรือปุ่ม ✎ ปรับปุ่ม ที่ขอบจอตอนซ่อนแผงล่าง) = ลากย้าย / ขยับละเอียด / ปรับขนาดทีละปุ่มหรือทุกปุ่ม / ซ่อนทีละปุ่ม แล้วกดบันทึก · บนคีย์บอร์ดกด F ค้าง = ยกล้อ' + (st.land ? '' : ' · (ตอนนี้จอเป็นแนวตั้ง — หมุนจอเป็นแนวนอนก่อน)');
 }
 
 /* ---------------- per frame ---------------- */
@@ -4738,8 +4761,7 @@ function tick(now, dt) {
   const key = !!S.key, stt = !!S.starting;
   if (key !== lv.key) { lv.key = key; hudEl.kk.setAttribute('aria-pressed', String(key)); }
   if (stt !== lv.start) { lv.start = stt; hudEl.ks.classList.toggle('on', stt); }
-  const qsOn = typeof opts !== 'undefined' && !!opts.qs, tcOn = typeof opts !== 'undefined' && (+opts.tc || 0) > 0;
-  if (qsOn !== lv.qs) { lv.qs = qsOn; hudEl.qs.setAttribute('aria-pressed', String(qsOn)); }
+  const tcOn = typeof opts !== 'undefined' && (+opts.tc || 0) > 0;
   if (tcOn !== lv.tc) { lv.tc = tcOn; hudEl.tc.setAttribute('aria-pressed', String(tcOn)); }
   if (st.hl !== lv.hl) { lv.hl = st.hl; hudEl.hl.setAttribute('aria-pressed', String(st.hl)); }
 }
